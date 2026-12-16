@@ -84,3 +84,17 @@ html{scroll-behavior:auto}
  .franchise-tab{min-height:44px}
  .franchise-profile{min-height:290px}
 }
+
+
+/* Contenido de las fichas institucionales de franquicia */
+.franchise-profile{display:flex;flex-direction:column;gap:18px;height:auto;min-height:100%}
+.profile-main{margin-top:18px;max-width:760px}
+.profile-main h3{margin-bottom:10px}
+.profile-description{max-width:680px}
+.profile-details{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:auto;margin-right:190px}
+.profile-detail{min-height:78px;padding:12px 13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;gap:6px}
+.detail-label{font-size:7px;font-weight:800;letter-spacing:1.2px;color:var(--gold2)}
+.profile-detail strong{font:700 12px var(--body);color:#f1eee7}
+.profile-detail small{font-size:8px;color:#9297a1}
+@media(max-width:900px){.profile-details{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr))}.profile-mark{opacity:.2}}
+@media(max-width:720px){.profile-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.profile-detail{min-height:75px;padding:10px}.profile-main h3{max-width:100%}.profile-mark{display:none}.franchise-profile{min-height:0}}

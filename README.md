@@ -1,26 +1,23 @@
-# FHR Web 1.0 — prototipo inicial
+# FHR Web 1.1 — Esports profesional
 
-Prototipo estático de la página pública de la Federación Hispana de Rocket.
+Sitio público estático de la Federación Hispana de Rocket.
+
+## Cambios de Web 1.1
+- Identidad visual esports profesional con base oscura, acentos dorados y detalles rojos.
+- Portada renovada y diseño adaptable a móvil, tableta y escritorio.
+- Centro de competición con espacios diferenciados para temporada, clasificación y calendario.
+- Secciones institucionales para liga, franquicias, reglamentos y próxima etapa del portal.
+- Navegación móvil accesible con control de teclado y atributos ARIA.
 
 ## Archivos
 - `index.html`: estructura y contenido.
-- `styles.css`: identidad visual híbrida (estructura competitiva + identidad institucional negra y dorada).
+- `styles.css`: diseño visual y adaptación responsive.
 - `script.js`: navegación móvil.
 
-## Cómo visualizar
-Abre `index.html` en un navegador.
+## Publicación
+El proyecto está preparado para desplegarse desde la rama `main` en Vercel.
 
-## Publicación en GitHub Pages
-1. Crea o abre el repositorio de FHR.
-2. Sube `index.html`, `styles.css` y `script.js` a la raíz.
-3. En GitHub, entra a Settings → Pages.
-4. En Build and deployment, selecciona Deploy from a branch.
-5. Selecciona la rama principal y la carpeta `/ (root)`, y guarda.
+## Alcance y datos
+Esta versión sigue siendo informativa. No incorpora autenticación, base de datos, resultados, estadísticas ni calendario dinámico. El acceso con Discord, perfiles, expedientes y contratos corresponden a Web 2.0; las funciones administrativas y automatizaciones se contemplan para Web 3.0.
 
-## Pendiente antes de publicar como sitio oficial
-- Sustituir textos de ejemplo por información aprobada de FHR.
-- Incorporar el escudo oficial y recursos gráficos definitivos.
-- Cargar franquicias, calendario, reglamentos y clasificaciones reales.
-- Configurar dominio y metadatos cuando estén definidos.
-
-Este prototipo no contiene inicio de sesión, base de datos ni datos competitivos reales. Esas funciones corresponden a las versiones 2.0 y 3.0.
+Los espacios competitivos permanecen como pendientes hasta que la administración publique información oficial validada. La referencia a 12 franquicias corresponde al universo proyectado de la liga, no a una confirmación de actividad o inscripción de todas ellas.

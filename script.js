@@ -75,3 +75,24 @@ if (toggle && nav) {
 
 window.addEventListener('popstate', () => showPanel(location.hash.slice(1), false));
 showPanel(location.hash.slice(1) || 'inicio', false);
+
+ 
+// Pestañas internas del directorio de franquicias
+document.addEventListener('click', (event) => {
+  const tab = event.target.closest('[data-franchise]');
+  if (!tab) return;
+  const directory = tab.closest('.franchise-directory');
+  if (!directory) return;
+  const selected = tab.dataset.franchise;
+  directory.querySelectorAll('[data-franchise]').forEach((button) => {
+    const active = button === tab;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
+  });
+  directory.querySelectorAll('[data-profile]').forEach((profile) => {
+    const active = profile.dataset.profile === selected;
+    profile.hidden = !active;
+    profile.classList.toggle('is-active', active);
+  });
+});

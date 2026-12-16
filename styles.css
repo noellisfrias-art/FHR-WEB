@@ -98,3 +98,87 @@ html{scroll-behavior:auto}
 .profile-detail small{font-size:8px;color:#9297a1}
 @media(max-width:900px){.profile-details{margin-right:0;grid-template-columns:repeat(2,minmax(0,1fr))}.profile-mark{opacity:.2}}
 @media(max-width:720px){.profile-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.profile-detail{min-height:75px;padding:10px}.profile-main h3{max-width:100%}.profile-mark{display:none}.franchise-profile{min-height:0}}
+
+
+/* FHR 1.1 — sistema visual oscuro e identidades cromáticas de franquicia */
+:root{
+  --bg:#080a0e;
+  --bg2:#0d1016;
+  --panel:#131821;
+  --paper:#0b0e13;
+  --gold:#9e8a62;
+  --gold2:#c2b18b;
+  --muted:#9297a1;
+  --line:rgba(220,225,235,.11);
+  --darkline:rgba(220,225,235,.12);
+}
+body{background:#0b0e13;color:#e5e7eb}
+.topline{background:linear-gradient(90deg,#252a33,#77715f,#30343c)}
+.site-header,.site-footer{background:#080a0e}
+.hero{background:radial-gradient(ellipse at 76% 48%,#202630 0,#111720 34%,#080a0e 74%)}
+.hero-kicker,.eyebrow,.hero-proof span,.main-nav a:hover,.main-nav a.active,.main-nav a[aria-current="page"],.login-link{color:#c2b18b}
+.button-gold{background:#a8956d;color:#101216}
+.button-gold:hover{background:#c2b18b}
+.ticker{background:#242a33;color:#d7d9de}
+.ticker b{color:#b7a47a}
+.section,.franchises,.portal-section{background:#0b0e13;color:#e5e7eb}
+.section-intro,.portal-copy>p:last-child{color:#a1a6b0}
+.feature-card,.franchise-feature{background:#141922;border-color:#292f3a;color:#e5e7eb}
+.feature-card h3,.franchise-copy h3{color:#f0f1f3}
+.feature-card p:not(.card-label),.franchise-copy>p:last-child{color:#a1a6b0}
+.feature-main{background:linear-gradient(145deg,#1b222d,#10151d);border-color:#303744}
+.competition-section{background:#090c11}
+.rules-section{background:linear-gradient(110deg,#171c25,#0b0e13)}
+.portal-section{background:#11161e}
+.portal-copy h2{color:#f0f1f3}
+.portal-status{border-color:#454b55;background:#151a22}
+.portal-status strong{color:#c2b18b}
+.portal-status small{color:#9ba1ab}
+.franchise-count{border-color:#343a45}
+.franchise-count strong{color:#c2b18b}
+.franchise-count span{color:#a1a6b0}
+.franchise-symbol,.portal-emblem{background:linear-gradient(145deg,#b8a77e,#6d624c)}
+.franchise-directory{background:#10151d;border-color:#303744;color:#e7e9ed}
+.franchise-tab{background:#171d27;border-color:#303744;color:#c7cbd2}
+.franchise-tab span{color:#9da4b0}
+.franchise-tab:hover{border-color:#858b96;color:#fff}
+.franchise-tab.is-active{background:#303844;border-color:#89919d;color:#fff}
+.franchise-tab.is-active span{color:#d5c39a}
+.franchise-profile{background:linear-gradient(115deg,#171e28,#10151d);border-color:#303744}
+.profile-index{color:#a0a6b0}
+.profile-index strong{color:var(--team-accent,#c2b18b)}
+.profile-main h3{color:#f3f4f6}
+.profile-description{color:#b0b6c0}
+.profile-status{color:var(--team-accent,#c2b18b)}
+.profile-status i{background:var(--team-accent,#c2b18b)}
+.profile-mark{border-color:color-mix(in srgb,var(--team-accent,#c2b18b) 30%,transparent);color:color-mix(in srgb,var(--team-accent,#c2b18b) 65%,transparent)}
+.profile-mark:before,.profile-mark:after{border-color:color-mix(in srgb,var(--team-accent,#c2b18b) 25%,transparent)}
+.profile-detail{background:rgba(255,255,255,.025);border-color:#303744}
+.detail-label{color:var(--team-accent,#c2b18b)}
+.profile-detail strong{color:#e8eaee}
+.profile-detail small{color:#9da4af}
+.directory-count{color:#c2b18b}
+.directory-count small{color:#9da4af}
+.directory-footnote{color:#858d99}
+
+/* Colores oficiales conocidos: Itztli Solar (negro, dorado y rojo). */
+.franchise-profile[data-profile="itztli-solar"]{
+  --team-primary:#a98a45;
+  --team-accent:#d0ad5e;
+  --team-secondary:#8f3438;
+}
+.franchise-profile[data-profile="itztli-solar"] .profile-mark{color:rgba(208,173,94,.62);border-color:rgba(208,173,94,.3)}
+.franchise-profile[data-profile="itztli-solar"] .profile-mark:before,
+.franchise-profile[data-profile="itztli-solar"] .profile-mark:after{border-color:rgba(208,173,94,.24)}
+.franchise-profile[data-profile="itztli-solar"] .profile-detail:first-child{border-color:rgba(208,173,94,.35)}
+.franchise-directory-layout:has(#profile-itztli-solar:not([hidden])) .franchise-tab[data-franchise="itztli-solar"].is-active{
+  background:linear-gradient(110deg,#a98a45,#6f542b);
+  border-color:#d0ad5e;color:#111;
+}
+.franchise-directory-layout:has(#profile-itztli-solar:not([hidden])) .franchise-tab[data-franchise="itztli-solar"].is-active span{color:#241b0c}
+
+@media(max-width:720px){
+  .section,.portal-section{background:#0b0e13}
+  .feature-card{background:#141922}
+  .franchise-feature{background:#141922}
+}

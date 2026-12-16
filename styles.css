@@ -199,3 +199,17 @@ body{background:#0b0e13;color:#e5e7eb}
 }
 @media(max-width:900px){.profile-mark-logo{width:175px;height:175px}}
 @media(max-width:720px){.profile-mark-logo{display:block;width:112px;height:112px;right:8px;bottom:8px;top:auto;transform:none;opacity:.9}}
+
+
+/* Ajuste de identidad visual: Quetzal Rush */
+.franchise-profile[data-profile="quetzales"] .profile-mark-logo{
+  width:280px;height:280px;
+}
+@media(max-width:900px){
+  .franchise-profile[data-profile="quetzales"] .profile-mark-logo{width:230px;height:230px}
+}
+@media(max-width:720px){
+  .franchise-profile[data-profile="quetzales"] .profile-mark-logo{
+    width:150px;height:150px;right:8px;bottom:8px;top:auto;transform:none;opacity:1;
+  }
+}

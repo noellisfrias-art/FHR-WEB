@@ -55,3 +55,17 @@ html{scroll-behavior:auto}
 .profile-mark small{font-size:7px;line-height:1.5;text-align:center;letter-spacing:1.4px}
 .directory-footnote{margin:13px 0 0;color:#777a80;font-size:8px;line-height:1.6}
 @media(max-width:720px){.franchise-directory{padding:17px}.franchise-directory-head h3{font-size:22px}.franchise-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.franchise-tab{font-size:10px;padding:9px 8px;min-height:44px}.franchise-tab span{margin-right:6px}.franchise-profile{min-height:270px;padding:20px}.profile-main{margin-top:25px;max-width:100%}.profile-main h3{font-size:40px;max-width:75%}.profile-description{max-width:90%}.profile-mark{right:-52px;top:auto;bottom:-55px;transform:none;width:170px;height:170px;opacity:.35}.profile-index{font-size:7px}}
+
+
+/* Distribución lateral: selector a la izquierda y ficha a la derecha */
+.franchise-directory-layout{display:grid;grid-template-columns:minmax(210px, .72fr) minmax(0, 2fr);gap:16px;align-items:stretch}
+.franchise-tabs{display:flex;flex-direction:column;gap:7px;margin:0}
+.franchise-tab{width:100%;min-height:43px}
+.franchise-profiles{min-width:0}
+.franchise-profile{height:100%;min-height:340px}
+@media(max-width:720px){
+ .franchise-directory-layout{grid-template-columns:1fr;gap:12px}
+ .franchise-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .franchise-tab{min-height:44px}
+ .franchise-profile{min-height:270px}
+}

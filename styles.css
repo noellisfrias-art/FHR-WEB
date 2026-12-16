@@ -213,3 +213,10 @@ body{background:#0b0e13;color:#e5e7eb}
     width:150px;height:150px;right:8px;bottom:8px;top:auto;transform:none;opacity:1;
   }
 }
+
+
+/* Escudo oficial de Totem Rising */
+.franchise-profile[data-profile="totem"] .profile-mark-logo{width:210px;height:210px;opacity:1}
+.franchise-profile[data-profile="totem"] .profile-mark-logo img{object-fit:contain}
+@media(max-width:900px){.franchise-profile[data-profile="totem"] .profile-mark-logo{width:175px;height:175px}}
+@media(max-width:720px){.franchise-profile[data-profile="totem"] .profile-mark-logo{display:block;width:112px;height:112px;right:8px;bottom:8px;top:auto;transform:none;opacity:1}}

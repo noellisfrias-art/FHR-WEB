@@ -69,3 +69,18 @@ html{scroll-behavior:auto}
  .franchise-tab{min-height:44px}
  .franchise-profile{min-height:270px}
 }
+
+
+/* Directorio de franquicias: navegación lateral y ficha principal */
+.franchise-directory-layout{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,2.8fr);gap:18px;align-items:stretch}
+.franchise-tabs{display:flex;flex-direction:column;gap:7px;margin:0}
+.franchise-tab{width:100%;min-height:46px}
+.franchise-profiles{min-width:0}
+.franchise-profile{height:100%;min-height:360px}
+.profile-main{max-width:650px}
+@media(max-width:720px){
+ .franchise-directory-layout{grid-template-columns:1fr;gap:13px}
+ .franchise-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .franchise-tab{min-height:44px}
+ .franchise-profile{min-height:290px}
+}

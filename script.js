@@ -20,8 +20,25 @@ const aliases = {
   acceso: 'acceso'
 };
 
+function renderFranchise(slug) {
+  const section = document.querySelector('#franquicias');
+  if (!section) return;
+  const grid = section.querySelector('.franchise-grid');
+  const profiles = section.querySelector('.franchise-profiles');
+  const profileList = section.querySelectorAll('[data-profile]');
+  const activeProfile = slug ? section.querySelector('[data-profile="' + slug + '"]') : null;
+  if (grid) grid.hidden = Boolean(activeProfile);
+  if (profiles) profiles.hidden = !activeProfile;
+  profileList.forEach((profile) => {
+    const active = profile === activeProfile;
+    profile.hidden = !active;
+    profile.classList.toggle('is-active', active);
+  });
+}
+
 function showPanel(key, updateHistory = true) {
-  const selected = aliases[key] || 'inicio';
+  const franchiseSlug = key.startsWith('franquicia/') ? key.split('/')[1] : null;
+  const selected = franchiseSlug ? 'franquicias' : (aliases[key] || 'inicio');
   const activeSelectors = panels[selected];
   main.querySelectorAll(':scope > section').forEach((section) => {
     section.classList.remove('tab-panel-active');
@@ -39,7 +56,8 @@ function showPanel(key, updateHistory = true) {
     if (linkKey === selected) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  if (updateHistory) history.replaceState(null, '', '#' + selected);
+  renderFranchise(franchiseSlug);
+  if (updateHistory) history.replaceState(null, '', franchiseSlug ? '#franquicia/' + franchiseSlug : '#' + selected);
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (nav && toggle) {
     nav.classList.remove('open');
@@ -77,22 +95,17 @@ window.addEventListener('popstate', () => showPanel(location.hash.slice(1), fals
 showPanel(location.hash.slice(1) || 'inicio', false);
 
  
-// Pestañas internas del directorio de franquicias
+// Navegación entre la galería general y las páginas individuales de franquicia
 document.addEventListener('click', (event) => {
-  const tab = event.target.closest('[data-franchise]');
-  if (!tab) return;
-  const directory = tab.closest('.franchise-directory');
-  if (!directory) return;
-  const selected = tab.dataset.franchise;
-  directory.querySelectorAll('[data-franchise]').forEach((button) => {
-    const active = button === tab;
-    button.classList.toggle('is-active', active);
-    button.setAttribute('aria-selected', String(active));
-    button.tabIndex = active ? 0 : -1;
-  });
-  directory.querySelectorAll('[data-profile]').forEach((profile) => {
-    const active = profile.dataset.profile === selected;
-    profile.hidden = !active;
-    profile.classList.toggle('is-active', active);
-  });
+  const card = event.target.closest('.franchise-card[data-franchise]');
+  if (card) {
+    const slug = card.dataset.franchise;
+    history.pushState(null, '', '#franquicia/' + slug);
+    showPanel('franquicia/' + slug, false);
+    return;
+  }
+  if (event.target.closest('[data-franchise-back]')) {
+    history.pushState(null, '', '#franquicias');
+    showPanel('franquicias', false);
+  }
 });

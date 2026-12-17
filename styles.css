@@ -220,3 +220,40 @@ body{background:#0b0e13;color:#e5e7eb}
 .franchise-profile[data-profile="totem"] .profile-mark-logo img{object-fit:contain}
 @media(max-width:900px){.franchise-profile[data-profile="totem"] .profile-mark-logo{width:175px;height:175px}}
 @media(max-width:720px){.franchise-profile[data-profile="totem"] .profile-mark-logo{display:block;width:112px;height:112px;right:8px;bottom:8px;top:auto;transform:none;opacity:1}}
+
+
+/* Directorio FHR: galería de escudos y páginas individuales */
+.franchise-directory{padding:28px;background:#10151d;border-color:rgba(194,177,139,.25)}
+.franchise-directory-layout{display:block}
+.franchise-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.franchise-card{position:relative;display:flex;min-width:0;min-height:250px;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 14px 17px;background:linear-gradient(155deg,#1a202b,#10141b);border:1px solid rgba(255,255,255,.09);color:#f2f0e9;cursor:pointer;transition:transform .22s,border-color .22s,background .22s;overflow:hidden}
+.franchise-card:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(194,177,139,.11),transparent 62%);opacity:.7;pointer-events:none}
+.franchise-card:hover{transform:translateY(-4px);border-color:rgba(194,177,139,.65);background:linear-gradient(155deg,#242b37,#131923)}
+.franchise-card-number{position:absolute;left:14px;top:12px;color:#858b96;font:700 12px var(--display);letter-spacing:1px}
+.franchise-card-crest{position:relative;z-index:1;width:132px;height:132px;display:grid;place-items:center}
+.franchise-card-crest img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 9px 14px rgba(0,0,0,.38))}
+.crest-placeholder{width:100px;height:112px;display:grid;place-items:center;clip-path:polygon(50% 0,94% 13%,88% 72%,50% 100%,12% 72%,6% 13%);border:1px solid #a8956d;background:linear-gradient(145deg,rgba(194,177,139,.2),rgba(194,177,139,.035));color:#c2b18b;font:900 27px var(--display);letter-spacing:1px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.4))}
+.franchise-card-name{position:relative;z-index:1;font:800 19px var(--display);letter-spacing:.5px;text-transform:uppercase;text-align:center}
+.franchise-card-action{position:relative;z-index:1;color:#c2b18b;font-size:8px;font-weight:800;letter-spacing:1.4px}
+.franchise-profiles[hidden],.franchise-grid[hidden]{display:none!important}
+.franchise-back{align-self:flex-start;background:transparent;border:1px solid rgba(194,177,139,.45);padding:10px 14px;color:#c2b18b;font-size:8px;font-weight:800;letter-spacing:1.1px;cursor:pointer}
+.franchise-back:hover{background:rgba(194,177,139,.1)}
+.franchise-profile{gap:16px}
+.franchise-tier-section{position:relative;z-index:1;margin:14px 190px 0 0;padding-top:19px;border-top:1px solid rgba(255,255,255,.1)}
+.tier-section-heading{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:13px}
+.tier-section-heading .card-label{margin-bottom:5px!important}
+.tier-section-heading h4{font:800 27px/.95 var(--display);margin:0;color:#f3f0e8}
+.tier-section-heading h4 em{font-style:normal;color:#c2b18b}
+.tier-section-heading>span{font-size:7px;color:#9297a1;letter-spacing:1px;font-weight:800}
+.franchise-tier-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tier-team-card{min-width:0;padding:12px 10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
+.tier-team-top{display:flex;align-items:center;justify-content:space-between}
+.tier-letter{font:900 27px var(--display);color:#c2b18b}
+.tier-label{font-size:7px;font-weight:800;letter-spacing:1px;color:#b6bac3}
+.tier-team-card h5{font:800 13px var(--display);text-transform:uppercase;margin:5px 0}
+.tier-team-card p{font-size:8px;color:#9297a1;line-height:1.5;margin:0 0 10px}
+.tier-roster-count{display:flex;align-items:center;gap:5px;font-size:6px;font-weight:800;letter-spacing:.5px;color:#d1c6aa;white-space:nowrap}
+.tier-roster-count i{height:1px;flex:1;background:rgba(194,177,139,.35)}
+.tier-team-status{display:block;margin-top:10px;color:#9297a1;font-size:6px;font-weight:800;letter-spacing:.8px}
+@media(max-width:950px){.franchise-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.franchise-tier-section{margin-right:0}.franchise-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.franchise-directory{padding:16px}.franchise-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.franchise-card{min-height:190px;padding:18px 8px 13px;gap:8px}.franchise-card-crest{width:100px;height:100px}.crest-placeholder{width:76px;height:86px;font-size:22px}.franchise-card-name{font-size:15px}.franchise-card-action{font-size:7px}.franchise-back{padding:10px}.franchise-tier-section{margin-right:0}.tier-section-heading{display:block}.tier-section-heading>span{display:block;margin-top:8px}.franchise-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tier-team-card{padding:10px 8px}.tier-roster-count{font-size:5.5px}}

@@ -59,6 +59,7 @@ function showPanel(key, updateHistory = true) {
   renderFranchise(franchiseSlug);
   if (updateHistory) history.replaceState(null, '', franchiseSlug ? '#franquicia/' + franchiseSlug : '#' + selected);
   window.scrollTo({ top: 0, behavior: 'auto' });
+  if (key === 'clasificacion') document.querySelector('#clasificacion')?.scrollIntoView({ block: 'start', behavior: 'auto' });
   if (nav && toggle) {
     nav.classList.remove('open');
     toggle.setAttribute('aria-expanded', 'false');
@@ -108,4 +109,22 @@ document.addEventListener('click', (event) => {
     history.pushState(null, '', '#franquicias');
     showPanel('franquicias', false);
   }
+});
+
+
+// Selector interactivo de las tablas de clasificación por Tier
+document.addEventListener('click', (event) => {
+  const tab = event.target.closest('[data-tier-tab]');
+  if (!tab) return;
+  const section = tab.closest('.standings-section');
+  if (!section) return;
+  const selectedTier = tab.dataset.tierTab;
+  section.querySelectorAll('[data-tier-tab]').forEach((item) => {
+    const active = item === tab;
+    item.classList.toggle('is-active', active);
+    item.setAttribute('aria-selected', String(active));
+  });
+  section.querySelectorAll('[data-tier-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.tierPanel !== selectedTier;
+  });
 });

@@ -266,3 +266,7 @@ body{background:#0b0e13;color:#e5e7eb}
   .franchise-profile .profile-mark,
   .franchise-profile .profile-mark-logo{top:58px;bottom:auto;right:-28px;transform:none;width:138px;height:138px;opacity:.22}
 }
+
+
+/* Año de fundación de las franquicias */
+.profile-founded{display:inline-flex;align-items:center;margin:10px 0 0;padding:5px 10px;border:1px solid rgba(198,160,91,.42);color:#c6a05b;font-size:.68rem;font-weight:800;letter-spacing:.16em;line-height:1;text-transform:uppercase}

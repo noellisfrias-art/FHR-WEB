@@ -260,7 +260,7 @@ body{background:#0b0e13;color:#e5e7eb}
 
 
 /* Ajuste de la ficha: elevar el escudo para equilibrarlo con la información institucional */
-.franchise-profile .profile-mark{top:31%;transform:translateY(-31%)}
+.franchise-profile .profile-mark{top:26%;transform:translateY(-26%)}
 @media(max-width:720px){
-  .franchise-profile .profile-mark{top:105px;bottom:auto;right:-28px;transform:none;width:138px;height:138px;opacity:.22}
+  .franchise-profile .profile-mark{top:90px;bottom:auto;right:-28px;transform:none;width:138px;height:138px;opacity:.22}
 }

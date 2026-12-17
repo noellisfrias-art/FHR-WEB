@@ -270,3 +270,25 @@ body{background:#0b0e13;color:#e5e7eb}
 
 /* Año de fundación de las franquicias */
 .profile-founded{display:inline-flex;align-items:center;margin:10px 0 0;padding:5px 10px;border:1px solid rgba(198,160,91,.42);color:#c6a05b;font-size:.68rem;font-weight:800;letter-spacing:.16em;line-height:1;text-transform:uppercase}
+
+
+/* Fichas simplificadas: escudo y dirección de cada franquicia */
+.profile-description,.profile-status,.profile-details,.franchise-tier-section{display:none!important}
+.franchise-profile{min-height:330px;height:auto}
+.profile-main{max-width:58%;margin-top:26px}
+.profile-management{position:relative;z-index:2;margin-top:26px;max-width:58%;padding-top:15px;border-top:1px solid rgba(255,255,255,.12)}
+.management-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.management-heading .detail-label{font-size:8px;letter-spacing:1.3px;color:var(--team-accent,#c2b18b);font-weight:800}
+.management-heading>strong{font:800 11px var(--body);color:#e8eaee;letter-spacing:1px}
+.management-roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.management-role{min-height:57px;padding:11px 12px;background:rgba(255,255,255,.035);border:1px solid #303744;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.management-role span{font-size:7px;font-weight:800;letter-spacing:1px;color:var(--team-accent,#c2b18b)}
+.management-role strong{font-size:10px;color:#e8eaee}
+@media(max-width:720px){
+ .franchise-profile{min-height:370px;padding:20px}
+ .profile-main{max-width:100%;margin-top:24px}
+ .profile-management{max-width:100%;margin-top:24px;padding-right:0}
+ .management-roles{grid-template-columns:1fr 1fr;gap:7px}
+ .management-role{padding:10px 8px}
+ .franchise-profile .profile-mark,.franchise-profile .profile-mark-logo{top:54px;right:-30px;width:125px;height:125px;opacity:.18}
+}

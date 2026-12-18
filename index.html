@@ -101,6 +101,22 @@
         </div>
       </div>
 
+      <section class="fhr-calendar" id="calendario" aria-labelledby="calendar-title">
+        <div class="calendar-heading">
+          <div><p class="eyebrow">03 / PROGRAMA DE PARTIDOS</p><h3 id="calendar-title">CALENDARIO <em>OFICIAL.</em></h3><p>Enfrentamientos de ida y vuelta por división y jornada.</p></div>
+          <span class="calendar-source-status" id="calendar-status" role="status">CONECTANDO CON FHR</span>
+        </div>
+        <div class="calendar-tier-tabs" role="tablist" aria-label="Seleccionar Tier del calendario">
+          <button type="button" class="calendar-tier-tab is-active" data-calendar-tier="A" aria-selected="true">TIER A</button>
+          <button type="button" class="calendar-tier-tab" data-calendar-tier="B" aria-selected="false">TIER B</button>
+          <button type="button" class="calendar-tier-tab" data-calendar-tier="C" aria-selected="false">TIER C</button>
+          <button type="button" class="calendar-tier-tab" data-calendar-tier="D" aria-selected="false">TIER D</button>
+        </div>
+        <div class="calendar-controls"><label for="calendar-round">JORNADA</label><select id="calendar-round" disabled><option>Esperando calendario…</option></select><span id="calendar-count">—</span></div>
+        <div class="calendar-match-list" id="calendar-matches" aria-live="polite"><div class="calendar-loading">Cargando enfrentamientos publicados…</div></div>
+        <p class="calendar-footnote">Los enfrentamientos se consultan directamente desde la publicación oficial de Google Sheets.</p>
+      </section>
+
       <section class="standings-section" id="clasificacion" aria-labelledby="standings-title">
         <div class="standings-section-top">
           <div><p class="eyebrow">01 / TABLA DE POSICIONES</p><h3 id="standings-title">CLASIFICACIÓN <em>OFICIAL.</em></h3><p>Consulta el rendimiento de las doce franquicias en cada división.</p></div>

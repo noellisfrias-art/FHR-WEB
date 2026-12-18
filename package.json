@@ -1,0 +1,12 @@
+{
+  "name": "fhr-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio oficial y backend de la Federación Hispana de Rocket",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0"
+  }
+}

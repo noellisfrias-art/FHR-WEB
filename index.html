@@ -26,7 +26,18 @@
       <a href="#competicion">Competición</a>
       <a href="#reglamentos">Reglamentos</a>
     </nav>
-    <a class="login-link" href="#acceso"><span>↗</span> Portal de jugador</a>
+    <div class="account-menu" id="account-menu">
+      <button class="account-trigger" id="account-trigger" type="button" aria-expanded="false" aria-controls="account-dropdown">
+        <span class="account-avatar" id="account-avatar">F</span><span id="account-trigger-label">Mi cuenta</span><span class="account-chevron">▾</span>
+      </button>
+      <div class="account-dropdown" id="account-dropdown" hidden>
+        <div class="account-dropdown-heading">CUENTA FHR</div>
+        <div class="portal-status account-status" id="auth-status"><span class="status-dot"></span><strong>ACCESO DISPONIBLE</strong><small>FHR WEB 2.0</small></div>
+        <p id="auth-message" role="status" aria-live="polite">Acceso seguro mediante Discord.</p>
+        <button class="button button-gold" id="discord-login" type="button">Iniciar sesión con Discord ↗</button>
+        <button class="button button-outline" id="discord-logout" type="button" hidden>Cerrar sesión</button>
+      </div>
+    </div>
   </header>
 
   <main>
@@ -534,12 +545,7 @@
     <section class="portal-section" id="acceso">
       <img class="portal-emblem official-emblem" src="file_00000000c4c081f587e40ec987f6a430.png" alt="Escudo oficial FHR">
       <div class="portal-copy"><p class="eyebrow dark">PRÓXIMA ETAPA / WEB 2.0</p><h2>EL JUGADOR<br>ES <em>PROTAGONISTA.</em></h2><p>El acceso con Discord, los perfiles de jugador, los expedientes competitivos y la gestión de contratos forman parte de la siguiente etapa de la plataforma.</p></div>
-      <div class="portal-actions" style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:210px;margin-left:auto">
-        <button class="button button-gold" id="discord-login" type="button">Iniciar sesión con Discord ↗</button>
-        <button class="button button-outline" id="discord-logout" type="button" hidden style="color:#17130d;border-color:#9a8359">Cerrar sesión</button>
-        <p id="auth-message" role="status" aria-live="polite" style="margin:0;color:#686b72;font-size:10px;line-height:1.6">Acceso seguro mediante Discord.</p>
-        <div class="portal-status" id="auth-status"><span class="status-dot"></span><strong>ACCESO DISPONIBLE</strong><small>FHR WEB 2.0</small></div>
-      </div>
+      <div class="portal-actions"><p>Inicia sesión desde el menú <strong>Mi cuenta</strong> en la parte superior de la página.</p></div>
     </section>
   </main>
 

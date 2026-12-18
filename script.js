@@ -54,7 +54,7 @@ document.addEventListener('click', event => {
   section.querySelectorAll('[data-tier-panel]').forEach(panel => { panel.hidden = panel.dataset.tierPanel !== selectedTier; });
 });
 
-/* Calendario FHR: consulta por jornada o franquicia, con fase y fecha. */
+/* Calendario FHR: una sola vuelta, consulta por jornada o franquicia y fecha. */
 (() => {
   const publication = '2PACX-1vTCt9oaPadh89hE0QSi8agWrL1BKlKd691I0sx1Xil24gvjkQYpVYUn6zMITG-3KoIa95Acoweh213N';
   const gids = {A:'346042742',B:'835223114',C:'1496993851',D:'271851885'};
@@ -63,7 +63,6 @@ document.addEventListener('click', event => {
   const roundSelect = root.querySelector('#calendar-round');
   const teamSelect = root.querySelector('#calendar-team');
   const viewSelect = root.querySelector('#calendar-view');
-  const phaseSelect = root.querySelector('#calendar-phase');
   const roundFilter = root.querySelector('#calendar-round-filter');
   const teamFilter = root.querySelector('#calendar-team-filter');
   const matchesBox = root.querySelector('#calendar-matches');
@@ -102,17 +101,7 @@ document.addEventListener('click', event => {
       local:clean(row[homeCol]), visitante:clean(row[awayCol])
     })).filter(m=>m.local&&m.visitante);
   }
-  function phaseKey(value) {
-    const v=key(value);
-    if(v.includes('vuelta')||v.includes('return'))return 'vuelta';
-    if(v.includes('ida')||v.includes('first'))return 'ida';
-    return '';
-  }
-  function filteredMatches() {
-    const matches=cache[activeTier]||[];
-    const phase=phaseSelect.value;
-    return matches.filter(m=>phase==='all'||phaseKey(m.fase)===phase);
-  }
+  function filteredMatches() { return cache[activeTier] || []; }
   function setStatus(message,state){status.textContent=message;status.dataset.state=state||'';}
   function showMessage(message){matchesBox.replaceChildren();const p=document.createElement('p');p.className='calendar-loading';p.textContent=message;matchesBox.append(p);count.textContent='—';}
   function render() {
@@ -134,7 +123,7 @@ document.addEventListener('click', event => {
       const vs=document.createElement('span');vs.className='calendar-vs';vs.textContent='VS';
       const away=document.createElement('strong');away.className='calendar-team calendar-away';away.textContent=match.visitante;
       const details=document.createElement('small');details.className='calendar-match-meta';
-      details.textContent=[match.jornada,match.fase,match.fecha].filter(Boolean).join(' · ');
+      details.textContent=[match.jornada,match.fecha].filter(Boolean).join(' · ');
       card.append(meta,home,vs,away,details);matchesBox.append(card);
     });
     count.textContent=visible.length+(visible.length===1?' ENFRENTAMIENTO':' ENFRENTAMIENTOS');
@@ -145,7 +134,7 @@ document.addEventListener('click', event => {
     roundSelect.replaceChildren();rounds.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;roundSelect.append(o);});
     teamSelect.replaceChildren();teams.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;teamSelect.append(o);});
     roundSelect.disabled=!rounds.length;teamSelect.disabled=!teams.length;
-    if(!rounds.length&&!teams.length){showMessage('No se encontraron enfrentamientos. Comprueba los encabezados Jornada, Fase, Fecha, Local y Visitante.');return;}
+    if(!rounds.length&&!teams.length){showMessage('No se encontraron enfrentamientos. Comprueba los encabezados Jornada, Fecha, Local y Visitante.');return;}
     render();
   }
   async function loadTier(tier){
@@ -158,6 +147,6 @@ document.addEventListener('click', event => {
   }
   function updateView(){roundFilter.hidden=viewSelect.value!=='round';teamFilter.hidden=viewSelect.value!=='team';render();}
   root.addEventListener('click',event=>{const tab=event.target.closest('[data-calendar-tier]');if(tab)loadTier(tab.dataset.calendarTier);});
-  roundSelect.addEventListener('change',render);teamSelect.addEventListener('change',render);phaseSelect.addEventListener('change',render);viewSelect.addEventListener('change',updateView);
+  roundSelect.addEventListener('change',render);teamSelect.addEventListener('change',render);viewSelect.addEventListener('change',updateView);
   loadTier('A');
 })();

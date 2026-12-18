@@ -128,3 +128,135 @@ document.addEventListener('click', (event) => {
     panel.hidden = panel.dataset.tierPanel !== selectedTier;
   });
 });
+
+
+/* Calendario FHR: lectura directa de las pestañas publicadas en Google Sheets. */
+(() => {
+  const publication = '2PACX-1vTCt9oaPadh89hE0QSi8agWrL1BKlKd691I0sx1Xil24gvjkQYpVYUn6zMITG-3KoIa95Acoweh213N';
+  const gids = { A: '346042742', B: '835223114', C: '1496993851', D: '271851885' };
+  const root = document.querySelector('#calendario');
+  if (!root) return;
+  const status = root.querySelector('#calendar-status');
+  const roundSelect = root.querySelector('#calendar-round');
+  const matchesBox = root.querySelector('#calendar-matches');
+  const count = root.querySelector('#calendar-count');
+  let activeTier = 'A';
+  let cache = {};
+
+  const clean = value => String(value ?? '').replace(/^\uFEFF/, '').trim();
+  const key = value => clean(value).toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+  function parseCSV(text) {
+    const rows = []; let row = []; let cell = ''; let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = !quoted;
+      else if (ch === ',' && !quoted) { row.push(cell); cell = ''; }
+      else if ((ch === '\n' || ch === '\r') && !quoted) {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); if (row.some(v => clean(v) !== '')) rows.push(row);
+        row = []; cell = '';
+      } else cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); if (row.some(v => clean(v) !== '')) rows.push(row); }
+    return rows;
+  }
+
+  function columnIndex(headers, patterns) {
+    return headers.findIndex(h => patterns.some(p => p.test(key(h))));
+  }
+
+  function normalizeRows(csv) {
+    const rows = parseCSV(csv);
+    if (rows.length < 2) return [];
+    let headerAt = rows.findIndex(row => row.some(v => /jornada|round|local|visitante|home|away|equipo/i.test(key(v))));
+    if (headerAt < 0) headerAt = 0;
+    const headers = rows[headerAt].map(clean);
+    const roundCol = columnIndex(headers, [/^jornada$/, /^jornada numero$/, /^round$/]);
+    let homeCol = columnIndex(headers, [/^local$/, /^equipo local$/, /^home$/, /^home team$/, /^equipo 1$/, /^team 1$/, /^equipo a$/]);
+    let awayCol = columnIndex(headers, [/^visitante$/, /^equipo visitante$/, /^away$/, /^away team$/, /^equipo 2$/, /^team 2$/, /^equipo b$/]);
+    if (homeCol < 0 || awayCol < 0) {
+      const teamCols = headers.map((h,i) => ({h:key(h),i})).filter(x => /equipo|team|franquicia/.test(x.h));
+      if (teamCols.length >= 2) { homeCol = teamCols[0].i; awayCol = teamCols[1].i; }
+    }
+    if (homeCol < 0 || awayCol < 0) return [];
+    return rows.slice(headerAt + 1).map(row => ({
+      jornada: clean(roundCol >= 0 ? row[roundCol] : ''),
+      local: clean(row[homeCol]),
+      visitante: clean(row[awayCol])
+    })).filter(item => item.local && item.visitante);
+  }
+
+  function setStatus(message, state) {
+    status.textContent = message;
+    status.dataset.state = state || '';
+  }
+
+  function showMessage(message) {
+    matchesBox.replaceChildren();
+    const p = document.createElement('p'); p.className = 'calendar-loading'; p.textContent = message;
+    matchesBox.append(p); count.textContent = '—';
+  }
+
+  function renderRounds(matches) {
+    const rounds = [...new Set(matches.map((m,i) => m.jornada || 'Jornada ' + (i + 1)))];
+    roundSelect.replaceChildren();
+    rounds.forEach(round => {
+      const option = document.createElement('option'); option.value = round; option.textContent = round;
+      roundSelect.append(option);
+    });
+    roundSelect.disabled = rounds.length === 0;
+    if (rounds.length) renderRound(matches, rounds[0]);
+    else showMessage('No se encontraron enfrentamientos. Revisa que la hoja tenga columnas Jornada, Local y Visitante (o Equipo 1 y Equipo 2).');
+  }
+
+  function renderRound(matches, selected) {
+    const visible = matches.filter((m,i) => (m.jornada || 'Jornada ' + (i + 1)) === selected);
+    matchesBox.replaceChildren();
+    visible.forEach((match, index) => {
+      const card = document.createElement('article'); card.className = 'calendar-match';
+      const number = document.createElement('span'); number.className = 'calendar-match-number'; number.textContent = String(index + 1).padStart(2,'0');
+      const home = document.createElement('strong'); home.className = 'calendar-team'; home.textContent = match.local;
+      const vs = document.createElement('span'); vs.className = 'calendar-vs'; vs.textContent = 'VS';
+      const away = document.createElement('strong'); away.className = 'calendar-team calendar-away'; away.textContent = match.visitante;
+      card.append(number, home, vs, away); matchesBox.append(card);
+    });
+    count.textContent = visible.length + (visible.length === 1 ? ' ENFRENTAMIENTO' : ' ENFRENTAMIENTOS');
+  }
+
+  async function loadTier(tier) {
+    activeTier = tier;
+    root.querySelectorAll('[data-calendar-tier]').forEach(button => {
+      const active = button.dataset.calendarTier === tier;
+      button.classList.toggle('is-active', active); button.setAttribute('aria-selected', String(active));
+    });
+    if (cache[tier]) { setStatus('DATOS PUBLICADOS · TIER ' + tier, 'ok'); renderRounds(cache[tier]); return; }
+    setStatus('CARGANDO TIER ' + tier, 'loading');
+    roundSelect.disabled = true;
+    showMessage('Consultando los enfrentamientos del Tier ' + tier + '…');
+    const url = 'https://docs.google.com/spreadsheets/d/e/' + publication + '/pub?gid=' + gids[tier] + '&single=true&output=csv';
+    try {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const csv = await response.text();
+      const matches = normalizeRows(csv);
+      if (!matches.length) throw new Error('No se reconocieron las columnas de enfrentamientos');
+      cache[tier] = matches;
+      setStatus('DATOS PUBLICADOS · TIER ' + tier, 'ok');
+      renderRounds(matches);
+    } catch (error) {
+      setStatus('NO SE PUDO LEER TIER ' + tier, 'error');
+      showMessage('No fue posible interpretar esta pestaña. Comprueba que esté publicada y que sus encabezados identifiquen Jornada, Local y Visitante. (' + error.message + ')');
+    }
+  }
+
+  root.addEventListener('click', event => {
+    const tab = event.target.closest('[data-calendar-tier]');
+    if (tab) loadTier(tab.dataset.calendarTier);
+  });
+  roundSelect.addEventListener('change', () => {
+    if (cache[activeTier]) renderRound(cache[activeTier], roundSelect.value);
+  });
+  loadTier('A');
+})();

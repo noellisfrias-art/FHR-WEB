@@ -403,3 +403,7 @@ body{background:#0b0e13;color:#e5e7eb}
 .calendar-match{grid-template-rows:auto auto}
 .calendar-match-meta{grid-column:2/-1;color:#9ba4af;font-size:8px;letter-spacing:.5px;padding-top:3px}
 @media(max-width:720px){.calendar-controls-expanded{align-items:stretch}.calendar-filter{flex:1 1 100%;min-width:0}.calendar-match-meta{font-size:7px}}
+
+
+/* FHR OAuth: respetar el atributo hidden en los botones de sesión */
+#discord-login[hidden],#discord-logout[hidden]{display:none!important}

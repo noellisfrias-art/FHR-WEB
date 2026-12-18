@@ -83,8 +83,17 @@ document.addEventListener('click', event => {
   }
   function normalizeRows(csv) {
     const rows=parseCSV(csv); if(rows.length<2)return [];
-    let headerAt=rows.findIndex(row=>row.some(v=>/jornada|round|local|visitante|home|away/i.test(key(v))));
-    if(headerAt<0)headerAt=0;
+    // Busca una fila que realmente contenga los tres encabezados clave.
+    // No basta con encontrar la palabra "jornada": aparece también en el título
+    // descriptivo de la hoja, varias filas antes de la tabla.
+    const headerAt=rows.findIndex(row=>{
+      const cells=row.map(key);
+      const hasRound=cells.some(v=>v==='jornada'||v==='round');
+      const hasHome=cells.some(v=>['local','equipo local','home','home team','equipo 1','team 1','equipo a'].includes(v));
+      const hasAway=cells.some(v=>['visitante','equipo visitante','away','away team','equipo 2','team 2','equipo b'].includes(v));
+      return hasRound&&hasHome&&hasAway;
+    });
+    if(headerAt<0)return [];
     const headers=rows[headerAt].map(clean);
     const find=patterns=>headers.findIndex(h=>patterns.some(p=>p.test(key(h))));
     const roundCol=find([/^jornada$/,/^round$/]);
@@ -143,7 +152,7 @@ document.addEventListener('click', event => {
     setStatus('CARGANDO TIER '+tier,'loading');roundSelect.disabled=true;teamSelect.disabled=true;showMessage('Consultando enfrentamientos del Tier '+tier+'…');
     const url='https://docs.google.com/spreadsheets/d/e/'+publication+'/pub?gid='+gids[tier]+'&single=true&output=csv';
     try{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);const csv=await response.text();const matches=normalizeRows(csv);if(!matches.length)throw new Error('No se reconocieron las columnas de enfrentamientos');cache[tier]=matches;setStatus('DATOS PUBLICADOS · TIER '+tier,'ok');populateFilters(matches);}
-    catch(error){setStatus('NO SE PUDO LEER TIER '+tier,'error');showMessage('No fue posible interpretar esta pestaña. Comprueba que esté publicada y tenga los encabezados Jornada, Fase, Fecha, Local y Visitante. ('+error.message+')');}
+    catch(error){setStatus('NO SE PUDO LEER TIER '+tier,'error');showMessage('No fue posible interpretar esta pestaña. Comprueba que esté publicada y tenga los encabezados Jornada, Fecha, Equipo_local y Equipo_visitante. ('+error.message+')');}
   }
   function updateView(){roundFilter.hidden=viewSelect.value!=='round';teamFilter.hidden=viewSelect.value!=='team';render();}
   root.addEventListener('click',event=>{const tab=event.target.closest('[data-calendar-tier]');if(tab)loadTier(tab.dataset.calendarTier);});

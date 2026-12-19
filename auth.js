@@ -14,6 +14,30 @@ const accountAvatar = document.querySelector("#account-avatar");
 const accountMenu = document.querySelector("#account-menu");
 const accountDropdown = document.querySelector("#account-dropdown");
 
+async function checkAdminAccess(session) {
+  if (!session?.access_token) return;
+  try {
+    const response = await fetch("/api/admin/status", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${session.access_token}` },
+      cache: "no-store"
+    });
+    if (!response.ok) return;
+    const result = await response.json();
+    if (result.ok) {
+      const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
+      const identityLabel = result.discordIdentityVerified
+        ? "Identidad de Discord verificada."
+        : "No se pudo verificar la identidad de Discord; la vinculación de jugadores aún no está habilitada.";
+      message.textContent = roleLabel + ". " + identityLabel;
+      status.querySelector("strong").textContent = "ADMINISTRADOR ACTIVO";
+      status.querySelector("small").textContent = result.role === "super_admin" ? "SUPER ADMIN" : "OPERACIONES";
+    }
+  } catch (_error) {
+    // El estado de sesión sigue siendo válido aunque el diagnóstico administrativo no responda.
+  }
+}
+
 function renderSession(session) {
   const signedIn = Boolean(session);
   loginButton.hidden = signedIn;
@@ -55,10 +79,14 @@ logoutButton?.addEventListener("click", async () => {
   logoutButton.disabled = false;
 });
 
-supabase.auth.onAuthStateChange((_event, session) => renderSession(session));
+supabase.auth.onAuthStateChange((_event, session) => {
+  renderSession(session);
+  if (session) checkAdminAccess(session);
+});
 const { data: { session }, error } = await supabase.auth.getSession();
 if (error) message.textContent = "No se pudo comprobar la sesión: " + error.message;
 renderSession(session);
+if (session) checkAdminAccess(session);
 
 
 accountTrigger?.addEventListener("click", () => {

@@ -81,7 +81,7 @@ export default async function handler(request, response) {
 
     const personId = String(request.body?.personId ?? "");
     const decision = request.body?.decision;
-    if (!/^\\d{1,18}$/.test(personId) || BigInt(personId) <= 0n) {
+    if (!/^\d{1,18}$/.test(personId) || BigInt(personId) <= 0n) {
       return response.status(400).json({ error: "personId debe ser un identificador válido." });
     }
     if (!["approve", "reject"].includes(decision)) {

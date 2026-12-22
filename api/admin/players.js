@@ -28,11 +28,9 @@ export default async function handler(request, response) {
 
     const { data, error, count } = await supabase
       .from("people")
-      .select("id, player_code, gamertag, platform", { count: "exact" })
+      .select("id, player_code, gamertag, platform, auth_user_id, discord_user_id", { count: "exact" })
       .eq("registration_status", "approved")
       .eq("is_active", true)
-      .is("auth_user_id", null)
-      .is("discord_user_id", null)
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
 

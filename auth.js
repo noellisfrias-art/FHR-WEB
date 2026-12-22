@@ -82,12 +82,16 @@ async function loadAdminPlayers(session, page = adminPage) {
           row.append(cell);
         });
         const actionCell = document.createElement("td");
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "button button-gold admin-issue-code";
-        button.textContent = "Generar código";
-        button.addEventListener("click", () => issuePlayerLinkCode(session, player.id, button));
-        actionCell.append(button);
+        if (!player.auth_user_id && !player.discord_user_id) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button button-gold admin-issue-code";
+          button.textContent = "Generar código";
+          button.addEventListener("click", () => issuePlayerLinkCode(session, player.id, button));
+          actionCell.append(button);
+        } else {
+          actionCell.textContent = "Discord vinculado";
+        }
         row.append(actionCell);
         adminPlayersBody.append(row);
       });

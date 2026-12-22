@@ -63,9 +63,22 @@ async function loadAdminPlayers(session, page = adminPage) {
     } else {
       result.players.forEach(player => {
         const row = document.createElement("tr");
-        [player.player_code || "—", player.gamertag || "Sin gamertag", player.platform || "—"].forEach(value => {
+        [player.player_code || "—", player.gamertag || "Sin gamertag", player.platform || "—"].forEach((value, index) => {
           const cell = document.createElement("td");
           cell.textContent = value;
+          if (index === 1 && player.accounts?.length) {
+            const links = document.createElement("div");
+            links.className = "player-account-links";
+            player.accounts.forEach(account => {
+              const link = document.createElement("a");
+              link.href = account.tracker_url;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = account.platform + " · Tracker";
+              links.append(link);
+            });
+            cell.append(links);
+          }
           row.append(cell);
         });
         const actionCell = document.createElement("td");
@@ -279,7 +292,7 @@ async function loadPlayerRegistration(session) {
     if (state === "approved") {
       setPlayerRegistrationStatus(
         "REGISTRO APROBADO · " + (registration.player_code || "CÓDIGO FHR"),
-        "Tu registro fue aprobado. Gamertag: " + registration.gamertag + " · Plataforma: " + registration.platform + "."
+        "Tu registro fue aprobado. Gamertag principal: " + registration.gamertag + " · Plataformas: " + ((registration.accounts || []).map(account => account.platform).join(", ") || registration.platform) + "."
       );
     } else if (state === "rejected") {
       setPlayerRegistrationStatus(
@@ -289,7 +302,7 @@ async function loadPlayerRegistration(session) {
     } else {
       setPlayerRegistrationStatus(
         "SOLICITUD EN REVISIÓN",
-        "Recibimos tu registro de " + registration.gamertag + " (" + registration.platform + "). La administración revisará la solicitud antes de asignarte un código FHR."
+        "Recibimos tu registro de " + registration.gamertag + " con " + ((registration.accounts || []).length || 0) + " cuenta(s) de juego. La administración revisará la solicitud antes de asignarte un código FHR."
       );
     }
     if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Estado consultado desde el padrón oficial FHR.";
@@ -387,6 +400,25 @@ if (session) {
 }
 
 
+
+const addGameAccountButton = document.querySelector("#player-add-game-account");
+const gameAccountsList = document.querySelector("#player-game-accounts-list");
+addGameAccountButton?.addEventListener("click", () => {
+  if (!gameAccountsList || gameAccountsList.querySelectorAll("[data-game-account]").length >= 10) {
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Puedes registrar hasta 10 cuentas.";
+    return;
+  }
+  const row = document.createElement("div");
+  row.className = "player-game-account-row";
+  row.setAttribute("data-game-account", "");
+  row.innerHTML = '<div class="admin-registration-field"><label>PLATAFORMA</label><select name="accountPlatform" required><option value="">Seleccionar plataforma</option><option value="Xbox">Xbox</option><option value="PlayStation">PlayStation</option><option value="Steam">Steam</option><option value="Epic Games">Epic Games</option><option value="Nintendo Switch">Nintendo Switch</option></select></div><div class="admin-registration-field"><label>ENLACE ROCKET LEAGUE TRACKER</label><input name="trackerUrl" type="url" placeholder="https://rocketleague.tracker.network/..." required></div><button class="button button-outline" type="button" data-remove-game-account>Quitar cuenta</button>';
+  gameAccountsList.append(row);
+});
+gameAccountsList?.addEventListener("click", event => {
+  const remove = event.target.closest("[data-remove-game-account]");
+  if (remove) remove.closest("[data-game-account]")?.remove();
+});
+
 playerRegistrationForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const { data: { session } } = await supabase.auth.getSession();
@@ -396,7 +428,10 @@ playerRegistrationForm?.addEventListener("submit", async (event) => {
   }
 
   const gamertag = document.querySelector("#player-registration-gamertag")?.value.trim() || "";
-  const platform = document.querySelector("#player-registration-platform")?.value || "";
+  const accounts = Array.from(playerRegistrationForm.querySelectorAll("[data-game-account]")).map(row => ({
+    platform: row.querySelector('[name="accountPlatform"]')?.value || "",
+    trackerUrl: row.querySelector('[name="trackerUrl"]')?.value.trim() || ""
+  }));
   const submit = playerRegistrationForm.querySelector('button[type="submit"]');
   if (submit) {
     submit.disabled = true;
@@ -411,7 +446,7 @@ playerRegistrationForm?.addEventListener("submit", async (event) => {
         Authorization: "Bearer " + session.access_token,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ gamertag, platform }),
+      body: JSON.stringify({ gamertag, accounts }),
       cache: "no-store"
     });
     const result = await response.json();

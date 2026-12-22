@@ -618,6 +618,18 @@
             <tbody id="admin-staff-current"><tr><td colspan="3">Cargando dirección de franquicias…</td></tr></tbody>
           </table></div>
         </section>
+        <section class="admin-module" id="admin-user-management" hidden aria-labelledby="admin-user-management-title">
+          <div class="admin-module-heading"><div><span>05 / CONTROL DE ACCESO</span><h3 id="admin-user-management-title">ADMINISTRADORES OPERATIVOS</h3><p>Activa o desactiva cuentas que ya hayan iniciado sesión en FHR con Discord. No se crean contraseñas ni cuentas locales.</p></div></div>
+          <form class="admin-registration-form" id="admin-users-form">
+            <div class="admin-registration-field"><label for="admin-users-select">CUENTA DISCORD</label><select id="admin-users-select" required><option value="">Cargando cuentas disponibles…</option></select></div>
+            <button class="button button-gold" id="admin-users-submit" type="submit">Dar acceso operativo</button>
+          </form>
+          <p class="admin-feedback" id="admin-users-feedback" role="status" aria-live="polite">Solo se mostrarán cuentas Discord que ya hayan ingresado a FHR.</p>
+          <div class="admin-table-wrap"><table class="admin-players-table">
+            <thead><tr><th>IDENTIFICADOR DE CUENTA</th><th>ROL</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead>
+            <tbody id="admin-users-body"><tr><td colspan="4">Cargando administradores…</td></tr></tbody>
+          </table></div>
+        </section>
         <div class="admin-code-result" id="admin-code-result" hidden aria-live="polite"></div>
       </div>
     </section>

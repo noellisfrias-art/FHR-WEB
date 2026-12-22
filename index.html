@@ -555,7 +555,22 @@
           <div><p class="eyebrow">FHR / CONTROL INSTITUCIONAL</p><h2 id="admin-title">PANEL DE <em>ADMINISTRACIÓN.</em></h2><p>Herramientas internas de la Federación Hispana de Rocket.</p></div>
           <span class="admin-panel-role">ACCESO ADMINISTRATIVO</span>
         </div>
-        <div class="admin-module-heading"><div><span>01 / PADRÓN</span><h3>GESTIÓN DE JUGADORES</h3><p>Jugadores aprobados que todavía no han vinculado su cuenta de Discord.</p></div><button class="button button-outline" id="admin-players-refresh" type="button">Actualizar lista ↻</button></div>
+        <div class="admin-module-heading"><div><span>01 / REGISTRO</span><h3>ALTA DE JUGADORES</h3><p>Registra los datos básicos. El jugador quedará pendiente hasta que la administración revise la solicitud.</p></div></div>
+        <form class="admin-registration-form" id="admin-registration-form">
+          <div class="admin-registration-field"><label for="admin-registration-gamertag">GAMERTAG</label><input id="admin-registration-gamertag" name="gamertag" type="text" minlength="2" maxlength="64" autocomplete="off" placeholder="Nombre dentro de Rocket League" required></div>
+          <div class="admin-registration-field"><label for="admin-registration-platform">PLATAFORMA</label><select id="admin-registration-platform" name="platform" required><option value="">Seleccionar plataforma</option><option value="Xbox">Xbox</option><option value="PlayStation">PlayStation</option><option value="PC">PC</option><option value="Switch">Switch</option></select></div>
+          <button class="button button-gold" type="submit">Registrar solicitud</button>
+        </form>
+        <p class="admin-feedback" id="admin-registration-feedback" role="status" aria-live="polite">Los registros nuevos se guardarán como pendientes.</p>
+
+        <div class="admin-module-heading"><div><span>02 / REVISIÓN</span><h3>SOLICITUDES PENDIENTES</h3><p>Aprueba o rechaza cada solicitud. Al aprobar, se asignará el código FHR automáticamente.</p></div></div>
+        <p class="admin-feedback" id="admin-pending-feedback" role="status" aria-live="polite">Cargando solicitudes…</p>
+        <div class="admin-table-wrap"><table class="admin-players-table">
+          <thead><tr><th>GAMERTAG</th><th>PLATAFORMA</th><th>FECHA DE ALTA</th><th>DECISIÓN</th></tr></thead>
+          <tbody id="admin-pending-body"><tr><td colspan="4">Cargando solicitudes…</td></tr></tbody>
+        </table></div>
+
+        <div class="admin-module-heading"><div><span>03 / PADRÓN</span><h3>VINCULACIÓN DE JUGADORES</h3><p>Jugadores aprobados que todavía no han vinculado su cuenta de Discord.</p></div><button class="button button-outline" id="admin-players-refresh" type="button">Actualizar lista ↻</button></div>
         <p class="admin-feedback" id="admin-players-feedback" role="status" aria-live="polite">Cargando jugadores…</p>
         <div class="admin-table-wrap"><table class="admin-players-table">
           <thead><tr><th>CÓDIGO FHR</th><th>GAMERTAG</th><th>PLATAFORMA</th><th>ACCIÓN</th></tr></thead>

@@ -320,7 +320,7 @@ async function loadPlayerRegistration(session) {
     const registration = result.registration;
     if (!registration) {
       if (playerRegistrationFormWrap) playerRegistrationFormWrap.hidden = false;
-      if (playerLinkFormWrap) playerLinkFormWrap.hidden = true;
+      if (playerLinkFormWrap) playerLinkFormWrap.hidden = false;
       if (playerRegistrationStatus) playerRegistrationStatus.hidden = true;
       if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Tu cuenta de Discord quedará vinculada automáticamente a la solicitud.";
       return;

@@ -50,6 +50,17 @@ const adminUsersSelect = document.querySelector("#admin-users-select");
 const adminUsersSubmit = document.querySelector("#admin-users-submit");
 const adminUsersFeedback = document.querySelector("#admin-users-feedback");
 const adminUsersBody = document.querySelector("#admin-users-body");
+const adminDraftSection = document.querySelector("#admin-draft-preparation");
+const adminDraftRefresh = document.querySelector("#admin-draft-refresh");
+const adminDraftFeedback = document.querySelector("#admin-draft-feedback");
+const adminDraftBody = document.querySelector("#admin-draft-body");
+const adminDraftSeason = document.querySelector("#admin-draft-season");
+const adminDraftEligible = document.querySelector("#admin-draft-eligible");
+const adminDraftExcluded = document.querySelector("#admin-draft-excluded");
+const adminDraftTotal = document.querySelector("#admin-draft-total");
+const adminDraftTierSummary = document.querySelector("#admin-draft-tier-summary");
+let adminDraftSession = null;
+
 
 
 let adminPage = 1;
@@ -350,6 +361,103 @@ async function loadPlayerRegistration(session) {
     if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = error.message || "No fue posible consultar tu registro.";
   }
 }
+
+const draftReasonLabels = {
+  discord_not_linked: "Discord sin vincular",
+  no_season_participation: "Sin participación en temporada",
+  permanent_free_agent: "PFA · agente libre permanente",
+  status_not_draft_eligible: "Estado distinto de DE",
+  already_assigned: "Ya tiene asignación activa"
+};
+
+async function loadDraftEligibility(session) {
+  if (!session?.access_token || !adminDraftBody) return;
+  adminDraftSession = session;
+  adminDraftRefresh.disabled = true;
+  adminDraftFeedback.textContent = "Consultando temporada y padrón…";
+  adminDraftBody.replaceChildren();
+  try {
+    const response = await fetch("/api/admin/draft-eligibility", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible revisar la elegibilidad.");
+    adminDraftSeason.textContent = result.season
+      ? (result.season.name || ("Temporada " + result.season.season_number))
+      : "Sin temporada";
+    adminDraftEligible.textContent = String(result.totals?.eligible ?? 0);
+    adminDraftExcluded.textContent = String(result.totals?.excluded ?? 0);
+    adminDraftTotal.textContent = String(result.totals?.registeredApprovedActive ?? 0);
+    if (!result.season) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 5;
+      cell.textContent = result.message || "No hay una temporada actual configurada.";
+      row.append(cell);
+      adminDraftBody.append(row);
+      adminDraftTierSummary.textContent = "La distribución por Tier aparecerá cuando exista una temporada.";
+      adminDraftFeedback.textContent = "No hay temporada actual configurada. No se ha generado ninguna selección ni asignación.";
+      return;
+    }
+    if (!result.players?.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 5;
+      cell.textContent = "No hay jugadores aprobados y activos en el padrón.";
+      row.append(cell);
+      adminDraftBody.append(row);
+    } else {
+      result.players.forEach(player => {
+        const row = document.createElement("tr");
+        const values = [
+          player.player_code || "—",
+          player.gamertag || "Sin gamertag",
+          player.season_player_status || "Sin registro"
+        ];
+        values.forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        });
+        const eligibility = document.createElement("td");
+        eligibility.textContent = player.eligible ? "Elegible" : "Excluido";
+        row.append(eligibility);
+        const reason = document.createElement("td");
+        const reasons = (player.exclusion_reasons || []).map(code => draftReasonLabels[code] || code);
+        const assignment = player.current_assignment;
+        reason.textContent = player.eligible
+          ? "Cumple los requisitos"
+          : reasons.join(" · ") || "Revisar registro";
+        if (assignment?.team_name) {
+          reason.textContent += " · " + assignment.team_name + (assignment.tier ? " (" + assignment.tier + ")" : "");
+        }
+        row.append(reason);
+        adminDraftBody.append(row);
+      });
+    }
+    const tierCounts = new Map();
+    (result.players || []).filter(player => player.eligible).forEach(player => {
+      const tier = player.current_assignment?.tier || "Sin asignar";
+      tierCounts.set(tier, (tierCounts.get(tier) || 0) + 1);
+    });
+    adminDraftTierSummary.textContent = result.draftReady
+      ? "Draft habilitado para revisión. Elegibilidad calculada desde el padrón y participación de temporada."
+      : "La temporada existe, pero el estado del Draft todavía no está marcado como en curso.";
+    adminDraftFeedback.textContent = result.totals.eligible + " elegible(s) · " + result.totals.excluded + " excluido(s). Esta consulta no modifica datos.";
+  } catch (error) {
+    adminDraftFeedback.textContent = error.message || "No fue posible consultar el estado del Draft.";
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = "Error al consultar. Puedes intentar actualizar la revisión.";
+    row.append(cell);
+    adminDraftBody.append(row);
+  } finally {
+    adminDraftRefresh.disabled = false;
+  }
+}
+adminDraftRefresh?.addEventListener("click", () => loadDraftEligibility(adminDraftSession));
 
 async function loadAdminUsers(session) {
   if (!adminUsersSection || !session?.access_token) return;
@@ -673,6 +781,10 @@ async function checkAdminAccess(session) {
         adminUsersSection.hidden = result.role !== "super_admin";
         if (result.role === "super_admin") loadAdminUsers(session);
       }
+      if (adminDraftSection) {
+        adminDraftSection.hidden = result.role !== "super_admin";
+        if (result.role === "super_admin") loadDraftEligibility(session);
+      }
       loadPendingRegistrations(session);
       loadAdminPlayers(session, 1);
       status.querySelector("strong").textContent = "ADMINISTRADOR ACTIVO";
@@ -693,6 +805,7 @@ function renderSession(session) {
   if (adminPanelSection) adminPanelSection.hidden = true;
   if (adminStaffSection) adminStaffSection.hidden = true;
   if (adminUsersSection) adminUsersSection.hidden = true;
+  if (adminDraftSection) adminDraftSection.hidden = true;
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";

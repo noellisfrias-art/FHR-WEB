@@ -478,3 +478,15 @@ body{background:#0b0e13;color:#e5e7eb}
 
 /* Ocultar panel administrativo hasta verificar permisos FHR */
 .admin-panel-section[hidden],#admin-panel-link[hidden]{display:none!important}
+
+
+/* FHR — múltiples cuentas de Rocket League por jugador */
+#player-registration-form{grid-template-columns:1fr}
+#player-registration-form .admin-module-heading{grid-column:1/-1;margin:12px 0 0}
+#player-registration-gamertag{max-width:560px}
+#player-game-accounts-list{display:grid;grid-template-columns:1fr;gap:12px;grid-column:1/-1}
+.player-game-account-row{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(260px,1.6fr) auto;align-items:end;gap:12px;padding:14px;background:#0b1016;border:1px solid rgba(255,255,255,.12)}
+#player-add-game-account{justify-self:start}
+.player-account-links{display:flex;flex-direction:column;gap:5px;margin-top:7px}
+.player-account-links a{color:#d6c397;font-size:10px;text-decoration:underline;overflow-wrap:anywhere}
+@media(max-width:760px){.player-game-account-row{grid-template-columns:1fr}.player-game-account-row .button{width:100%}}

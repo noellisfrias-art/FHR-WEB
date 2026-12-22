@@ -604,6 +604,20 @@
           <tbody id="admin-players-body"><tr><td colspan="4">Cargando padrón…</td></tr></tbody>
         </table></div>
         <div class="admin-pagination"><button class="button button-outline" id="admin-players-prev" type="button" disabled>← Anterior</button><span id="admin-players-page">Página 1</span><button class="button button-outline" id="admin-players-next" type="button" disabled>Siguiente →</button></div>
+        <section class="admin-module" id="admin-franchise-staff" hidden aria-labelledby="admin-franchise-staff-title">
+          <div class="admin-module-heading"><div><span>04 / DIRECCIÓN DE FRANQUICIAS</span><h3 id="admin-franchise-staff-title">ASIGNACIÓN DE GM Y AGM</h3><p>Asigna cargos únicamente a jugadores aprobados, activos y vinculados con Discord. Solo Super Admin puede realizar cambios.</p></div></div>
+          <form class="admin-registration-form" id="admin-franchise-staff-form">
+            <div class="admin-registration-field"><label for="admin-staff-franchise">FRANQUICIA</label><select id="admin-staff-franchise" required><option value="">Seleccionar franquicia</option></select></div>
+            <div class="admin-registration-field"><label for="admin-staff-role">CARGO</label><select id="admin-staff-role" required><option value="">Seleccionar cargo</option><option value="GM">General Manager (GM)</option><option value="AGM">Assistant General Manager (AGM)</option></select></div>
+            <div class="admin-registration-field"><label for="admin-staff-person">PERSONA</label><select id="admin-staff-person" required><option value="">Seleccionar jugador elegible</option></select></div>
+            <button class="button button-gold" id="admin-staff-submit" type="submit">Asignar cargo</button>
+          </form>
+          <p class="admin-feedback" id="admin-staff-feedback" role="status" aria-live="polite">Cargando franquicias y personal elegible…</p>
+          <div class="admin-table-wrap"><table class="admin-players-table">
+            <thead><tr><th>FRANQUICIA</th><th>GM</th><th>AGM</th></tr></thead>
+            <tbody id="admin-staff-current"><tr><td colspan="3">Cargando dirección de franquicias…</td></tr></tbody>
+          </table></div>
+        </section>
         <div class="admin-code-result" id="admin-code-result" hidden aria-live="polite"></div>
       </div>
     </section>

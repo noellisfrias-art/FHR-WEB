@@ -14,6 +14,7 @@ const accountAvatar = document.querySelector("#account-avatar");
 const accountMenu = document.querySelector("#account-menu");
 const accountDropdown = document.querySelector("#account-dropdown");
 const adminPanelLink = document.querySelector("#admin-panel-link");
+const adminPanelSection = document.querySelector("#admin");
 const playerRegistrationLink = document.querySelector("#player-registration-link");
 const playerRegistrationSection = document.querySelector("#player-registration");
 const playerRegistrationFormWrap = document.querySelector("#player-registration-form-wrap");
@@ -309,6 +310,7 @@ async function checkAdminAccess(session) {
     const result = await response.json();
     if (result.ok) {
       if (adminPanelLink) adminPanelLink.hidden = false;
+      if (adminPanelSection) adminPanelSection.hidden = false;
       loadPendingRegistrations(session);
       loadAdminPlayers(session, 1);
       const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
@@ -331,6 +333,7 @@ function renderSession(session) {
   if (playerRegistrationLink) playerRegistrationLink.hidden = !signedIn;
   if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
   if (adminPanelLink) adminPanelLink.hidden = true;
+  if (adminPanelSection) adminPanelSection.hidden = true;
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";

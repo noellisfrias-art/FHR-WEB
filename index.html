@@ -549,6 +549,25 @@
       <div class="portal-actions"><p>Inicia sesión desde el menú <strong>Mi cuenta</strong> en la parte superior de la página.</p></div>
     </section>
 
+    <section class="admin-panel-section player-registration-section" id="player-registration" aria-labelledby="player-registration-title" hidden>
+      <div class="admin-panel-inner">
+        <div class="admin-panel-heading">
+          <div><p class="eyebrow">FHR / REGISTRO DE JUGADORES</p><h2 id="player-registration-title">TU CAMINO <em>COMIENZA AQUÍ.</em></h2><p>Registra tu cuenta de jugador en la Federación Hispana de Rocket.</p></div>
+          <span class="admin-panel-role">CUENTA DISCORD VERIFICADA</span>
+        </div>
+        <div id="player-registration-form-wrap">
+          <div class="admin-module-heading"><div><span>REGISTRO OFICIAL</span><h3>ALTA DE JUGADOR</h3><p>Completa tus datos de Rocket League. Tu solicitud será revisada por la administración antes de asignarte tu código FHR.</p></div></div>
+          <form class="admin-registration-form" id="player-registration-form">
+            <div class="admin-registration-field"><label for="player-registration-gamertag">GAMERTAG</label><input id="player-registration-gamertag" name="gamertag" type="text" minlength="2" maxlength="64" autocomplete="off" placeholder="Tu nombre dentro de Rocket League" required></div>
+            <div class="admin-registration-field"><label for="player-registration-platform">PLATAFORMA</label><select id="player-registration-platform" name="platform" required><option value="">Seleccionar plataforma</option><option value="Xbox">Xbox</option><option value="PlayStation">PlayStation</option><option value="PC">PC</option><option value="Switch">Switch</option></select></div>
+            <button class="button button-gold" type="submit">Enviar solicitud</button>
+          </form>
+        </div>
+        <div class="admin-code-result" id="player-registration-status" hidden aria-live="polite"></div>
+        <p class="admin-feedback" id="player-registration-feedback" role="status" aria-live="polite">Tu cuenta de Discord quedará vinculada automáticamente a la solicitud.</p>
+      </div>
+    </section>
+
     <section class="admin-panel-section" id="admin" aria-labelledby="admin-title">
       <div class="admin-panel-inner">
         <div class="admin-panel-heading">

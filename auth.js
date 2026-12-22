@@ -238,7 +238,8 @@ async function checkAdminAccess(session) {
     const result = await response.json();
     if (result.ok) {
       if (adminPanelLink) adminPanelLink.hidden = false;
-      loadPendingRegistrations(session);\n      loadAdminPlayers(session, 1);
+      loadPendingRegistrations(session);
+      loadAdminPlayers(session, 1);
       const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
       const identityLabel = result.discordIdentityVerified
         ? "Identidad de Discord verificada."

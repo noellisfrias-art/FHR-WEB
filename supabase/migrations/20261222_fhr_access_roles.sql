@@ -77,10 +77,11 @@ begin
 
   update public.franchise_staff fs
      set is_active = false,
-         end_date = greatest(
-           v_effective_start - 1,
-           coalesce(fs.start_date, v_effective_start - 1)
-         )
+         end_date = case
+           when fs.start_date is null or fs.start_date < v_effective_start
+             then v_effective_start - 1
+           else null
+         end
    where fs.franchise_id = p_franchise_id
      and fs.role = p_role
      and fs.is_active = true;

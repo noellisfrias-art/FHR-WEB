@@ -65,7 +65,10 @@ export default async function handler(request, response) {
     }
 
     const { data: targetResult, error: targetError } = await supabase.auth.admin.getUserById(targetId);
-    if (targetError || !targetResult?.user || !getDiscordUserId(targetResult.user)) {
+    if (targetError || !targetResult?.user) {
+      return response.status(404).json({ error: "No se encontró la cuenta seleccionada." });
+    }
+    if (request.method === "POST" && !getDiscordUserId(targetResult.user)) {
       return response.status(400).json({ error: "La cuenta seleccionada no tiene una identidad de Discord verificada." });
     }
 

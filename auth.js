@@ -21,6 +21,10 @@ const adminPrevButton = document.querySelector("#admin-players-prev");
 const adminNextButton = document.querySelector("#admin-players-next");
 const adminRefreshButton = document.querySelector("#admin-players-refresh");
 const adminCodeResult = document.querySelector("#admin-code-result");
+const adminRegistrationForm = document.querySelector("#admin-registration-form");
+const adminRegistrationFeedback = document.querySelector("#admin-registration-feedback");
+const adminPendingBody = document.querySelector("#admin-pending-body");
+const adminPendingFeedback = document.querySelector("#admin-pending-feedback");
 let adminPage = 1;
 let adminTotal = 0;
 
@@ -81,6 +85,95 @@ async function loadAdminPlayers(session, page = adminPage) {
     cell.textContent = "Error al consultar el padrón. Intenta actualizar la lista.";
     row.append(cell);
     adminPlayersBody.append(row);
+  }
+}
+
+function setPendingFeedback(text) {
+  if (adminPendingFeedback) adminPendingFeedback.textContent = text;
+}
+
+async function loadPendingRegistrations(session) {
+  if (!session?.access_token || !adminPendingBody) return;
+  setPendingFeedback("Consultando solicitudes pendientes…");
+  adminPendingBody.replaceChildren();
+  try {
+    const response = await fetch("/api/admin/player-registrations", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar las solicitudes.");
+    if (!result.registrations.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 4;
+      cell.textContent = "No hay solicitudes pendientes.";
+      row.append(cell);
+      adminPendingBody.append(row);
+    } else {
+      result.registrations.forEach(registration => {
+        const row = document.createElement("tr");
+        [registration.gamertag || "Sin gamertag", registration.platform || "—",
+          registration.created_at ? new Date(registration.created_at).toLocaleDateString("es-MX") : "—"
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        });
+        const actions = document.createElement("td");
+        const approve = document.createElement("button");
+        approve.type = "button";
+        approve.className = "button button-gold admin-approve-player";
+        approve.textContent = "Aprobar";
+        approve.addEventListener("click", () => decideRegistration(session, registration.id, "approve", approve));
+        const reject = document.createElement("button");
+        reject.type = "button";
+        reject.className = "button button-outline admin-reject-player";
+        reject.textContent = "Rechazar";
+        reject.addEventListener("click", () => decideRegistration(session, registration.id, "reject", reject));
+        actions.append(approve, reject);
+        row.append(actions);
+        adminPendingBody.append(row);
+      });
+    }
+    setPendingFeedback(result.total + " solicitud(es) pendiente(s).");
+  } catch (error) {
+    setPendingFeedback(error.message || "No fue posible cargar las solicitudes.");
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.textContent = "Error al consultar las solicitudes. Intenta actualizar.";
+    row.append(cell);
+    adminPendingBody.append(row);
+  }
+}
+
+async function decideRegistration(session, personId, decision, button) {
+  const confirmation = decision === "approve"
+    ? "¿Confirmas aprobar a este jugador? Se le asignará automáticamente su código FHR."
+    : "¿Confirmas rechazar esta solicitud?";
+  if (!window.confirm(confirmation)) return;
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/admin/player-registrations", {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ personId, decision }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible procesar la solicitud.");
+    setPendingFeedback(decision === "approve"
+      ? "Jugador aprobado. Código asignado: " + result.registration.player_code
+      : "Solicitud rechazada.");
+    await loadPendingRegistrations(session);
+    if (decision === "approve") await loadAdminPlayers(session, 1);
+  } catch (error) {
+    button.disabled = false;
+    setPendingFeedback(error.message || "No fue posible procesar la solicitud.");
   }
 }
 
@@ -145,7 +238,7 @@ async function checkAdminAccess(session) {
     const result = await response.json();
     if (result.ok) {
       if (adminPanelLink) adminPanelLink.hidden = false;
-      loadAdminPlayers(session, 1);
+      loadPendingRegistrations(session);\n      loadAdminPlayers(session, 1);
       const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
       const identityLabel = result.discordIdentityVerified
         ? "Identidad de Discord verificada."
@@ -210,6 +303,47 @@ if (error) message.textContent = "No se pudo comprobar la sesión: " + error.mes
 renderSession(session);
 if (session) checkAdminAccess(session);
 
+
+adminRegistrationForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    if (adminRegistrationFeedback) adminRegistrationFeedback.textContent = "Inicia sesión como administrador para registrar jugadores.";
+    return;
+  }
+  const gamertag = document.querySelector("#admin-registration-gamertag")?.value.trim() || "";
+  const platform = document.querySelector("#admin-registration-platform")?.value || "";
+  const submit = adminRegistrationForm.querySelector('button[type="submit"]');
+  if (submit) {
+    submit.disabled = true;
+    submit.textContent = "Registrando…";
+  }
+  if (adminRegistrationFeedback) adminRegistrationFeedback.textContent = "Guardando solicitud…";
+  try {
+    const response = await fetch("/api/admin/player-registrations", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ gamertag, platform }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible registrar al jugador.");
+    adminRegistrationForm.reset();
+    if (adminRegistrationFeedback) adminRegistrationFeedback.textContent =
+      "Solicitud registrada correctamente. " + result.registration.gamertag + " quedó pendiente de aprobación.";
+    await loadPendingRegistrations(session);
+  } catch (error) {
+    if (adminRegistrationFeedback) adminRegistrationFeedback.textContent = error.message || "No fue posible registrar al jugador.";
+  } finally {
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = "Registrar solicitud";
+    }
+  }
+});
 
 adminRefreshButton?.addEventListener("click", async () => {
   const { data: { session } } = await supabase.auth.getSession();

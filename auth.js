@@ -446,6 +446,32 @@ adminStaffForm?.addEventListener("submit", async event => {
   }
 });
 
+async function loadFhrAccess(session) {
+  if (!session?.access_token) return;
+  try {
+    const response = await fetch("/api/access", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar tus permisos.");
+    const roleNames = {
+      super_admin: "Super Admin FHR",
+      operations_admin: "Administrador operativo FHR",
+      franchise_staff: "Dirección de franquicia FHR",
+      player: "Jugador FHR",
+      registered_user: "Cuenta Discord registrada"
+    };
+    const assignments = (result.franchises || []).map(item =>
+      item.role + " · " + item.name
+    );
+    const detail = assignments.length ? " · " + assignments.join(" / ") : "";
+    message.textContent = (roleNames[result.role] || "Cuenta FHR") + detail + ".";
+  } catch (_error) {
+    // El inicio de sesión permanece disponible aunque el diagnóstico de permisos falle.
+  }
+}
+
 async function checkAdminAccess(session) {
   if (!session?.access_token) return;
   try {
@@ -527,6 +553,7 @@ logoutButton?.addEventListener("click", async () => {
 supabase.auth.onAuthStateChange((_event, session) => {
   renderSession(session);
   if (session) {
+    loadFhrAccess(session);
     checkAdminAccess(session);
     loadPlayerRegistration(session);
   }
@@ -535,6 +562,7 @@ const { data: { session }, error } = await supabase.auth.getSession();
 if (error) message.textContent = "No se pudo comprobar la sesión: " + error.message;
 renderSession(session);
 if (session) {
+  loadFhrAccess(session);
   checkAdminAccess(session);
   loadPlayerRegistration(session);
 }

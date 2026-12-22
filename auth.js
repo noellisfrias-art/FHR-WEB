@@ -336,7 +336,7 @@ function renderSession(session) {
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";
     accountTriggerLabel.textContent = discordName;
     accountAvatar.textContent = discordName.trim().charAt(0).toUpperCase() || "F";
-    message.textContent = "Sesión iniciada como " + discordName + ". La vinculación con el padrón FHR se realizará en el siguiente paso.";
+    message.textContent = "Sesión iniciada como " + discordName + ". Ya puedes consultar o completar tu registro de jugador FHR.";
     status.querySelector("strong").textContent = "SESIÓN ACTIVA";
     status.querySelector("small").textContent = "DISCORD";
   } else {

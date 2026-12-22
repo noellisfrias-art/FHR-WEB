@@ -40,6 +40,13 @@ const adminStaffPerson = document.querySelector("#admin-staff-person");
 const adminStaffFeedback = document.querySelector("#admin-staff-feedback");
 const adminStaffCurrent = document.querySelector("#admin-staff-current");
 const adminStaffSubmit = document.querySelector("#admin-staff-submit");
+const adminUsersSection = document.querySelector("#admin-user-management");
+const adminUsersForm = document.querySelector("#admin-users-form");
+const adminUsersSelect = document.querySelector("#admin-users-select");
+const adminUsersSubmit = document.querySelector("#admin-users-submit");
+const adminUsersFeedback = document.querySelector("#admin-users-feedback");
+const adminUsersBody = document.querySelector("#admin-users-body");
+
 
 let adminPage = 1;
 let adminTotal = 0;
@@ -337,6 +344,124 @@ async function loadPlayerRegistration(session) {
   }
 }
 
+async function loadAdminUsers(session) {
+  if (!adminUsersSection || !session?.access_token) return;
+  adminUsersFeedback.textContent = "Consultando cuentas de Discord…";
+  adminUsersBody.replaceChildren();
+  try {
+    const response = await fetch("/api/admin/admin-users", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar administradores.");
+
+    adminUsersSelect.replaceChildren(new Option("Seleccionar cuenta Discord", ""));
+    (result.availableDiscordUsers || []).forEach(user => {
+      adminUsersSelect.add(new Option(user.display_name + " · Discord " + user.discord_user_id, user.auth_user_id));
+    });
+
+    if (!result.admins?.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 4;
+      cell.textContent = "No hay administradores registrados.";
+      row.append(cell);
+      adminUsersBody.append(row);
+    } else {
+      result.admins.forEach(admin => {
+        const row = document.createElement("tr");
+        const name = document.createElement("td");
+        name.textContent = admin.display_name + (admin.discord_user_id ? " · " + admin.discord_user_id : "");
+        const role = document.createElement("td");
+        role.textContent = admin.role === "super_admin" ? "Super Admin" : "Administrador operativo";
+        const state = document.createElement("td");
+        state.textContent = admin.is_active ? "Activo" : "Inactivo";
+        const action = document.createElement("td");
+        if (admin.role === "operations_admin" && admin.is_active) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button button-outline";
+          button.textContent = "Desactivar";
+          button.addEventListener("click", () => changeAdminUser(session, admin.auth_user_id, "PATCH", button));
+          action.append(button);
+        } else if (admin.role === "super_admin") {
+          action.textContent = "Protegido";
+        } else {
+          action.textContent = "Sin acceso activo";
+        }
+        row.append(name, role, state, action);
+        adminUsersBody.append(row);
+      });
+    }
+    adminUsersFeedback.textContent =
+      (result.availableDiscordUsers || []).length +
+      " cuentas Discord disponibles. Una persona debe iniciar sesión en FHR al menos una vez para aparecer aquí.";
+  } catch (error) {
+    adminUsersFeedback.textContent = error.message || "No fue posible cargar administradores.";
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.textContent = "Error al consultar administradores.";
+    row.append(cell);
+    adminUsersBody.append(row);
+  }
+}
+
+async function changeAdminUser(session, authUserId, method, button) {
+  if (!window.confirm("¿Confirmas desactivar el acceso de este administrador operativo?")) return;
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/admin/admin-users", {
+      method,
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ authUserId }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible actualizar el administrador.");
+    await loadAdminUsers(session);
+  } catch (error) {
+    adminUsersFeedback.textContent = error.message || "No fue posible actualizar el administrador.";
+    button.disabled = false;
+  }
+}
+
+adminUsersForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session || !adminUsersSelect.value) {
+    adminUsersFeedback.textContent = "Selecciona una cuenta Discord que ya haya iniciado sesión en FHR.";
+    return;
+  }
+  adminUsersSubmit.disabled = true;
+  adminUsersSubmit.textContent = "Activando…";
+  try {
+    const response = await fetch("/api/admin/admin-users", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ authUserId: adminUsersSelect.value }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible activar el administrador.");
+    adminUsersFeedback.textContent = result.message || "Administrador activado.";
+    adminUsersForm.reset();
+    await loadAdminUsers(session);
+  } catch (error) {
+    adminUsersFeedback.textContent = error.message || "No fue posible activar el administrador.";
+  } finally {
+    adminUsersSubmit.disabled = false;
+    adminUsersSubmit.textContent = "Dar acceso operativo";
+  }
+});
+
 async function loadFranchiseStaff(session) {
   if (!adminStaffSection || !session?.access_token) return;
   adminStaffFeedback.textContent = "Consultando franquicias y personal elegible…";
@@ -489,6 +614,10 @@ async function checkAdminAccess(session) {
         adminStaffSection.hidden = result.role !== "super_admin";
         if (result.role === "super_admin") loadFranchiseStaff(session);
       }
+      if (adminUsersSection) {
+        adminUsersSection.hidden = result.role !== "super_admin";
+        if (result.role === "super_admin") loadAdminUsers(session);
+      }
       loadPendingRegistrations(session);
       loadAdminPlayers(session, 1);
       const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
@@ -513,6 +642,7 @@ function renderSession(session) {
   if (adminPanelLink) adminPanelLink.hidden = true;
   if (adminPanelSection) adminPanelSection.hidden = true;
   if (adminStaffSection) adminStaffSection.hidden = true;
+  if (adminUsersSection) adminUsersSection.hidden = true;
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";

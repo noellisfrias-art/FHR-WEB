@@ -637,6 +637,21 @@
             <tbody id="admin-users-body"><tr><td colspan="4">Cargando administradores…</td></tr></tbody>
           </table></div>
         </section>
+        <section class="admin-module" id="admin-draft-preparation" hidden aria-labelledby="admin-draft-title">
+          <div class="admin-module-heading"><div><span>06 / PREPARACIÓN COMPETITIVA</span><h3 id="admin-draft-title">PREPARACIÓN DE DRAFT</h3><p>Revisión de elegibilidad por temporada. Esta herramienta es de consulta: no selecciona ni asigna jugadores.</p></div><button class="button button-outline" id="admin-draft-refresh" type="button">Actualizar revisión ↻</button></div>
+          <p class="admin-feedback" id="admin-draft-feedback" role="status" aria-live="polite">Consultando temporada actual…</p>
+          <div class="admin-draft-summary" id="admin-draft-summary" aria-live="polite">
+            <article><span>TEMPORADA</span><strong id="admin-draft-season">—</strong></article>
+            <article><span>ELEGIBLES</span><strong id="admin-draft-eligible">—</strong></article>
+            <article><span>EXCLUIDOS</span><strong id="admin-draft-excluded">—</strong></article>
+            <article><span>PADRÓN ACTIVO</span><strong id="admin-draft-total">—</strong></article>
+          </div>
+          <div class="admin-table-wrap"><table class="admin-players-table">
+            <thead><tr><th>CÓDIGO FHR</th><th>JUGADOR</th><th>ESTADO TEMPORADA</th><th>ELEGIBILIDAD</th><th>MOTIVO / ASIGNACIÓN</th></tr></thead>
+            <tbody id="admin-draft-body"><tr><td colspan="5">Esperando consulta…</td></tr></tbody>
+          </table></div>
+          <p class="admin-feedback" id="admin-draft-tier-summary">La distribución por Tier aparecerá cuando exista una temporada.</p>
+        </section>
         <div class="admin-code-result" id="admin-code-result" hidden aria-live="polite"></div>
       </div>
     </section>

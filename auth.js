@@ -32,6 +32,15 @@ const adminRegistrationForm = document.querySelector("#admin-registration-form")
 const adminRegistrationFeedback = document.querySelector("#admin-registration-feedback");
 const adminPendingBody = document.querySelector("#admin-pending-body");
 const adminPendingFeedback = document.querySelector("#admin-pending-feedback");
+const adminStaffSection = document.querySelector("#admin-franchise-staff");
+const adminStaffForm = document.querySelector("#admin-franchise-staff-form");
+const adminStaffFranchise = document.querySelector("#admin-staff-franchise");
+const adminStaffRole = document.querySelector("#admin-staff-role");
+const adminStaffPerson = document.querySelector("#admin-staff-person");
+const adminStaffFeedback = document.querySelector("#admin-staff-feedback");
+const adminStaffCurrent = document.querySelector("#admin-staff-current");
+const adminStaffSubmit = document.querySelector("#admin-staff-submit");
+
 let adminPage = 1;
 let adminTotal = 0;
 
@@ -328,6 +337,115 @@ async function loadPlayerRegistration(session) {
   }
 }
 
+async function loadFranchiseStaff(session) {
+  if (!adminStaffSection || !session?.access_token) return;
+  adminStaffFeedback.textContent = "Consultando franquicias y personal elegible…";
+  adminStaffCurrent.replaceChildren();
+  try {
+    const response = await fetch("/api/admin/franchise-staff", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar las franquicias.");
+
+    adminStaffFranchise.replaceChildren(new Option("Seleccionar franquicia", ""));
+    (result.franchises || []).forEach(franchise => {
+      adminStaffFranchise.add(new Option(franchise.name, String(franchise.id)));
+    });
+    adminStaffPerson.replaceChildren(new Option("Seleccionar jugador elegible", ""));
+    (result.eligiblePeople || []).forEach(person => {
+      adminStaffPerson.add(new Option(
+        (person.player_code || "SIN CÓDIGO") + " · " + person.gamertag,
+        String(person.id)
+      ));
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    const activeStaff = (result.activeStaff || []).filter(item =>
+      (!item.start_date || item.start_date <= today) &&
+      (!item.end_date || item.end_date >= today)
+    );
+    const peopleById = new Map((result.eligiblePeople || []).map(person => [person.id, person]));
+    if (!result.franchises?.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 3;
+      cell.textContent = "No hay franquicias activas.";
+      row.append(cell);
+      adminStaffCurrent.append(row);
+    } else {
+      result.franchises.forEach(franchise => {
+        const row = document.createElement("tr");
+        const name = document.createElement("th");
+        name.textContent = franchise.name;
+        row.append(name);
+        ["GM", "AGM"].forEach(role => {
+          const cell = document.createElement("td");
+          const assignment = activeStaff.find(item =>
+            item.franchise_id === franchise.id && item.role === role
+          );
+          const person = assignment ? peopleById.get(assignment.person_id) : null;
+          cell.textContent = person?.gamertag || (assignment ? "Asignación registrada" : "Por anunciar");
+          row.append(cell);
+        });
+        adminStaffCurrent.append(row);
+      });
+    }
+    adminStaffFeedback.textContent =
+      (result.franchises || []).length + " franquicias · " +
+      (result.eligiblePeople || []).length + " jugadores elegibles para dirección.";
+  } catch (error) {
+    adminStaffFeedback.textContent = error.message || "No fue posible cargar la dirección de franquicias.";
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    cell.textContent = "Error al consultar la dirección de franquicias.";
+    row.append(cell);
+    adminStaffCurrent.append(row);
+  }
+}
+
+adminStaffForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    adminStaffFeedback.textContent = "Inicia sesión con Discord como Super Admin.";
+    return;
+  }
+  const franchiseId = adminStaffFranchise.value;
+  const role = adminStaffRole.value;
+  const personId = adminStaffPerson.value;
+  if (!franchiseId || !role || !personId) {
+    adminStaffFeedback.textContent = "Selecciona franquicia, cargo y jugador.";
+    return;
+  }
+  adminStaffSubmit.disabled = true;
+  adminStaffSubmit.textContent = "Asignando…";
+  adminStaffFeedback.textContent = "Validando la asignación…";
+  try {
+    const response = await fetch("/api/admin/franchise-staff", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ franchiseId, role, personId }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible asignar el cargo.");
+    adminStaffFeedback.textContent = "Cargo asignado correctamente.";
+    adminStaffForm.reset();
+    await loadFranchiseStaff(session);
+  } catch (error) {
+    adminStaffFeedback.textContent = error.message || "No fue posible asignar el cargo.";
+  } finally {
+    adminStaffSubmit.disabled = false;
+    adminStaffSubmit.textContent = "Asignar cargo";
+  }
+});
+
 async function checkAdminAccess(session) {
   if (!session?.access_token) return;
   try {
@@ -341,6 +459,10 @@ async function checkAdminAccess(session) {
     if (result.ok) {
       if (adminPanelLink) adminPanelLink.hidden = false;
       if (adminPanelSection) adminPanelSection.hidden = false;
+      if (adminStaffSection) {
+        adminStaffSection.hidden = result.role !== "super_admin";
+        if (result.role === "super_admin") loadFranchiseStaff(session);
+      }
       loadPendingRegistrations(session);
       loadAdminPlayers(session, 1);
       const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
@@ -364,6 +486,7 @@ function renderSession(session) {
   if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
   if (adminPanelLink) adminPanelLink.hidden = true;
   if (adminPanelSection) adminPanelSection.hidden = true;
+  if (adminStaffSection) adminStaffSection.hidden = true;
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";

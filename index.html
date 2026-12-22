@@ -571,6 +571,13 @@
             <button class="button button-gold" type="submit">Enviar solicitud</button>
           </form>
         </div>
+        <div id="player-link-form-wrap" hidden>
+          <div class="admin-module-heading"><div><span>VINCULACIÓN DE CUENTA</span><h3>YA ESTÁS EN EL PADRÓN FHR</h3><p>Si la administración te entregó un código de vinculación, introdúcelo aquí para asociar tu cuenta de Discord a tu registro existente.</p></div></div>
+          <form class="admin-registration-form" id="player-link-form">
+            <div class="admin-registration-field"><label for="player-link-code">CÓDIGO DE VINCULACIÓN</label><input id="player-link-code" name="code" type="text" minlength="32" maxlength="32" autocomplete="one-time-code" placeholder="32 caracteres" required></div>
+            <button class="button button-gold" type="submit">Vincular mi cuenta</button>
+          </form>
+        </div>
         <div class="admin-code-result" id="player-registration-status" hidden aria-live="polite"></div>
         <p class="admin-feedback" id="player-registration-feedback" role="status" aria-live="polite">Tu cuenta de Discord quedará vinculada automáticamente a la solicitud.</p>
       </div>

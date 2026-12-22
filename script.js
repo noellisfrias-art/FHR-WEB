@@ -3,9 +3,9 @@ const nav = document.querySelector('.main-nav');
 const main = document.querySelector('main');
 const panels = {
   inicio: ['.hero', '.ticker'], liga: ['#liga'], franquicias: ['#franquicias'],
-  competicion: ['#competicion'], reglamentos: ['#reglamentos'], acceso: ['#acceso']
+  competicion: ['#competicion'], reglamentos: ['#reglamentos'], acceso: ['#acceso'], admin: ['#admin']
 };
-const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', clasificacion:'competicion', reglamentos:'reglamentos', acceso:'acceso' };
+const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', clasificacion:'competicion', reglamentos:'reglamentos', acceso:'acceso', admin:'admin' };
 
 function renderFranchise(slug) {
   const section = document.querySelector('#franquicias');

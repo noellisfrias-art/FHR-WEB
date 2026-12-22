@@ -591,7 +591,10 @@ async function loadFhrAccess(session) {
       item.role + " · " + item.name
     );
     const detail = assignments.length ? " · " + assignments.join(" / ") : "";
-    message.textContent = (roleNames[result.role] || "Cuenta FHR") + detail + ".";
+    const seasonDetail = result.isPermanentFreeAgent
+      ? " · PFA (agente libre permanente de la temporada)"
+      : (result.seasonPlayerStatus ? " · Estado de temporada: " + result.seasonPlayerStatus : "");
+    message.textContent = (roleNames[result.role] || "Cuenta FHR") + detail + seasonDetail + ".";
   } catch (_error) {
     // El inicio de sesión permanece disponible aunque el diagnóstico de permisos falle.
   }

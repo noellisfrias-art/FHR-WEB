@@ -22,6 +22,10 @@ export async function getAuthenticatedUser(request) {
 }
 
 export async function requireFhrAdmin(user) {
+  if (!getDiscordUserId(user)) {
+    return { error: { status: 403, message: "El acceso administrativo requiere una identidad verificada de Discord." } };
+  }
+
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from("admin_users")

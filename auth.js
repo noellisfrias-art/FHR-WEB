@@ -135,9 +135,22 @@ async function loadPendingRegistrations(session) {
         const row = document.createElement("tr");
         [registration.gamertag || "Sin gamertag", registration.platform || "—",
           registration.created_at ? new Date(registration.created_at).toLocaleDateString("es-MX") : "—"
-        ].forEach(value => {
+        ].forEach((value, index) => {
           const cell = document.createElement("td");
           cell.textContent = value;
+          if (index === 1 && registration.accounts?.length) {
+            const links = document.createElement("div");
+            links.className = "player-account-links";
+            registration.accounts.forEach(account => {
+              const link = document.createElement("a");
+              link.href = account.tracker_url;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = account.platform + " · Tracker";
+              links.append(link);
+            });
+            cell.append(links);
+          }
           row.append(cell);
         });
         const actions = document.createElement("td");

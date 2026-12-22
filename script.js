@@ -159,3 +159,26 @@ document.addEventListener('click', event => {
   roundSelect.addEventListener('change',render);teamSelect.addEventListener('change',render);viewSelect.addEventListener('change',updateView);
   loadTier('A');
 })();
+
+
+async function loadFranchiseLeadership() {
+  try {
+    const response = await fetch("/api/franchises", { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar la dirección.");
+    const bySlug = new Map((result.franchises || []).map(franchise => [franchise.short_name, franchise]));
+
+    document.querySelectorAll("[data-profile]").forEach(profile => {
+      const franchise = bySlug.get(profile.dataset.profile);
+      if (!franchise) return;
+      const gm = profile.querySelector('[data-management-role="GM"]');
+      const agm = profile.querySelector('[data-management-role="AGM"]');
+      if (gm) gm.textContent = franchise.gm?.gamertag || "Por anunciar";
+      if (agm) agm.textContent = franchise.agm?.gamertag || "Por anunciar";
+    });
+  } catch (_error) {
+    // El directorio conserva los valores editoriales si el servicio no está disponible.
+  }
+}
+
+loadFranchiseLeadership();

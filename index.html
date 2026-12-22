@@ -35,6 +35,7 @@
         <div class="portal-status account-status" id="auth-status"><span class="status-dot"></span><strong>ACCESO DISPONIBLE</strong><small>FHR WEB 2.0</small></div>
         <p id="auth-message" role="status" aria-live="polite">Acceso seguro mediante Discord.</p>
         <button class="button button-gold" id="discord-login" type="button">Iniciar sesión con Discord ↗</button>
+        <a class="button button-outline" id="admin-panel-link" href="#admin" hidden>Panel de administración ↗</a>
         <button class="button button-outline" id="discord-logout" type="button" hidden>Cerrar sesión</button>
       </div>
     </div>
@@ -546,6 +547,23 @@
       <img class="portal-emblem official-emblem" src="file_00000000c4c081f587e40ec987f6a430.png" alt="Escudo oficial FHR">
       <div class="portal-copy"><p class="eyebrow dark">PRÓXIMA ETAPA / WEB 2.0</p><h2>EL JUGADOR<br>ES <em>PROTAGONISTA.</em></h2><p>El acceso con Discord, los perfiles de jugador, los expedientes competitivos y la gestión de contratos forman parte de la siguiente etapa de la plataforma.</p></div>
       <div class="portal-actions"><p>Inicia sesión desde el menú <strong>Mi cuenta</strong> en la parte superior de la página.</p></div>
+    </section>
+
+    <section class="admin-panel-section" id="admin" aria-labelledby="admin-title">
+      <div class="admin-panel-inner">
+        <div class="admin-panel-heading">
+          <div><p class="eyebrow">FHR / CONTROL INSTITUCIONAL</p><h2 id="admin-title">PANEL DE <em>ADMINISTRACIÓN.</em></h2><p>Herramientas internas de la Federación Hispana de Rocket.</p></div>
+          <span class="admin-panel-role">ACCESO ADMINISTRATIVO</span>
+        </div>
+        <div class="admin-module-heading"><div><span>01 / PADRÓN</span><h3>GESTIÓN DE JUGADORES</h3><p>Jugadores aprobados que todavía no han vinculado su cuenta de Discord.</p></div><button class="button button-outline" id="admin-players-refresh" type="button">Actualizar lista ↻</button></div>
+        <p class="admin-feedback" id="admin-players-feedback" role="status" aria-live="polite">Cargando jugadores…</p>
+        <div class="admin-table-wrap"><table class="admin-players-table">
+          <thead><tr><th>CÓDIGO FHR</th><th>GAMERTAG</th><th>PLATAFORMA</th><th>ACCIÓN</th></tr></thead>
+          <tbody id="admin-players-body"><tr><td colspan="4">Cargando padrón…</td></tr></tbody>
+        </table></div>
+        <div class="admin-pagination"><button class="button button-outline" id="admin-players-prev" type="button" disabled>← Anterior</button><span id="admin-players-page">Página 1</span><button class="button button-outline" id="admin-players-next" type="button" disabled>Siguiente →</button></div>
+        <div class="admin-code-result" id="admin-code-result" hidden aria-live="polite"></div>
+      </div>
     </section>
   </main>
 

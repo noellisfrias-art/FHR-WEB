@@ -384,6 +384,47 @@ if (session) {
 }
 
 
+playerRegistrationForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Inicia sesión con Discord para enviar tu solicitud.";
+    return;
+  }
+
+  const gamertag = document.querySelector("#player-registration-gamertag")?.value.trim() || "";
+  const platform = document.querySelector("#player-registration-platform")?.value || "";
+  const submit = playerRegistrationForm.querySelector('button[type="submit"]');
+  if (submit) {
+    submit.disabled = true;
+    submit.textContent = "Enviando…";
+  }
+  if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Guardando tu solicitud…";
+
+  try {
+    const response = await fetch("/api/player/registration", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ gamertag, platform }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible enviar tu solicitud.");
+    playerRegistrationForm.reset();
+    await loadPlayerRegistration(session);
+  } catch (error) {
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = error.message || "No fue posible enviar tu solicitud.";
+  } finally {
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = "Enviar solicitud";
+    }
+  }
+});
+
 adminRegistrationForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const { data: { session } } = await supabase.auth.getSession();

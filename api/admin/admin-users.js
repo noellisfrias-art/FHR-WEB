@@ -34,21 +34,28 @@ export default async function handler(request, response) {
         if (page.error) throw page.error;
         return page.data?.users || [];
       });
+      const usersById = new Map(users.map(user => [user.id, user]));
+      const displayName = user => user?.user_metadata?.full_name ||
+        user?.user_metadata?.name ||
+        user?.user_metadata?.preferred_username ||
+        "Usuario de Discord";
+      const adminDetails = (admins || []).map(item => ({
+        ...item,
+        display_name: displayName(usersById.get(item.auth_user_id)),
+        discord_user_id: getDiscordUserId(usersById.get(item.auth_user_id))
+      }));
       const activeAdminIds = new Set((admins || []).filter(item => item.is_active).map(item => item.auth_user_id));
       const availableDiscordUsers = users
         .filter(user => getDiscordUserId(user) && !activeAdminIds.has(user.id))
         .map(user => ({
           auth_user_id: user.id,
           discord_user_id: getDiscordUserId(user),
-          display_name: user.user_metadata?.full_name ||
-            user.user_metadata?.name ||
-            user.user_metadata?.preferred_username ||
-            "Usuario de Discord"
+          display_name: displayName(user)
         }));
 
       return response.status(200).json({
         ok: true,
-        admins: admins || [],
+        admins: adminDetails,
         availableDiscordUsers
       });
     }

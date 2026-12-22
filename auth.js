@@ -13,6 +13,125 @@ const accountTriggerLabel = document.querySelector("#account-trigger-label");
 const accountAvatar = document.querySelector("#account-avatar");
 const accountMenu = document.querySelector("#account-menu");
 const accountDropdown = document.querySelector("#account-dropdown");
+const adminPanelLink = document.querySelector("#admin-panel-link");
+const adminPlayersBody = document.querySelector("#admin-players-body");
+const adminPlayersFeedback = document.querySelector("#admin-players-feedback");
+const adminPlayersPage = document.querySelector("#admin-players-page");
+const adminPrevButton = document.querySelector("#admin-players-prev");
+const adminNextButton = document.querySelector("#admin-players-next");
+const adminRefreshButton = document.querySelector("#admin-players-refresh");
+const adminCodeResult = document.querySelector("#admin-code-result");
+let adminPage = 1;
+let adminTotal = 0;
+
+function setAdminFeedback(text) {
+  if (adminPlayersFeedback) adminPlayersFeedback.textContent = text;
+}
+
+async function loadAdminPlayers(session, page = adminPage) {
+  if (!session?.access_token || !adminPlayersBody) return;
+  adminPage = page;
+  setAdminFeedback("Consultando jugadores pendientes de vinculación…");
+  adminPlayersBody.replaceChildren();
+  try {
+    const response = await fetch("/api/admin/players?page=" + encodeURIComponent(page), {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar el padrón.");
+    adminTotal = result.total;
+    adminPlayersBody.replaceChildren();
+    if (!result.players.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 4;
+      cell.textContent = "No hay jugadores pendientes de vinculación en esta página.";
+      row.append(cell);
+      adminPlayersBody.append(row);
+    } else {
+      result.players.forEach(player => {
+        const row = document.createElement("tr");
+        [player.player_code || "—", player.gamertag || "Sin gamertag", player.platform || "—"].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        });
+        const actionCell = document.createElement("td");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-gold admin-issue-code";
+        button.textContent = "Generar código";
+        button.addEventListener("click", () => issuePlayerLinkCode(session, player.id, button));
+        actionCell.append(button);
+        row.append(actionCell);
+        adminPlayersBody.append(row);
+      });
+    }
+    const pages = Math.max(1, Math.ceil(adminTotal / result.pageSize));
+    if (adminPlayersPage) adminPlayersPage.textContent = "Página " + result.page + " de " + pages + " · " + adminTotal + " jugadores";
+    if (adminPrevButton) adminPrevButton.disabled = result.page <= 1;
+    if (adminNextButton) adminNextButton.disabled = result.page >= pages;
+    setAdminFeedback("Padrón cargado correctamente.");
+  } catch (error) {
+    setAdminFeedback(error.message || "No fue posible cargar los jugadores.");
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.textContent = "Error al consultar el padrón. Intenta actualizar la lista.";
+    row.append(cell);
+    adminPlayersBody.append(row);
+  }
+}
+
+async function issuePlayerLinkCode(session, personId, button) {
+  button.disabled = true;
+  button.textContent = "Generando…";
+  if (adminCodeResult) {
+    adminCodeResult.hidden = true;
+    adminCodeResult.replaceChildren();
+  }
+  try {
+    const response = await fetch("/api/admin/player-link-codes", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ personId }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible generar el código.");
+    if (adminCodeResult) {
+      const heading = document.createElement("strong");
+      heading.textContent = "CÓDIGO DE VINCULACIÓN · VÁLIDO POR 30 MINUTOS";
+      const code = document.createElement("code");
+      code.textContent = result.code;
+      const note = document.createElement("p");
+      note.textContent = "Entrégalo únicamente al jugador correspondiente. Este código solo se mostrará ahora.";
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "button button-outline";
+      copy.textContent = "Copiar código";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(result.code);
+          copy.textContent = "Copiado";
+        } catch (_error) {
+          copy.textContent = "No se pudo copiar";
+        }
+      });
+      adminCodeResult.append(heading, code, note, copy);
+      adminCodeResult.hidden = false;
+    }
+    button.textContent = "Código generado";
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "Reintentar";
+    setAdminFeedback(error.message || "No fue posible generar el código.");
+  }
+}
 
 async function checkAdminAccess(session) {
   if (!session?.access_token) return;
@@ -25,6 +144,8 @@ async function checkAdminAccess(session) {
     if (!response.ok) return;
     const result = await response.json();
     if (result.ok) {
+      if (adminPanelLink) adminPanelLink.hidden = false;
+      loadAdminPlayers(session, 1);
       const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
       const identityLabel = result.discordIdentityVerified
         ? "Identidad de Discord verificada."
@@ -42,6 +163,7 @@ function renderSession(session) {
   const signedIn = Boolean(session);
   loginButton.hidden = signedIn;
   logoutButton.hidden = !signedIn;
+  if (adminPanelLink) adminPanelLink.hidden = true;
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";
@@ -88,6 +210,19 @@ if (error) message.textContent = "No se pudo comprobar la sesión: " + error.mes
 renderSession(session);
 if (session) checkAdminAccess(session);
 
+
+adminRefreshButton?.addEventListener("click", async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) loadAdminPlayers(session, adminPage);
+});
+adminPrevButton?.addEventListener("click", async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session && adminPage > 1) loadAdminPlayers(session, adminPage - 1);
+});
+adminNextButton?.addEventListener("click", async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session && adminPage * 100 < adminTotal) loadAdminPlayers(session, adminPage + 1);
+});
 
 accountTrigger?.addEventListener("click", () => {
   const isOpen = accountTrigger.getAttribute("aria-expanded") === "true";

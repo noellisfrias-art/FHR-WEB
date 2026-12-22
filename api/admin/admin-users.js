@@ -20,20 +20,19 @@ export default async function handler(request, response) {
     const supabase = getSupabaseAdmin();
 
     if (request.method === "GET") {
-      const [{ data: admins, error: adminsError }, ...userPages] = await Promise.all([
-        supabase.from("admin_users")
-          .select("id, auth_user_id, role, is_active, created_at")
-          .order("created_at", { ascending: true }),
-        ...Array.from({ length: 10 }, (_, index) =>
-          supabase.auth.admin.listUsers({ page: index + 1, perPage: 100 })
-        )
-      ]);
+      const { data: admins, error: adminsError } = await supabase.from("admin_users")
+        .select("id, auth_user_id, role, is_active, created_at")
+        .order("created_at", { ascending: true });
       if (adminsError) throw adminsError;
 
-      const users = userPages.flatMap(page => {
-        if (page.error) throw page.error;
-        return page.data?.users || [];
-      });
+      const users = [];
+      for (let page = 1; page <= 10; page += 1) {
+        const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 100 });
+        if (error) throw error;
+        const batch = data?.users || [];
+        users.push(...batch);
+        if (batch.length < 100) break;
+      }
       const usersById = new Map(users.map(user => [user.id, user]));
       const displayName = user => user?.user_metadata?.full_name ||
         user?.user_metadata?.name ||

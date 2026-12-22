@@ -675,11 +675,6 @@ async function checkAdminAccess(session) {
       }
       loadPendingRegistrations(session);
       loadAdminPlayers(session, 1);
-      const roleLabel = result.role === "super_admin" ? "SUPERADMINISTRADOR FHR" : "ADMINISTRADOR OPERATIVO FHR";
-      const identityLabel = result.discordIdentityVerified
-        ? "Identidad de Discord verificada."
-        : "No se pudo verificar la identidad de Discord; la vinculación de jugadores aún no está habilitada.";
-      message.textContent = roleLabel + ". " + identityLabel;
       status.querySelector("strong").textContent = "ADMINISTRADOR ACTIVO";
       status.querySelector("small").textContent = result.role === "super_admin" ? "SUPER ADMIN" : "OPERACIONES";
     }

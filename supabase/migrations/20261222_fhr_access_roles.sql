@@ -4,10 +4,6 @@
 
 begin;
 
-create unique index if not exists franchise_staff_one_active_role_per_franchise
-  on public.franchise_staff (franchise_id, role)
-  where is_active = true;
-
 do $$
 begin
   if not exists (

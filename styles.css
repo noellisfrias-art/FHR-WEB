@@ -460,3 +460,17 @@ body{background:#0b0e13;color:#e5e7eb}
 .admin-code-result code{display:block;margin:14px 0;padding:14px;background:#0b1016;color:#fff;font-size:clamp(15px,3vw,22px);letter-spacing:2px;overflow-wrap:anywhere}
 .admin-code-result p{color:#b9c0ca;font-size:11px;line-height:1.6}
 @media(max-width:650px){.admin-panel-heading,.admin-module-heading{align-items:flex-start;flex-direction:column}.admin-pagination{justify-content:space-between;gap:6px}.admin-pagination .button{padding:8px;font-size:8px}}
+
+
+/* FHR — registro y revisión de solicitudes de jugadores */
+.admin-registration-form{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(180px,1fr) auto;align-items:end;gap:12px;padding:20px;background:#121923;border:1px solid rgba(255,255,255,.12)}
+.admin-registration-field{display:flex;flex-direction:column;gap:7px}
+.admin-registration-field label{color:#c2ad7e;font-size:9px;font-weight:900;letter-spacing:1px}
+.admin-registration-field input,.admin-registration-field select{width:100%;min-height:43px;padding:10px 12px;background:#0b1016;border:1px solid #3a4350;color:#f0f1f3;font:500 12px var(--body);border-radius:0}
+.admin-registration-field input:focus,.admin-registration-field select:focus{outline:1px solid #c2ad7e;border-color:#c2ad7e}
+.admin-registration-form .button{min-height:43px;white-space:nowrap}
+.admin-pending-actions{display:flex;flex-wrap:wrap;gap:7px}
+.admin-players-table .admin-approve-player,.admin-players-table .admin-reject-player{min-height:32px;padding:7px 10px}
+.admin-players-table .admin-reject-player{border-color:rgba(200,120,100,.5);color:#e4b0a4}
+.admin-players-table button:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){.admin-registration-form{grid-template-columns:1fr}.admin-registration-form .button{width:100%;justify-content:center}.admin-pending-actions{min-width:150px}}

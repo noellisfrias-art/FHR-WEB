@@ -1,0 +1,151 @@
+import { getSupabaseAdmin } from "../_lib/supabaseAdmin.js";
+import { getAuthenticatedUser, requireFhrAdmin } from "../_lib/auth.js";
+
+export default async function handler(request, response) {
+  response.setHeader("Cache-Control", "no-store");
+
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    return response.status(405).json({ error: "Método no permitido." });
+  }
+
+  try {
+    const auth = await getAuthenticatedUser(request);
+    if (auth.error) {
+      return response.status(auth.error.status).json({ error: auth.error.message });
+    }
+
+    const authorization = await requireFhrAdmin(auth.user);
+    if (authorization.error) {
+      return response.status(authorization.error.status).json({ error: authorization.error.message });
+    }
+
+    const supabase = getSupabaseAdmin();
+    const requestedSeasonId = request.query?.season_id
+      ? Number.parseInt(request.query.season_id, 10)
+      : null;
+
+    if (request.query?.season_id && (!Number.isSafeInteger(requestedSeasonId) || requestedSeasonId <= 0)) {
+      return response.status(400).json({ error: "El identificador de temporada no es válido." });
+    }
+
+    let seasonQuery = supabase
+      .from("seasons")
+      .select("id, name, season_number, status, is_current, draft_status");
+    seasonQuery = requestedSeasonId
+      ? seasonQuery.eq("id", requestedSeasonId)
+      : seasonQuery.eq("is_current", true);
+
+    const { data: season, error: seasonError } = await seasonQuery.maybeSingle();
+    if (seasonError) throw seasonError;
+
+    if (!season) {
+      return response.status(200).json({
+        ok: true,
+        season: null,
+        draftReady: false,
+        message: requestedSeasonId
+          ? "La temporada solicitada no existe."
+          : "No hay una temporada marcada como actual. La elegibilidad de Draft se calculará cuando exista una temporada.",
+        totals: { eligible: 0, excluded: 0, registeredApprovedActive: 0 },
+        players: []
+      });
+    }
+
+    const [
+      peopleResult,
+      participationResult,
+      assignmentsResult,
+      teamsResult,
+      tiersResult
+    ] = await Promise.all([
+      supabase
+        .from("people")
+        .select("id, player_code, gamertag, platform, discord_user_id, auth_user_id")
+        .eq("registration_status", "approved")
+        .eq("is_active", true)
+        .order("gamertag", { ascending: true }),
+      supabase
+        .from("season_player_participation")
+        .select("person_id, player_status")
+        .eq("season_id", season.id),
+      supabase
+        .from("player_assignments")
+        .select("person_id, team_id, assignment_type")
+        .eq("season_id", season.id)
+        .eq("status", "active"),
+      supabase
+        .from("teams")
+        .select("id, name, franchise_id, tier_id")
+        .eq("is_active", true),
+      supabase
+        .from("tiers")
+        .select("id, name, level, sort_order")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+    ]);
+
+    if (peopleResult.error || participationResult.error || assignmentsResult.error || teamsResult.error || tiersResult.error) {
+      throw new Error("No fue posible consultar toda la información de elegibilidad.");
+    }
+
+    const participationByPerson = new Map(
+      (participationResult.data || []).map(row => [row.person_id, row.player_status])
+    );
+    const assignmentByPerson = new Map(
+      (assignmentsResult.data || []).map(row => [row.person_id, row])
+    );
+    const teamById = new Map((teamsResult.data || []).map(row => [row.id, row]));
+    const tierById = new Map((tiersResult.data || []).map(row => [row.id, row]));
+
+    const players = (peopleResult.data || []).map(person => {
+      const playerStatus = participationByPerson.get(person.id) || null;
+      const assignment = assignmentByPerson.get(person.id) || null;
+      const team = assignment ? teamById.get(assignment.team_id) : null;
+      const tier = team ? tierById.get(team.tier_id) : null;
+      const reasons = [];
+
+      if (!person.discord_user_id || !person.auth_user_id) reasons.push("discord_not_linked");
+      if (!playerStatus) reasons.push("no_season_participation");
+      if (playerStatus === "PFA") reasons.push("permanent_free_agent");
+      else if (playerStatus !== "DE") reasons.push("status_not_draft_eligible");
+      if (assignment) reasons.push("already_assigned");
+
+      const eligible = reasons.length === 0;
+      return {
+        person_id: person.id,
+        player_code: person.player_code,
+        gamertag: person.gamertag,
+        platform: person.platform,
+        season_player_status: playerStatus,
+        eligible,
+        exclusion_reasons: reasons,
+        current_assignment: assignment ? {
+          team_id: assignment.team_id,
+          team_name: team?.name || null,
+          tier: tier?.name || null,
+          assignment_type: assignment.assignment_type
+        } : null
+      };
+    });
+
+    const eligible = players.filter(player => player.eligible).length;
+    return response.status(200).json({
+      ok: true,
+      season,
+      draftReady: season.draft_status === "in_progress",
+      totals: {
+        eligible,
+        excluded: players.length - eligible,
+        registeredApprovedActive: players.length,
+        activeTeams: teamsResult.data?.length || 0,
+        activeTiers: tiersResult.data?.length || 0
+      },
+      tiers: tiersResult.data || [],
+      players
+    });
+  } catch (error) {
+    console.error("FHR draft eligibility error:", error);
+    return response.status(500).json({ error: "No fue posible calcular la elegibilidad del Draft." });
+  }
+}

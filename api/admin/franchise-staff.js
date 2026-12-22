@@ -25,6 +25,10 @@ export default async function handler(request, response) {
       return response.status(authorization.error.status).json({ error: authorization.error.message });
     }
 
+    if (authorization.role !== "super_admin") {
+      return response.status(403).json({ error: "Solo Super Admin puede consultar o modificar la dirección de franquicias." });
+    }
+
     const supabase = getSupabaseAdmin();
 
     if (request.method === "GET") {

@@ -78,6 +78,29 @@ export default async function handler(request, response) {
       (franchises.length ? "franchise_staff" :
         (person?.is_active && person.registration_status === "approved" ? "player" : "registered_user"));
 
+    let currentSeason = null;
+    let seasonPlayerStatus = null;
+    if (person?.is_active && person.registration_status === "approved") {
+      const { data: season, error: seasonError } = await supabase
+        .from("seasons")
+        .select("id, name, season_number, status")
+        .eq("is_current", true)
+        .maybeSingle();
+      if (seasonError) throw seasonError;
+      currentSeason = season || null;
+
+      if (currentSeason) {
+        const { data: participation, error: participationError } = await supabase
+          .from("season_player_participation")
+          .select("player_status")
+          .eq("person_id", person.id)
+          .eq("season_id", currentSeason.id)
+          .maybeSingle();
+        if (participationError) throw participationError;
+        seasonPlayerStatus = participation?.player_status || null;
+      }
+    }
+
     return response.status(200).json({
       ok: true,
       authenticated: true,
@@ -90,6 +113,9 @@ export default async function handler(request, response) {
         registration_status: person.registration_status,
         is_active: person.is_active
       } : null,
+      currentSeason,
+      seasonPlayerStatus,
+      isPermanentFreeAgent: seasonPlayerStatus === "PFA",
       franchises
     });
   } catch (error) {

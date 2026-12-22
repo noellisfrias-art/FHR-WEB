@@ -21,6 +21,10 @@ const playerRegistrationFormWrap = document.querySelector("#player-registration-
 const playerRegistrationForm = document.querySelector("#player-registration-form");
 const playerRegistrationFeedback = document.querySelector("#player-registration-feedback");
 const playerRegistrationStatus = document.querySelector("#player-registration-status");
+const playerLinkFormWrap = document.querySelector("#player-link-form-wrap");
+const playerLinkForm = document.querySelector("#player-link-form");
+const playerLinkCode = document.querySelector("#player-link-code");
+
 const adminPlayersBody = document.querySelector("#admin-players-body");
 const adminPlayersFeedback = document.querySelector("#admin-players-feedback");
 const adminPlayersPage = document.querySelector("#admin-players-page");
@@ -304,6 +308,7 @@ async function loadPlayerRegistration(session) {
 
     if (result.needsAdminLink) {
       if (playerRegistrationFormWrap) playerRegistrationFormWrap.hidden = true;
+      if (playerLinkFormWrap) playerLinkFormWrap.hidden = false;
       setPlayerRegistrationStatus(
         "CUENTA PENDIENTE DE VINCULACIÓN",
         "Tu cuenta de Discord ya aparece en el padrón FHR. Contacta a la administración para completar la vinculación; no necesitas crear otro registro."
@@ -315,12 +320,14 @@ async function loadPlayerRegistration(session) {
     const registration = result.registration;
     if (!registration) {
       if (playerRegistrationFormWrap) playerRegistrationFormWrap.hidden = false;
+      if (playerLinkFormWrap) playerLinkFormWrap.hidden = true;
       if (playerRegistrationStatus) playerRegistrationStatus.hidden = true;
       if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Tu cuenta de Discord quedará vinculada automáticamente a la solicitud.";
       return;
     }
 
     if (playerRegistrationFormWrap) playerRegistrationFormWrap.hidden = true;
+    if (playerLinkFormWrap) playerLinkFormWrap.hidden = true;
     const state = registration.registration_status;
     if (state === "approved") {
       setPlayerRegistrationStatus(
@@ -568,6 +575,51 @@ adminStaffForm?.addEventListener("submit", async event => {
   } finally {
     adminStaffSubmit.disabled = false;
     adminStaffSubmit.textContent = "Asignar cargo";
+  }
+});
+
+playerLinkForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Inicia sesión con Discord para vincular tu registro.";
+    return;
+  }
+  const code = playerLinkCode?.value.trim().toUpperCase() || "";
+  if (!/^[0-9A-F]{32}$/.test(code)) {
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "El código debe contener 32 caracteres hexadecimales.";
+    return;
+  }
+  const submit = playerLinkForm.querySelector('button[type="submit"]');
+  if (submit) {
+    submit.disabled = true;
+    submit.textContent = "Vinculando…";
+  }
+  if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Validando el código de vinculación…";
+  try {
+    const response = await fetch("/api/player/link", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ code }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible vincular tu cuenta.");
+    playerLinkForm.reset();
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent =
+      "Cuenta vinculada correctamente. Tu código FHR es " + (result.playerCode || "el registrado en el padrón") + ".";
+    await loadPlayerRegistration(session);
+    await loadFhrAccess(session);
+  } catch (error) {
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = error.message || "No fue posible vincular tu cuenta.";
+  } finally {
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = "Vincular mi cuenta";
+    }
   }
 });
 

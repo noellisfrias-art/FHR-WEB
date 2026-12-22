@@ -14,6 +14,12 @@ const accountAvatar = document.querySelector("#account-avatar");
 const accountMenu = document.querySelector("#account-menu");
 const accountDropdown = document.querySelector("#account-dropdown");
 const adminPanelLink = document.querySelector("#admin-panel-link");
+const playerRegistrationLink = document.querySelector("#player-registration-link");
+const playerRegistrationSection = document.querySelector("#player-registration");
+const playerRegistrationFormWrap = document.querySelector("#player-registration-form-wrap");
+const playerRegistrationForm = document.querySelector("#player-registration-form");
+const playerRegistrationFeedback = document.querySelector("#player-registration-feedback");
+const playerRegistrationStatus = document.querySelector("#player-registration-status");
 const adminPlayersBody = document.querySelector("#admin-players-body");
 const adminPlayersFeedback = document.querySelector("#admin-players-feedback");
 const adminPlayersPage = document.querySelector("#admin-players-page");
@@ -226,6 +232,71 @@ async function issuePlayerLinkCode(session, personId, button) {
   }
 }
 
+function setPlayerRegistrationStatus(title, detail) {
+  if (!playerRegistrationStatus) return;
+  playerRegistrationStatus.replaceChildren();
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const note = document.createElement("p");
+  note.textContent = detail;
+  playerRegistrationStatus.append(heading, note);
+  playerRegistrationStatus.hidden = false;
+}
+
+async function loadPlayerRegistration(session) {
+  if (!playerRegistrationSection || !session?.access_token) return;
+  playerRegistrationSection.hidden = false;
+  if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Consultando tu registro…";
+  try {
+    const response = await fetch("/api/player/registration", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar tu registro.");
+
+    if (result.needsAdminLink) {
+      if (playerRegistrationFormWrap) playerRegistrationFormWrap.hidden = true;
+      setPlayerRegistrationStatus(
+        "CUENTA PENDIENTE DE VINCULACIÓN",
+        "Tu cuenta de Discord ya aparece en el padrón FHR. Contacta a la administración para completar la vinculación; no necesitas crear otro registro."
+      );
+      if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "No se creó una solicitud duplicada.";
+      return;
+    }
+
+    const registration = result.registration;
+    if (!registration) {
+      if (playerRegistrationFormWrap) playerRegistrationFormWrap.hidden = false;
+      if (playerRegistrationStatus) playerRegistrationStatus.hidden = true;
+      if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Tu cuenta de Discord quedará vinculada automáticamente a la solicitud.";
+      return;
+    }
+
+    if (playerRegistrationFormWrap) playerRegistrationFormWrap.hidden = true;
+    const state = registration.registration_status;
+    if (state === "approved") {
+      setPlayerRegistrationStatus(
+        "REGISTRO APROBADO · " + (registration.player_code || "CÓDIGO FHR"),
+        "Tu registro fue aprobado. Gamertag: " + registration.gamertag + " · Plataforma: " + registration.platform + "."
+      );
+    } else if (state === "rejected") {
+      setPlayerRegistrationStatus(
+        "SOLICITUD NO APROBADA",
+        "Tu solicitud fue revisada y no fue aprobada. Contacta a la administración de FHR si necesitas aclarar o corregir tus datos."
+      );
+    } else {
+      setPlayerRegistrationStatus(
+        "SOLICITUD EN REVISIÓN",
+        "Recibimos tu registro de " + registration.gamertag + " (" + registration.platform + "). La administración revisará la solicitud antes de asignarte un código FHR."
+      );
+    }
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = "Estado consultado desde el padrón oficial FHR.";
+  } catch (error) {
+    if (playerRegistrationFeedback) playerRegistrationFeedback.textContent = error.message || "No fue posible consultar tu registro.";
+  }
+}
+
 async function checkAdminAccess(session) {
   if (!session?.access_token) return;
   try {
@@ -257,6 +328,8 @@ function renderSession(session) {
   const signedIn = Boolean(session);
   loginButton.hidden = signedIn;
   logoutButton.hidden = !signedIn;
+  if (playerRegistrationLink) playerRegistrationLink.hidden = !signedIn;
+  if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
   if (adminPanelLink) adminPanelLink.hidden = true;
   if (signedIn) {
     const user = session.user;
@@ -297,12 +370,18 @@ logoutButton?.addEventListener("click", async () => {
 
 supabase.auth.onAuthStateChange((_event, session) => {
   renderSession(session);
-  if (session) checkAdminAccess(session);
+  if (session) {
+    checkAdminAccess(session);
+    loadPlayerRegistration(session);
+  }
 });
 const { data: { session }, error } = await supabase.auth.getSession();
 if (error) message.textContent = "No se pudo comprobar la sesión: " + error.message;
 renderSession(session);
-if (session) checkAdminAccess(session);
+if (session) {
+  checkAdminAccess(session);
+  loadPlayerRegistration(session);
+}
 
 
 adminRegistrationForm?.addEventListener("submit", async (event) => {

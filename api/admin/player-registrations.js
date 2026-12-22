@@ -41,12 +41,30 @@ export default async function handler(request, response) {
         return response.status(500).json({ error: "No fue posible consultar las solicitudes pendientes." });
       }
 
+      const registrations = data ?? [];
+      if (registrations.length) {
+        const { data: accounts, error: accountsError } = await supabase
+          .from("player_game_accounts")
+          .select("person_id, platform, tracker_url")
+          .in("person_id", registrations.map(item => item.id))
+          .order("id", { ascending: true });
+        if (accountsError) {
+          return response.status(500).json({ error: "No fue posible consultar las cuentas de las solicitudes." });
+        }
+        const accountsByPerson = new Map();
+        for (const account of accounts ?? []) {
+          if (!accountsByPerson.has(account.person_id)) accountsByPerson.set(account.person_id, []);
+          accountsByPerson.get(account.person_id).push(account);
+        }
+        for (const registration of registrations) registration.accounts = accountsByPerson.get(registration.id) ?? [];
+      }
+
       return response.status(200).json({
         ok: true,
         page,
         pageSize,
         total: count ?? 0,
-        registrations: data ?? []
+        registrations
       });
     }
 

@@ -476,8 +476,8 @@ body{background:#0b0e13;color:#e5e7eb}
 @media(max-width:760px){.admin-registration-form{grid-template-columns:1fr}.admin-registration-form .button{width:100%;justify-content:center}.admin-pending-actions{min-width:150px}}
 
 
-/* Ocultar registro de jugadores hasta que exista una sesión de Discord */
-#player-registration[hidden]{display:none!important}
+/* Ocultar el acceso al registro hasta que exista una sesión de Discord */
+#player-registration-link[hidden],#player-registration[hidden]{display:none!important}
 
 /* Ocultar panel administrativo hasta verificar permisos FHR */
 .admin-panel-section[hidden],#admin-panel-link[hidden]{display:none!important}

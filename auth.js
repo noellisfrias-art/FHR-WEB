@@ -897,14 +897,14 @@ async function loadFhrAccess(session) {
 async function checkAdminAccess(session) {
   if (!session?.access_token) return;
   try {
-    const response = await fetch("/api/admin/status", {
+    const response = await fetch("/api/access", {
       method: "GET",
       headers: { Authorization: `Bearer ${session.access_token}` },
       cache: "no-store"
     });
     if (!response.ok) return;
     const result = await response.json();
-    if (result.ok) {
+    if (result.ok && ["super_admin", "operations_admin"].includes(result.role)) {
       if (adminPanelLink) adminPanelLink.hidden = false;
       if (adminPanelSection) adminPanelSection.hidden = false;
       if (adminStaffSection) {

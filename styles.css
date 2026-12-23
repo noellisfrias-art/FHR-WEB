@@ -542,3 +542,13 @@ body{background:#0b0e13;color:#e5e7eb}
 #franchise-management .admin-registration-form{margin:16px 0 10px}
 #franchise-management .admin-feedback{margin:10px 0 16px}
 #franchise-management select,#franchise-management input{min-width:0}
+
+
+/* Corregir el display de los enlaces protegidos: [hidden] debe prevalecer sobre .button */
+#franchise-manager-link[hidden],
+#admin-panel-link[hidden],
+#discord-login[hidden],
+#discord-logout[hidden],
+#player-registration-link[hidden] {
+  display: none !important;
+}

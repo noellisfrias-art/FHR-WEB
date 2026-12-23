@@ -42,7 +42,8 @@ export default async function handler(request, response) {
         .from("franchise_staff")
         .select("id, franchise_id, role, start_date, end_date")
         .eq("person_id", person.id)
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .in("role", ["GM", "AGM"]);
       if (staffError) throw staffError;
 
       const activeStaff = (staffRows || []).filter(row =>

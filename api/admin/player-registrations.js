@@ -122,6 +122,31 @@ export default async function handler(request, response) {
       return response.status(409).json({ error: "La solicitud ya no está pendiente o no existe. Actualiza la lista." });
     }
 
+    if (decision === "approve") {
+      const { data: season, error: seasonError } = await supabase
+        .from("seasons")
+        .select("id")
+        .eq("is_current", true)
+        .maybeSingle();
+      if (seasonError) throw seasonError;
+      if (!season) {
+        return response.status(409).json({
+          ok: false,
+          registration: data,
+          error: "El registro fue aprobado, pero no existe una temporada actual para incorporarlo como DE."
+        });
+      }
+
+      const { error: participationError } = await supabase
+        .from("season_player_participation")
+        .upsert({
+          person_id: data.id,
+          season_id: season.id,
+          player_status: "DE"
+        }, { onConflict: "person_id,season_id" });
+      if (participationError) throw participationError;
+    }
+
     return response.status(200).json({ ok: true, registration: data });
   } catch (_error) {
     return response.status(500).json({ error: "Error interno al gestionar las solicitudes de jugadores." });

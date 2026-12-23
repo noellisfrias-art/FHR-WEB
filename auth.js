@@ -1001,10 +1001,11 @@ async function loadFranchiseManagement(session, access) {
   }
 
   if (adminPanelSection) adminPanelSection.hidden = false;
-  const isFranchiseStaff = access.role === "franchise_staff";
-  adminPanelSection?.classList.toggle("franchise-manager-mode", isFranchiseStaff);
+  const isFranchiseStaff = access.role === "franchise_staff" || (access.franchises || []).length > 0;
+  const isManagerOnly = access.role === "franchise_staff";
+  adminPanelSection?.classList.toggle("franchise-manager-mode", isManagerOnly);
   if (franchiseManagerLink) franchiseManagerLink.hidden = !isFranchiseStaff;
-  if (adminPanelLink) adminPanelLink.hidden = isFranchiseStaff;
+  if (adminPanelLink) adminPanelLink.hidden = !["super_admin", "operations_admin"].includes(access.role);
   if (isFranchiseStaff) {
     const title = document.querySelector("#admin-title");
     const eyebrow = document.querySelector("#admin .admin-panel-heading .eyebrow");
@@ -1189,7 +1190,7 @@ async function checkAdminAccess(session) {
     if (result.ok) await loadFranchiseManagement(session, result);
     if (result.ok && ["super_admin", "operations_admin"].includes(result.role)) {
       if (adminPanelLink) adminPanelLink.hidden = false;
-      if (franchiseManagerLink) franchiseManagerLink.hidden = true;
+      if (franchiseManagerLink) franchiseManagerLink.hidden = !(result.franchises || []).length;
       if (adminPanelSection) adminPanelSection.hidden = false;
       if (adminStaffSection) {
         adminStaffSection.hidden = result.role !== "super_admin";

@@ -637,6 +637,26 @@
             <tbody id="admin-users-body"><tr><td colspan="4">Cargando administradores…</td></tr></tbody>
           </table></div>
         </section>
+        <section class="admin-module" id="admin-season-management" hidden aria-labelledby="admin-seasons-title">
+          <div class="admin-module-heading"><div><span>06 / CONTROL DE TEMPORADAS</span><h3 id="admin-seasons-title">GESTIÓN DE TEMPORADAS</h3><p>Administra fases deportivas, calendario oficial y temporada vigente. Las fechas se interpretan con la zona horaria de México centro.</p></div><button class="button button-outline" id="admin-seasons-refresh" type="button">Actualizar temporadas ↻</button></div>
+          <form class="admin-registration-form admin-season-form" id="admin-seasons-form">
+            <input type="hidden" id="admin-season-id">
+            <div class="admin-registration-field"><label for="admin-season-name">NOMBRE</label><input id="admin-season-name" maxlength="80" placeholder="Temporada 1" required></div>
+            <div class="admin-registration-field"><label for="admin-season-number">NÚMERO</label><input id="admin-season-number" type="number" min="0" max="999" step="1" required></div>
+            <div class="admin-registration-field"><label for="admin-season-start">INICIO TEMPORADA REGULAR</label><input id="admin-season-start" type="date"></div>
+            <div class="admin-registration-field"><label for="admin-season-playoffs">INICIO PLAYOFFS</label><input id="admin-season-playoffs" type="date"></div>
+            <div class="admin-registration-field"><label for="admin-season-end">CIERRE DE TEMPORADA</label><input id="admin-season-end" type="date"></div>
+            <div class="admin-registration-field"><label for="admin-season-status">ESTADO ADMINISTRATIVO</label><select id="admin-season-status"><option value="upcoming">Próxima</option><option value="active">Activa</option><option value="completed">Finalizada</option></select></div>
+            <div class="admin-registration-field"><label for="admin-season-draft">ESTADO DEL DRAFT</label><select id="admin-season-draft"><option value="pending">Pendiente</option><option value="in_progress">En curso</option><option value="completed">Completado</option></select></div>
+            <label class="admin-season-current"><input id="admin-season-current" type="checkbox"> Establecer como temporada actual</label>
+            <div class="admin-season-actions"><button class="button button-gold" id="admin-season-submit" type="submit">Crear temporada</button><button class="button button-outline" id="admin-season-reset" type="button">Limpiar formulario</button></div>
+          </form>
+          <p class="admin-feedback" id="admin-seasons-feedback" role="status" aria-live="polite">Consultando temporadas…</p>
+          <div class="admin-table-wrap"><table class="admin-players-table admin-seasons-table">
+            <thead><tr><th>TEMPORADA</th><th>FASE</th><th>CALENDARIO</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead>
+            <tbody id="admin-seasons-body"><tr><td colspan="5">Cargando temporadas…</td></tr></tbody>
+          </table></div>
+        </section>
         <section class="admin-module" id="admin-draft-preparation" hidden aria-labelledby="admin-draft-title">
           <div class="admin-module-heading"><div><span>06 / PREPARACIÓN COMPETITIVA</span><h3 id="admin-draft-title">PREPARACIÓN DE DRAFT</h3><p>Revisión de elegibilidad por temporada. Esta herramienta es de consulta: no selecciona ni asigna jugadores.</p></div><button class="button button-outline" id="admin-draft-refresh" type="button">Actualizar revisión ↻</button></div>
           <p class="admin-feedback" id="admin-draft-feedback" role="status" aria-live="polite">Consultando temporada actual…</p>

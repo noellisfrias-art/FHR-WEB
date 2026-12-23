@@ -1,6 +1,17 @@
 import { getSupabaseAdmin } from "../_lib/supabaseAdmin.js";
 import { getAuthenticatedUser, requireFhrAdmin } from "../_lib/auth.js";
 
+function getMexicoDate() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 function validId(value) {
   const text = String(value ?? "");
   return /^\d{1,18}$/.test(text) && BigInt(text) > 0n;
@@ -81,7 +92,7 @@ export default async function handler(request, response) {
       p_person_id: String(personId),
       p_role: role,
       p_actor_auth_user_id: auth.user.id,
-      p_start_date: request.body?.startDate || new Date().toISOString().slice(0, 10)
+      p_start_date: request.body?.startDate || getMexicoDate()
     });
 
     if (error) {

@@ -465,7 +465,8 @@ async function loadDraftEligibility(session) {
     adminDraftRefresh.disabled = false;
   }
 }
-adminDraftRefresh?.addEventListener("click", () => loadDraftEligibility(adminDraftSession));\n
+adminDraftRefresh?.addEventListener("click", () => loadDraftEligibility(adminDraftSession));
+
 const seasonPhaseLabels = {
   preseason: "Pretemporada",
   regular_season: "Temporada regular",
@@ -940,7 +941,8 @@ function renderSession(session) {
   if (adminPanelSection) adminPanelSection.hidden = true;
   if (adminStaffSection) adminStaffSection.hidden = true;
   if (adminUsersSection) adminUsersSection.hidden = true;
-  if (adminDraftSection) adminDraftSection.hidden = true;\n  if (adminSeasonsSection) adminSeasonsSection.hidden = true;
+  if (adminDraftSection) adminDraftSection.hidden = true;
+  if (adminSeasonsSection) adminSeasonsSection.hidden = true;
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";

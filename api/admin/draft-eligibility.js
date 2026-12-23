@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "../_lib/supabaseAdmin.js";
-import { getAuthenticatedUser, requireFhrAdmin } from "../_lib/auth.js";
+import { getAuthenticatedUser } from "../_lib/auth.js";
 
 export default async function handler(request, response) {
   response.setHeader("Cache-Control", "no-store");
@@ -15,12 +15,30 @@ export default async function handler(request, response) {
       return response.status(auth.error.status).json({ error: auth.error.message });
     }
 
-    const authorization = await requireFhrAdmin(auth.user);
-    if (authorization.error) {
-      return response.status(authorization.error.status).json({ error: authorization.error.message });
-    }
-
     const supabase = getSupabaseAdmin();
+    const [{ data: admin, error: adminError }, { data: actorPerson, error: actorError }] = await Promise.all([
+      supabase.from("admin_users").select("role")
+        .eq("auth_user_id", auth.user.id).eq("is_active", true).maybeSingle(),
+      supabase.from("people").select("id")
+        .eq("auth_user_id", auth.user.id).eq("is_active", true)
+        .eq("registration_status", "approved").maybeSingle()
+    ]);
+    if (adminError) throw adminError;
+    if (actorError) throw actorError;
+    let canManage = ["super_admin", "operations_admin"].includes(admin?.role);
+    if (!canManage && actorPerson?.id) {
+      const { data: staffRows, error: staffError } = await supabase
+        .from("franchise_staff").select("id,start_date,end_date")
+        .eq("person_id", actorPerson.id).eq("is_active", true).in("role", ["GM", "AGM"]);
+      if (staffError) throw staffError;
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+      canManage = (staffRows || []).some(row =>
+        (!row.start_date || row.start_date <= today) && (!row.end_date || row.end_date >= today)
+      );
+    }
+    if (!canManage) {
+      return response.status(403).json({ error: "Se requieren permisos de administración o dirección de franquicia." });
+    }
     const rawSeasonId = request.query?.season_id == null ? "" : String(request.query.season_id);
     const requestedSeasonId = rawSeasonId ? Number(rawSeasonId) : null;
 

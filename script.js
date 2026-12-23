@@ -56,6 +56,18 @@ showPanel(location.hash.slice(1) || 'inicio',false);
         normalize(item.querySelector(".profile-main h3")?.textContent) === normalize(franchise.name)
       );
       if (!profile) return;
+      const management = profile.querySelectorAll("[data-management-role]");
+      management.forEach(node => {
+        const role = node.dataset.managementRole;
+        const person = role === "GM" ? franchise.gm : franchise.agm;
+        node.textContent = person?.gamertag || "Por anunciar";
+      });
+      (franchise.teams || []).forEach(team => {
+        const tierLetter = String(team.tier || "").replace(/[^A-D]/g, "").slice(-1).toLowerCase();
+        const card = profile.querySelector(".tier-team-card.tier-" + tierLetter);
+        const heading = card?.querySelector("h5");
+        if (heading && team.name) heading.textContent = team.name;
+      });
       (franchise.tier_budgets || []).forEach(budget => {
         const tierLetter = String(budget.tier || "").replace(/[^A-D]/g, "").slice(-1).toLowerCase();
         const card = profile.querySelector(".tier-team-card.tier-" + tierLetter);

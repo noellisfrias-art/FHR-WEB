@@ -988,6 +988,179 @@ async function loadFhrAccess(session) {
   }
 }
 
+let franchiseManagementState = { teams: [], budgets: [], players: [], access: null };
+
+async function loadFranchiseManagement(session, access) {
+  const section = document.querySelector("#franchise-management");
+  if (!section || !session?.access_token) return;
+  const canUse = access.role === "super_admin" || access.role === "franchise_staff";
+  if (!canUse) {
+    section.hidden = true;
+    return;
+  }
+
+  if (adminPanelSection) adminPanelSection.hidden = false;
+  if (adminPanelLink) adminPanelLink.hidden = false;
+  adminPanelSection?.classList.toggle("franchise-manager-mode", access.role === "franchise_staff");
+  section.hidden = false;
+  franchiseManagementState.access = access;
+  const nameSelect = document.querySelector("#franchise-team-name-select");
+  const signingTeam = document.querySelector("#franchise-signing-team");
+  const playerSelect = document.querySelector("#franchise-signing-player");
+  const nameInput = document.querySelector("#franchise-team-name-input");
+  const nameFeedback = document.querySelector("#franchise-team-name-feedback");
+  const budgetFeedback = document.querySelector("#franchise-signing-budget");
+  const signingFeedback = document.querySelector("#franchise-signing-feedback");
+  const nameForm = document.querySelector("#franchise-team-name-form");
+  const signingForm = document.querySelector("#franchise-signing-form");
+
+  const refresh = async () => {
+    nameFeedback.textContent = "Consultando equipos, presupuestos y jugadores DE…";
+    try {
+      const headers = { Authorization: "Bearer " + session.access_token };
+      const [franchiseResponse, eligibilityResponse] = await Promise.all([
+        fetch("/api/franchises", { cache: "no-store" }),
+        fetch("/api/admin/draft-eligibility", { headers, cache: "no-store" })
+      ]);
+      const [franchiseResult, eligibilityResult] = await Promise.all([
+        franchiseResponse.json(), eligibilityResponse.json()
+      ]);
+      if (!franchiseResponse.ok || !franchiseResult.ok) throw new Error(franchiseResult.error || "No fue posible cargar las franquicias.");
+      if (!eligibilityResponse.ok || !eligibilityResult.ok) throw new Error(eligibilityResult.error || "No fue posible consultar los jugadores DE.");
+
+      const allowedIds = new Set((access.franchises || []).map(item => Number(item.id)));
+      const franchises = (franchiseResult.franchises || []).filter(franchise =>
+        access.role === "super_admin" || allowedIds.has(Number(franchise.id))
+      );
+      const teams = franchises.flatMap(franchise => (franchise.teams || []).map(team => ({
+        ...team,
+        franchise_id: franchise.id,
+        franchise_name: franchise.name,
+        budget: (franchise.tier_budgets || []).find(item => Number(item.tier_id) === Number(team.tier_id)) || null
+      })));
+      franchiseManagementState.teams = teams;
+      franchiseManagementState.budgets = franchises;
+      franchiseManagementState.players = (eligibilityResult.players || []).filter(player =>
+        player.eligible && player.tier_id && Number.isInteger(Number(player.mmr))
+      );
+
+      const fillTeams = select => {
+        select.replaceChildren(new Option("Seleccionar equipo", ""));
+        teams.forEach(team => select.add(new Option(
+          team.franchise_name + " · " + team.name + " · " + (team.tier || "Tier"),
+          String(team.id)
+        )));
+      };
+      fillTeams(nameSelect);
+      fillTeams(signingTeam);
+      playerSelect.replaceChildren(new Option("Selecciona primero un equipo", ""));
+      nameInput.value = "";
+      budgetFeedback.textContent = "Selecciona un equipo para consultar su Salary Cap.";
+      nameFeedback.textContent = teams.length + " equipos disponibles · " +
+        franchiseManagementState.players.length + " jugadores DE elegibles con MMR verificado.";
+      if (!teams.length) nameFeedback.textContent = "No hay equipos disponibles para tu franquicia.";
+    } catch (error) {
+      nameFeedback.textContent = error.message || "No fue posible cargar la gestión de franquicia.";
+    }
+  };
+
+  if (nameSelect && nameSelect.dataset.bound !== "true") {
+    nameSelect.dataset.bound = "true";
+    nameSelect.addEventListener("change", () => {
+      const team = franchiseManagementState.teams.find(item => String(item.id) === nameSelect.value);
+      nameInput.value = team?.name || "";
+    });
+  }
+  if (signingTeam && signingTeam.dataset.bound !== "true") {
+    signingTeam.dataset.bound = "true";
+    signingTeam.addEventListener("change", () => {
+      const team = franchiseManagementState.teams.find(item => String(item.id) === signingTeam.value);
+      const budget = team?.budget;
+      budgetFeedback.textContent = budget
+        ? team.name + " · " + budget.tier + " · Salary Cap " +
+          Number(budget.salary_cap).toLocaleString("es-MX") + " · Usado " +
+          Number(budget.used_mmr).toLocaleString("es-MX") + " · Disponible " +
+          Number(budget.available_mmr).toLocaleString("es-MX") + " MMR."
+        : "No fue posible consultar el presupuesto de este equipo.";
+      playerSelect.replaceChildren(new Option("Seleccionar jugador compatible", ""));
+      franchiseManagementState.players
+        .filter(player => Number(player.tier_id) === Number(team?.tier_id))
+        .forEach(player => playerSelect.add(new Option(
+          player.gamertag + " · " + player.tier + " · " + Number(player.mmr).toLocaleString("es-MX") + " MMR",
+          String(player.person_id)
+        )));
+      if (playerSelect.options.length === 1) {
+        playerSelect.options[0].textContent = "No hay jugadores DE elegibles de este Tier";
+      }
+    });
+  }
+  if (nameForm && nameForm.dataset.bound !== "true") {
+    nameForm.dataset.bound = "true";
+    nameForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const current = await supabase.auth.getSession();
+      const activeSession = current.data?.session;
+      if (!activeSession) return;
+      const submit = nameForm.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      nameFeedback.textContent = "Guardando nombre oficial…";
+      try {
+        const response = await fetch("/api/franchises", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + activeSession.access_token, "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "rename_team", teamId: nameSelect.value, name: nameInput.value }),
+          cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cambiar el nombre.");
+        nameFeedback.textContent = "Nombre actualizado: " + result.team.name + ".";
+        await refresh();
+      } catch (error) {
+        nameFeedback.textContent = error.message || "No fue posible cambiar el nombre.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+  if (signingForm && signingForm.dataset.bound !== "true") {
+    signingForm.dataset.bound = "true";
+    signingForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!signingTeam.value || !playerSelect.value) {
+        signingFeedback.textContent = "Selecciona un equipo y un jugador elegible.";
+        return;
+      }
+      const player = franchiseManagementState.players.find(item => String(item.person_id) === playerSelect.value);
+      if (!window.confirm("¿Confirmas el fichaje de " + (player?.gamertag || "este jugador") + "? Se registrará en la temporada actual y descontará su MMR del Salary Cap.")) return;
+      const current = await supabase.auth.getSession();
+      const activeSession = current.data?.session;
+      if (!activeSession) return;
+      const submit = document.querySelector("#franchise-signing-submit");
+      submit.disabled = true;
+      signingFeedback.textContent = "Validando elegibilidad, Tier y Salary Cap…";
+      try {
+        const response = await fetch("/api/franchises", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + activeSession.access_token, "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "assign_player", teamId: signingTeam.value, personId: playerSelect.value }),
+          cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible completar el fichaje.");
+        signingFeedback.textContent = "Fichaje confirmado. Costo: " +
+          Number(result.assignment.mmr_cost).toLocaleString("es-MX") + " MMR · Disponible después del fichaje: " +
+          Number(result.assignment.available_after).toLocaleString("es-MX") + " MMR.";
+        await refresh();
+      } catch (error) {
+        signingFeedback.textContent = error.message || "No fue posible completar el fichaje.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+  await refresh();
+}
+
 async function checkAdminAccess(session) {
   if (!session?.access_token) return;
   try {
@@ -998,6 +1171,7 @@ async function checkAdminAccess(session) {
     });
     if (!response.ok) return;
     const result = await response.json();
+    if (result.ok) await loadFranchiseManagement(session, result);
     if (result.ok && ["super_admin", "operations_admin"].includes(result.role)) {
       if (adminPanelLink) adminPanelLink.hidden = false;
       if (adminPanelSection) adminPanelSection.hidden = false;

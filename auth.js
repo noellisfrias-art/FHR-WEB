@@ -15,6 +15,7 @@ const accountMenu = document.querySelector("#account-menu");
 const accountDropdown = document.querySelector("#account-dropdown");
 const adminPanelLink = document.querySelector("#admin-panel-link");
 const franchiseManagerLink = document.querySelector("#franchise-manager-link");
+const playerRegistrationGmLink = document.querySelector("#player-registration-gm-link");
 const adminPanelSection = document.querySelector("#admin");
 const playerRegistrationLink = document.querySelector("#player-registration-link");
 const playerRegistrationPortalLink = document.querySelector("#player-registration-portal-link");
@@ -1020,6 +1021,7 @@ async function loadFranchiseManagement(session, access) {
   const isManagerOnly = access.role === "franchise_staff";
   adminPanelSection?.classList.toggle("franchise-manager-mode", isManagerOnly);
   if (franchiseManagerLink) { franchiseManagerLink.hidden = !isFranchiseStaff; franchiseManagerLink.style.display = isFranchiseStaff ? "inline-flex" : "none"; }
+  if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = !isFranchiseStaff;
   if (adminPanelLink) adminPanelLink.hidden = !["super_admin", "operations_admin"].includes(access.role);
   if (isManagerOnly) {
     const title = document.querySelector("#admin-title");
@@ -1262,6 +1264,7 @@ async function checkAdminAccess(session) {
     if (result.ok && ["super_admin", "operations_admin"].includes(result.role)) {
       if (adminPanelLink) adminPanelLink.hidden = false;
       if (franchiseManagerLink) { const hasFranchiseRole = (result.franchises || []).length > 0; franchiseManagerLink.hidden = !hasFranchiseRole; franchiseManagerLink.style.display = hasFranchiseRole ? "inline-flex" : "none"; }
+      if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = !(result.franchises || []).length;
       if (adminPanelSection) adminPanelSection.hidden = false;
       if (adminStaffSection) {
         adminStaffSection.hidden = result.role !== "super_admin";
@@ -1348,6 +1351,8 @@ franchiseManagerLink?.addEventListener("click", async event => {
     if (message) message.textContent = error.message || "No fue posible abrir el Menú GM / AGM.";
   }
 });
+playerRegistrationGmLink?.addEventListener("click", () => franchiseManagerLink?.click());
+
 adminPanelLink?.addEventListener("click", event => {
   event.preventDefault();
   const parentPanel = document.querySelector("#admin");
@@ -1366,6 +1371,7 @@ function renderSession(session) {
   if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
   if (adminPanelLink) adminPanelLink.hidden = true;
   if (franchiseManagerLink) { franchiseManagerLink.hidden = true; franchiseManagerLink.style.display = "none"; }
+  if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = true;
   if (adminPanelSection) adminPanelSection.hidden = true;
   if (adminStaffSection) adminStaffSection.hidden = true;
   if (adminUsersSection) adminUsersSection.hidden = true;

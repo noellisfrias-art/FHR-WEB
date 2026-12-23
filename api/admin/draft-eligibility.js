@@ -84,8 +84,27 @@ export default async function handler(request, response) {
         .order("sort_order", { ascending: true })
     ]);
 
-    if (peopleResult.error || participationResult.error || assignmentsResult.error || teamsResult.error || tiersResult.error) {
-      throw new Error("No fue posible consultar toda la información de elegibilidad.");
+    const queryErrors = {
+      people: peopleResult.error,
+      participation: participationResult.error,
+      assignments: assignmentsResult.error,
+      teams: teamsResult.error,
+      tiers: tiersResult.error
+    };
+    const failedQueries = Object.entries(queryErrors)
+      .filter(([, error]) => Boolean(error))
+      .map(([query, error]) => ({
+        query,
+        code: error.code || null,
+        message: error.message || "Error desconocido",
+        details: error.details || null,
+        hint: error.hint || null
+      }));
+
+    if (failedQueries.length) {
+      console.error("FHR draft eligibility query failures:", failedQueries);
+      throw new Error("Falló una o más consultas de elegibilidad: " +
+        failedQueries.map(item => item.query + " (" + (item.code || "sin código") + "): " + item.message).join("; "));
     }
 
     const participationByPerson = new Map(

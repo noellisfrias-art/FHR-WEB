@@ -46,8 +46,8 @@ export default async function handler(request, response) {
       if (staffError) throw staffError;
 
       const activeStaff = (staffRows || []).filter(row =>
-        (!row.start_date || row.start_date <= new Date().toISOString().slice(0, 10)) &&
-        (!row.end_date || row.end_date >= new Date().toISOString().slice(0, 10))
+        (!row.start_date || row.start_date <= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date())) &&
+        (!row.end_date || row.end_date >= new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()))
       );
 
       if (activeStaff.length) {

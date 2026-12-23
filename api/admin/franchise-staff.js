@@ -74,7 +74,32 @@ export default async function handler(request, response) {
     }
 
     if (authorization.role !== "super_admin") {
-      return response.status(403).json({ error: "Solo Super Admin puede asignar GM o AGM." });
+      return response.status(403).json({ error: "Solo Super Admin puede asignar o destituir GM/AGM." });
+    }
+
+    if (request.body?.action === "remove") {
+      const staffId = request.body?.staffId;
+      if (!validId(staffId)) return response.status(400).json({ error: "Selecciona una asignación válida." });
+      const { data: assignment, error: assignmentError } = await supabase
+        .from("franchise_staff")
+        .select("id, franchise_id, person_id, role, is_active")
+        .eq("id", String(staffId)).eq("is_active", true).maybeSingle();
+      if (assignmentError) throw assignmentError;
+      if (!assignment) return response.status(404).json({ error: "El cargo ya no está activo." });
+      const today = getMexicoDate();
+      const { data: removed, error: removeError } = await supabase
+        .from("franchise_staff")
+        .update({ is_active: false, end_date: today })
+        .eq("id", String(staffId)).eq("is_active", true)
+        .select("id, franchise_id, person_id, role").maybeSingle();
+      if (removeError) throw removeError;
+      if (!removed) return response.status(409).json({ error: "El cargo ya fue modificado por otra operación." });
+      const pointer = removed.role === "GM" ? "gm_person_id" : "agm_person_id";
+      const { error: pointerError } = await supabase.from("franchises")
+        .update({ [pointer]: null, updated_at: new Date().toISOString() })
+        .eq("id", removed.franchise_id).eq(pointer, removed.person_id);
+      if (pointerError) throw pointerError;
+      return response.status(200).json({ ok: true, removed });
     }
 
     const franchiseId = request.body?.franchiseId;

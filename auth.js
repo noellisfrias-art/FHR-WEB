@@ -1368,15 +1368,17 @@ function renderSession(session) {
   logoutButton.hidden = !signedIn;
   if (playerRegistrationLink) playerRegistrationLink.hidden = !signedIn;
   if (playerRegistrationPortalLink) playerRegistrationPortalLink.hidden = !signedIn;
-  if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
-  if (adminPanelLink) adminPanelLink.hidden = true;
-  if (franchiseManagerLink) { franchiseManagerLink.hidden = true; franchiseManagerLink.style.display = "none"; }
-  if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = true;
-  if (adminPanelSection) adminPanelSection.hidden = true;
-  if (adminStaffSection) adminStaffSection.hidden = true;
-  if (adminUsersSection) adminUsersSection.hidden = true;
-  if (adminDraftSection) adminDraftSection.hidden = true;
-  if (adminSeasonsSection) adminSeasonsSection.hidden = true;
+  if (!signedIn) {
+    if (playerRegistrationSection) playerRegistrationSection.hidden = true;
+    if (adminPanelLink) adminPanelLink.hidden = true;
+    if (franchiseManagerLink) { franchiseManagerLink.hidden = true; franchiseManagerLink.style.display = "none"; }
+    if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = true;
+    if (adminPanelSection) adminPanelSection.hidden = true;
+    if (adminStaffSection) adminStaffSection.hidden = true;
+    if (adminUsersSection) adminUsersSection.hidden = true;
+    if (adminDraftSection) adminDraftSection.hidden = true;
+    if (adminSeasonsSection) adminSeasonsSection.hidden = true;
+  }
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";

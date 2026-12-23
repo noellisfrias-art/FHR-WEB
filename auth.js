@@ -1004,7 +1004,7 @@ async function loadFranchiseManagement(session, access) {
   const isFranchiseStaff = access.role === "franchise_staff" || (access.franchises || []).length > 0;
   const isManagerOnly = access.role === "franchise_staff";
   adminPanelSection?.classList.toggle("franchise-manager-mode", isManagerOnly);
-  if (franchiseManagerLink) franchiseManagerLink.hidden = !isFranchiseStaff;
+  if (franchiseManagerLink) { franchiseManagerLink.hidden = !isFranchiseStaff; franchiseManagerLink.style.display = isFranchiseStaff ? "inline-flex" : "none"; }
   if (adminPanelLink) adminPanelLink.hidden = !["super_admin", "operations_admin"].includes(access.role);
   if (isManagerOnly) {
     const title = document.querySelector("#admin-title");
@@ -1190,7 +1190,7 @@ async function checkAdminAccess(session) {
     if (result.ok) await loadFranchiseManagement(session, result);
     if (result.ok && ["super_admin", "operations_admin"].includes(result.role)) {
       if (adminPanelLink) adminPanelLink.hidden = false;
-      if (franchiseManagerLink) franchiseManagerLink.hidden = !(result.franchises || []).length;
+      if (franchiseManagerLink) { const hasFranchiseRole = (result.franchises || []).length > 0; franchiseManagerLink.hidden = !hasFranchiseRole; franchiseManagerLink.style.display = hasFranchiseRole ? "inline-flex" : "none"; }
       if (adminPanelSection) adminPanelSection.hidden = false;
       if (adminStaffSection) {
         adminStaffSection.hidden = result.role !== "super_admin";
@@ -1245,7 +1245,7 @@ function renderSession(session) {
   if (playerRegistrationPortalLink) playerRegistrationPortalLink.hidden = !signedIn;
   if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
   if (adminPanelLink) adminPanelLink.hidden = true;
-  if (franchiseManagerLink) franchiseManagerLink.hidden = true;
+  if (franchiseManagerLink) { franchiseManagerLink.hidden = true; franchiseManagerLink.style.display = "none"; }
   if (adminPanelSection) adminPanelSection.hidden = true;
   if (adminStaffSection) adminStaffSection.hidden = true;
   if (adminUsersSection) adminUsersSection.hidden = true;

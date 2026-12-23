@@ -84,7 +84,7 @@ async function handleManagementPost(request, response, supabase) {
     }
     const { data: released, error: releaseError } = await supabase
       .from("player_assignments")
-      .update({ status: "released", left_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .update({ status: "released", released_by: auth.user.id, left_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq("id", assignmentId).eq("status", "active")
       .select("id, person_id, team_id, season_id, status, left_at").maybeSingle();
     if (releaseError) throw releaseError;

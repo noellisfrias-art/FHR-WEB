@@ -74,7 +74,8 @@ export default async function handler(request, response) {
       participationResult,
       assignmentsResult,
       teamsResult,
-      tiersResult
+      tiersResult,
+      reviewsResult
     ] = await Promise.all([
       supabase
         .from("people")
@@ -99,7 +100,14 @@ export default async function handler(request, response) {
         .from("tiers")
         .select("id, name, level, sort_order")
         .eq("is_active", true)
-        .order("sort_order", { ascending: true })
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("player_season_tier_reviews")
+        .select("person_id, mmr, tier_id, reviewed_at, id")
+        .eq("season_id", season.id)
+        .eq("tracker_status", "verified")
+        .order("reviewed_at", { ascending: false, nullsFirst: false })
+        .order("id", { ascending: false })
     ]);
 
     const queryErrors = {
@@ -107,7 +115,8 @@ export default async function handler(request, response) {
       participation: participationResult.error,
       assignments: assignmentsResult.error,
       teams: teamsResult.error,
-      tiers: tiersResult.error
+      tiers: tiersResult.error,
+      reviews: reviewsResult.error
     };
     const failedQueries = Object.entries(queryErrors)
       .filter(([, error]) => Boolean(error))
@@ -133,10 +142,16 @@ export default async function handler(request, response) {
     );
     const teamById = new Map((teamsResult.data || []).map(row => [row.id, row]));
     const tierById = new Map((tiersResult.data || []).map(row => [row.id, row]));
+    const reviewByPerson = new Map();
+    for (const review of reviewsResult.data || []) {
+      if (!reviewByPerson.has(review.person_id)) reviewByPerson.set(review.person_id, review);
+    }
 
     const players = (peopleResult.data || []).map(person => {
       const playerStatus = participationByPerson.get(person.id) || null;
       const assignment = assignmentByPerson.get(person.id) || null;
+      const review = reviewByPerson.get(person.id) || null;
+      const playerTier = review ? tierById.get(review.tier_id) : null;
       const team = assignment ? teamById.get(assignment.team_id) : null;
       const tier = team ? tierById.get(team.tier_id) : null;
       const reasons = [];
@@ -153,6 +168,9 @@ export default async function handler(request, response) {
         player_code: person.player_code,
         gamertag: person.gamertag,
         platform: person.platform,
+        mmr: review?.mmr ?? null,
+        tier_id: review?.tier_id ?? null,
+        tier: playerTier?.name ?? null,
         season_player_status: playerStatus,
         eligible,
         exclusion_reasons: reasons,

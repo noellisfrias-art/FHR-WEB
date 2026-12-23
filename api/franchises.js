@@ -257,6 +257,12 @@ export default async function handler(request, response) {
         logo_url: franchise.logo_url,
         gm: gm ? { gamertag: gm.gamertag, player_code: gm.player_code } : null,
         agm: agm ? { gamertag: agm.gamertag, player_code: agm.player_code } : null,
+        teams: (teams || []).filter(team => team.franchise_id === franchise.id).map(team => ({
+          id: team.id,
+          name: team.name,
+          tier_id: team.tier_id,
+          tier: (tiers || []).find(tier => tier.id === team.tier_id)?.name || null
+        })),
         tier_budgets: tierBudgets
       };
     });

@@ -1214,6 +1214,29 @@ async function checkAdminAccess(session) {
   }
 }
 
+function setFranchiseManagerView(enabled) {
+  if (!adminPanelSection) return;
+  adminPanelSection.classList.toggle("franchise-manager-mode", Boolean(enabled));
+  const title = document.querySelector("#admin-title");
+  const eyebrow = document.querySelector("#admin .admin-panel-heading .eyebrow");
+  const description = document.querySelector("#admin .admin-panel-heading p:not(.eyebrow)");
+  const roleLabel = document.querySelector("#admin .admin-panel-role");
+  if (enabled) {
+    if (title) title.innerHTML = 'MENÚ DE <em>FRANQUICIA.</em>';
+    if (eyebrow) eyebrow.textContent = "FHR / DIRECCIÓN DE FRANQUICIA";
+    if (description) description.textContent = "Gestiona los nombres, plantillas y presupuestos de los equipos de tu franquicia.";
+    if (roleLabel) roleLabel.textContent = (franchiseManagementState.access?.franchises || []).map(item => item.role + " · " + item.name).join(" / ") + " ACTIVO";
+  } else {
+    if (title) title.innerHTML = 'PANEL DE <em>ADMINISTRACIÓN.</em>';
+    if (eyebrow) eyebrow.textContent = "FHR / CONTROL INSTITUCIONAL";
+    if (description) description.textContent = "Herramientas internas de la Federación Hispana de Rocket.";
+    if (roleLabel) roleLabel.textContent = "ACCESO ADMINISTRATIVO";
+  }
+}
+
+franchiseManagerLink?.addEventListener("click", () => setFranchiseManagerView(true));
+adminPanelLink?.addEventListener("click", () => setFranchiseManagerView(false));
+
 function renderSession(session) {
   const signedIn = Boolean(session);
   loginButton.hidden = signedIn;

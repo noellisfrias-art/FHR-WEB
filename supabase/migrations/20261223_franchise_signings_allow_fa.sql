@@ -92,7 +92,7 @@ begin
   where spp.person_id = p_person_id
     and spp.season_id = v_season_id;
 
-  if v_player_status not in ('DE', 'FA') then
+  if v_player_status is null or v_player_status not in ('DE', 'FA') then
     raise exception 'Solo se pueden fichar jugadores DE o FA. Los PFA no son elegibles.';
   end if;
 

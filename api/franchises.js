@@ -194,6 +194,17 @@ export default async function handler(request, response) {
     }
 
     const assignedPersonIds = [...assignmentsByPerson.keys()];
+    const assignedPeopleById = new Map();
+    if (assignedPersonIds.length) {
+      const { data: assignedPeople, error: assignedPeopleError } = await supabase
+        .from("people")
+        .select("id, gamertag, player_code")
+        .in("id", assignedPersonIds)
+        .eq("is_active", true)
+        .eq("registration_status", "approved");
+      if (assignedPeopleError) throw assignedPeopleError;
+      for (const person of assignedPeople || []) assignedPeopleById.set(person.id, person);
+    }
     const latestReviewByPerson = new Map();
     if (season?.id && assignedPersonIds.length) {
       const { data: reviews, error: reviewsError } = await supabase
@@ -261,7 +272,21 @@ export default async function handler(request, response) {
           id: team.id,
           name: team.name,
           tier_id: team.tier_id,
-          tier: (tiers || []).find(tier => tier.id === team.tier_id)?.name || null
+          tier: (tiers || []).find(tier => tier.id === team.tier_id)?.name || null,
+          roster: [...assignmentsByPerson.values()]
+            .filter(assignment => assignment.team_id === team.id)
+            .map(assignment => {
+              const person = assignedPeopleById.get(assignment.person_id);
+              const review = latestReviewByPerson.get(assignment.person_id);
+              return person ? {
+                person_id: person.id,
+                player_code: person.player_code,
+                gamertag: person.gamertag,
+                mmr: review?.mmr ?? null
+              } : null;
+            })
+            .filter(Boolean)
+            .sort((a, b) => String(a.gamertag).localeCompare(String(b.gamertag), "es"))
         })),
         tier_budgets: tierBudgets
       };

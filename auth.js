@@ -136,33 +136,24 @@ async function loadAdminPlayers(session, page = adminPage) {
 
         const mmrCell = document.createElement("td");
         const review = player.latestTierReview;
-        const modeInputs = {};
-        ["1v1", "2v2", "3v3"].forEach(mode => {
-          const wrap = document.createElement("label");
-          wrap.className = "admin-tier-mode-input";
-          const label = document.createElement("span");
-          label.textContent = mode;
-          const input = document.createElement("input");
-          input.type = "number";
-          input.min = "0";
-          input.max = "3000";
-          input.step = "1";
-          input.inputMode = "numeric";
-          input.placeholder = "MMR";
-          input.value = review?.["mmr_" + mode] ?? "";
-          input.setAttribute("aria-label", "MMR " + mode + " de " + (player.gamertag || "jugador"));
-          wrap.append(label, input);
-          mmrCell.append(wrap);
-          modeInputs[mode] = input;
-        });
+        const mmrInput = document.createElement("input");
+        mmrInput.type = "number";
+        mmrInput.min = "0";
+        mmrInput.max = "3000";
+        mmrInput.step = "1";
+        mmrInput.inputMode = "numeric";
+        mmrInput.placeholder = "MMR máximo verificado";
+        mmrInput.className = "admin-tier-mmr-input";
+        mmrInput.value = review?.mmr ?? "";
+        mmrInput.setAttribute("aria-label", "MMR máximo verificado de " + (player.gamertag || "jugador"));
+        mmrCell.append(mmrInput);
         row.append(mmrCell);
 
         const tierCell = document.createElement("td");
         const salaryCell = document.createElement("td");
         const initialTier = result.tiers.find(tier => tier.id === review?.tier_id);
-        const initialMode = review?.highest_mmr_mode;
         tierCell.textContent = initialTier
-          ? initialTier.name + " · " + review.mmr + " MMR (" + (initialMode || "—") + ")"
+          ? initialTier.name + " · " + review.mmr + " MMR"
           : "Sin clasificar";
         salaryCell.textContent = initialTier?.salary_cap != null
           ? Number(initialTier.salary_cap).toLocaleString("es-MX")
@@ -176,23 +167,21 @@ async function loadAdminPlayers(session, page = adminPage) {
         saveReview.textContent = review ? "Actualizar MMR" : "Guardar MMR";
         saveReview.disabled = !player.accounts?.length || !result.season;
         const getHighest = () => {
-          const values = Object.fromEntries(Object.entries(modeInputs).map(([mode, input]) => [mode, input.value.trim() === "" ? NaN : Number(input.value)]));
-          if (Object.values(values).some(value => !Number.isInteger(value) || value < 0 || value > 3000)) return null;
-          const mode = Object.keys(values).reduce((best, current) => values[current] > values[best] ? current : best);
-          return { mmr: values[mode], mode };
+          const value = mmrInput.value.trim() === "" ? NaN : Number(mmrInput.value);
+          return Number.isInteger(value) && value >= 0 && value <= 3000 ? value : null;
         };
         const updatePreview = () => {
           const highest = getHighest();
-          const tier = highest && result.tiers.find(item => highest.mmr >= item.mmr_min && highest.mmr <= item.mmr_max);
-          tierCell.textContent = highest
-            ? (tier ? tier.name : "MMR fuera de rango") + " · " + highest.mmr + " (" + highest.mode + ")"
-            : "Completa los tres MMR";
+          const tier = highest !== null && result.tiers.find(item => highest >= item.mmr_min && highest <= item.mmr_max);
+          tierCell.textContent = highest !== null
+            ? (tier ? tier.name : "MMR fuera de rango") + " · " + highest + " MMR"
+            : "Ingresa el MMR máximo verificado";
           salaryCell.textContent = tier?.salary_cap != null
             ? Number(tier.salary_cap).toLocaleString("es-MX")
             : "—";
           saveReview.disabled = !player.accounts?.length || !result.season || !tier;
         };
-        Object.values(modeInputs).forEach(input => input.addEventListener("input", updatePreview));
+        mmrInput.addEventListener("input", updatePreview);
         saveReview.addEventListener("click", async () => {
           const highest = getHighest();
           const account = player.accounts?.[0];
@@ -209,9 +198,7 @@ async function loadAdminPlayers(session, page = adminPage) {
               body: JSON.stringify({
                 personId: player.id,
                 accountId: account.id,
-                mmr1v1: Number(modeInputs["1v1"].value),
-                mmr2v2: Number(modeInputs["2v2"].value),
-                mmr3v3: Number(modeInputs["3v3"].value)
+                mmr: highest
               }),
               cache: "no-store"
             });

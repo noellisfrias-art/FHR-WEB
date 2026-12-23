@@ -1006,7 +1006,7 @@ async function loadFranchiseManagement(session, access) {
   adminPanelSection?.classList.toggle("franchise-manager-mode", isManagerOnly);
   if (franchiseManagerLink) franchiseManagerLink.hidden = !isFranchiseStaff;
   if (adminPanelLink) adminPanelLink.hidden = !["super_admin", "operations_admin"].includes(access.role);
-  if (isFranchiseStaff) {
+  if (isManagerOnly) {
     const title = document.querySelector("#admin-title");
     const eyebrow = document.querySelector("#admin .admin-panel-heading .eyebrow");
     const description = document.querySelector("#admin .admin-panel-heading p:not(.eyebrow)");

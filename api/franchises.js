@@ -1,5 +1,16 @@
 import { getSupabaseAdmin } from "./_lib/supabaseAdmin.js";
 
+function getMexicoDate() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 export default async function handler(request, response) {
   response.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
 
@@ -24,7 +35,7 @@ export default async function handler(request, response) {
     if (franchiseError) throw franchiseError;
     if (staffError) throw staffError;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getMexicoDate();
     const effectiveStaff = (staff || []).filter(item =>
       (!item.start_date || item.start_date <= today) &&
       (!item.end_date || item.end_date >= today)

@@ -41,6 +41,71 @@ if (toggle && nav) {
 }
 window.addEventListener('popstate', () => showPanel(location.hash.slice(1),false));
 showPanel(location.hash.slice(1) || 'inicio',false);
+/* Salary Cap público: presupuesto independiente por Tier y franquicia. */
+(async function loadFranchiseSalaryCaps() {
+  const root = document.querySelector("#franquicias");
+  if (!root) return;
+  const formatMmr = value => Number(value || 0).toLocaleString("es-MX");
+  const normalize = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLocaleLowerCase("es");
+  try {
+    const response = await fetch("/api/franchises", { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar el Salary Cap.");
+    (result.franchises || []).forEach(franchise => {
+      const profile = [...root.querySelectorAll(".franchise-profile")].find(item =>
+        normalize(item.querySelector(".profile-main h3")?.textContent) === normalize(franchise.name)
+      );
+      if (!profile) return;
+      (franchise.tier_budgets || []).forEach(budget => {
+        const tierLetter = String(budget.tier || "").replace(/[^A-D]/g, "").slice(-1).toLowerCase();
+        const card = profile.querySelector(".tier-team-card.tier-" + tierLetter);
+        if (!card) return;
+        let summary = card.querySelector(".tier-budget-summary");
+        if (!summary) {
+          summary = document.createElement("div");
+          summary.className = "tier-budget-summary";
+          const roster = card.querySelector(".roster-group");
+          card.insertBefore(summary, roster || null);
+        }
+        const cap = Number(budget.salary_cap) || 0;
+        const used = Number(budget.used_mmr) || 0;
+        const available = Number(budget.available_mmr) || 0;
+        const percent = Math.max(0, Math.min(100, Number(budget.utilization_percent) || 0));
+        const balanceLabel = available >= 0
+          ? formatMmr(available) + " MMR disponibles"
+          : "Excedido por " + formatMmr(Math.abs(available)) + " MMR";
+        summary.replaceChildren();
+        const heading = document.createElement("div");
+        heading.className = "tier-budget-heading";
+        const label = document.createElement("span");
+        label.textContent = "SALARY CAP";
+        const amount = document.createElement("strong");
+        amount.textContent = formatMmr(cap);
+        heading.append(label, amount);
+        const usedLine = document.createElement("div");
+        usedLine.className = "tier-budget-used";
+        usedLine.textContent = formatMmr(used) + " MMR utilizados";
+        const track = document.createElement("div");
+        track.className = "tier-budget-track";
+        const fill = document.createElement("span");
+        fill.style.width = percent + "%";
+        track.append(fill);
+        const availableLine = document.createElement("strong");
+        availableLine.className = "tier-budget-available";
+        availableLine.textContent = balanceLabel;
+        summary.append(heading, usedLine, track, availableLine);
+        if (budget.unpriced_players > 0) {
+          const warning = document.createElement("small");
+          warning.className = "tier-budget-warning";
+          warning.textContent = budget.unpriced_players + " jugador(es) sin MMR verificado; saldo provisional.";
+          summary.append(warning);
+        }
+      });
+    });
+  } catch (error) {
+    console.error("FHR franchise salary cap display error:", error);
+  }
+})();
 document.addEventListener('click', event => {
   const card = event.target.closest('.franchise-card[data-franchise]');
   if (card) { history.pushState(null,'','#franquicia/' + card.dataset.franchise); showPanel('franquicia/' + card.dataset.franchise,false); return; }

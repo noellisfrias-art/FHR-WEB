@@ -1010,7 +1010,8 @@ let franchiseManagementState = { teams: [], budgets: [], players: [], access: nu
 async function loadFranchiseManagement(session, access) {
   const section = document.querySelector("#franchise-management");
   if (!section || !session?.access_token) return;
-  const canUse = access.role === "super_admin" || access.role === "franchise_staff";
+  const canManageAllFranchises = ["super_admin", "operations_admin"].includes(access.role);
+  const canUse = canManageAllFranchises || access.role === "franchise_staff";
   if (!canUse) {
     section.hidden = true;
     return;
@@ -1064,9 +1065,9 @@ async function loadFranchiseManagement(session, access) {
       if (!eligibilityResponse.ok || !eligibilityResult.ok) throw new Error(eligibilityResult.error || "No fue posible consultar los jugadores DE y FA.");
 
       const allowedIds = new Set((access.franchises || []).map(item => Number(item.id)));
-      const franchises = (franchiseResult.franchises || []).filter(franchise =>
-        allowedIds.size ? allowedIds.has(Number(franchise.id)) : access.role === "super_admin"
-      );
+      const franchises = canManageAllFranchises
+        ? (franchiseResult.franchises || [])
+        : (franchiseResult.franchises || []).filter(franchise => allowedIds.has(Number(franchise.id)));
       const teams = franchises.flatMap(franchise => (franchise.teams || []).map(team => ({
         ...team,
         franchise_id: franchise.id,

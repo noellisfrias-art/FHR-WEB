@@ -1317,6 +1317,18 @@ async function checkAdminAccess(session) {
   }
 }
 
+function activateAdminTab() {
+  const main = document.querySelector("main");
+  if (!main || !adminPanelSection) return;
+  main.querySelectorAll(":scope > section").forEach(section => {
+    section.classList.remove("tab-panel-active");
+    section.setAttribute("aria-hidden", "true");
+  });
+  adminPanelSection.classList.add("tab-panel-active");
+  adminPanelSection.setAttribute("aria-hidden", "false");
+  adminPanelSection.hidden = false;
+}
+
 function setFranchiseManagerView(enabled) {
   if (!adminPanelSection) return;
   adminPanelSection.classList.toggle("franchise-manager-mode", Boolean(enabled));
@@ -1366,6 +1378,7 @@ franchiseManagerLink?.addEventListener("click", async event => {
 
     const parentPanel = document.querySelector("#admin");
     const managerSection = document.querySelector("#franchise-management");
+    activateAdminTab();
     if (parentPanel) parentPanel.hidden = false;
     if (managerSection) managerSection.hidden = false;
     setFranchiseManagerView(true);
@@ -1385,6 +1398,7 @@ playerRegistrationGmLink?.addEventListener("click", () => franchiseManagerLink?.
 adminPanelLink?.addEventListener("click", event => {
   event.preventDefault();
   const parentPanel = document.querySelector("#admin");
+  activateAdminTab();
   if (parentPanel) parentPanel.hidden = false;
   setFranchiseManagerView(false);
   history.replaceState(null, "", "#admin");

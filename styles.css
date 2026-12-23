@@ -535,3 +535,10 @@ body{background:#0b0e13;color:#e5e7eb}
 .tier-budget-available{display:block;color:#e5d4ad;font-size:8px;font-weight:900}
 .tier-budget-warning{display:block;margin-top:5px;color:#e7b96b;font-size:7px;line-height:1.4}
 @media(max-width:720px){.tier-budget-summary{padding:7px}.tier-budget-heading strong{font-size:13px}}
+
+/* FHR — vista de gestión exclusiva para GM/AGM */
+#admin.franchise-manager-mode .admin-panel-inner > :not(.admin-panel-heading):not(#franchise-management){display:none!important}
+#franchise-management{margin-top:22px}
+#franchise-management .admin-registration-form{margin:16px 0 10px}
+#franchise-management .admin-feedback{margin:10px 0 16px}
+#franchise-management select,#franchise-management input{min-width:0}

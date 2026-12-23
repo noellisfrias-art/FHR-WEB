@@ -513,3 +513,7 @@ body{background:#0b0e13;color:#e5e7eb}
 .admin-seasons-table{min-width:850px}
 #admin-season-management .admin-feedback{margin:12px 0}
 @media(max-width:760px){.admin-season-form{grid-template-columns:1fr}.admin-season-actions .button{width:100%;justify-content:center}}
+
+/* MMR review controls */
+.admin-tier-mmr-input{width:105px;min-height:36px;padding:7px 9px;background:#0b1016;border:1px solid #596575;color:#f4f5f6;font:600 12px var(--body);border-radius:0}
+.admin-tier-mmr-input:focus{outline:1px solid #c2ad7e;border-color:#c2ad7e}

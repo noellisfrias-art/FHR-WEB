@@ -1245,49 +1245,75 @@ async function loadFranchiseManagement(session, access) {
 }
 
 let adminAccessCheckedToken = null;
-let adminAccessCheckInFlight = false;
+let adminAccessRequestId = 0;
 
 async function checkAdminAccess(session) {
-  if (!session?.access_token) { adminAccessCheckedToken = null; return; }
-  if (adminAccessCheckedToken === session.access_token || adminAccessCheckInFlight) return;
-  adminAccessCheckInFlight = true;
-  adminAccessCheckedToken = session.access_token;
+  if (!session?.access_token) {
+    adminAccessCheckedToken = null;
+    adminAccessRequestId++;
+    return;
+  }
+  if (adminAccessCheckedToken === session.access_token) return;
+
+  // Cada sesión/token tiene su propia comprobación. Una respuesta antigua nunca
+  // puede sobrescribir los permisos de una renovación más reciente.
+  const requestId = ++adminAccessRequestId;
   try {
     const response = await fetch("/api/access", {
       method: "GET",
       headers: { Authorization: `Bearer ${session.access_token}` },
       cache: "no-store"
     });
-    if (!response.ok) return;
     const result = await response.json();
-    if (result.ok) await loadFranchiseManagement(session, result);
-    if (result.ok && ["super_admin", "operations_admin"].includes(result.role)) {
-      if (adminPanelLink) adminPanelLink.hidden = false;
-      if (franchiseManagerLink) { const hasFranchiseRole = (result.franchises || []).length > 0; franchiseManagerLink.hidden = !hasFranchiseRole; franchiseManagerLink.style.display = hasFranchiseRole ? "inline-flex" : "none"; }
-      if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = !(result.franchises || []).length;
-      if (adminPanelSection) adminPanelSection.hidden = false;
-      if (adminStaffSection) {
-        adminStaffSection.hidden = result.role !== "super_admin";
-        if (result.role === "super_admin") loadFranchiseStaff(session);
-      }
-      if (adminUsersSection) {
-        adminUsersSection.hidden = result.role !== "super_admin";
-        if (result.role === "super_admin") loadAdminUsers(session);
-      }
-      if (adminDraftSection) {
-        adminDraftSection.hidden = result.role !== "super_admin";
-        if (result.role === "super_admin") loadDraftEligibility(session);
-      }
-      loadPendingRegistrations(session);
-      loadAdminPlayers(session, 1);
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || "No fue posible comprobar los permisos.");
+    }
+    if (requestId !== adminAccessRequestId) return;
+
+    adminAccessCheckedToken = session.access_token;
+    const isAdmin = ["super_admin", "operations_admin"].includes(result.role);
+    const hasFranchiseRole = (result.franchises || []).length > 0;
+
+    // Los accesos se actualizan inmediatamente, sin esperar la carga del roster.
+    if (adminPanelLink) adminPanelLink.hidden = !isAdmin;
+    if (franchiseManagerLink) {
+      franchiseManagerLink.hidden = !hasFranchiseRole;
+      franchiseManagerLink.style.display = hasFranchiseRole ? "inline-flex" : "none";
+    }
+    if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = !hasFranchiseRole;
+
+    if (isAdmin && adminPanelSection) adminPanelSection.hidden = false;
+
+    if (adminStaffSection) {
+      adminStaffSection.hidden = result.role !== "super_admin";
+      if (result.role === "super_admin") void loadFranchiseStaff(session);
+    }
+    if (adminUsersSection) {
+      adminUsersSection.hidden = result.role !== "super_admin";
+      if (result.role === "super_admin") void loadAdminUsers(session);
+    }
+    if (adminDraftSection) {
+      adminDraftSection.hidden = result.role !== "super_admin";
+      if (result.role === "super_admin") void loadDraftEligibility(session);
+    }
+
+    if (isAdmin) {
+      void loadPendingRegistrations(session);
+      void loadAdminPlayers(session, 1);
       status.querySelector("strong").textContent = "ADMINISTRADOR ACTIVO";
       status.querySelector("small").textContent = result.role === "super_admin" ? "SUPER ADMIN" : "OPERACIONES";
     }
+
+    // Inicializa el módulo de franquicia en segundo plano. No bloquea los menús.
+    if (isAdmin || hasFranchiseRole) {
+      void loadFranchiseManagement(session, result);
+    } else if (adminPanelSection) {
+      adminPanelSection.hidden = true;
+    }
   } catch (_error) {
-    // El estado de sesión sigue siendo válido aunque el diagnóstico administrativo no responda.
-    adminAccessCheckedToken = null;
-  } finally {
-    adminAccessCheckInFlight = false;
+    // Si la consulta falla, no se destruyen accesos ya concedidos. La siguiente
+    // renovación o entrada al módulo podrá volver a comprobarlos.
+    if (requestId === adminAccessRequestId) adminAccessCheckedToken = null;
   }
 }
 

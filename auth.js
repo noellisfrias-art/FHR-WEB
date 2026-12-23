@@ -1241,8 +1241,14 @@ async function loadFranchiseManagement(session, access) {
   await refresh();
 }
 
+let adminAccessCheckedToken = null;
+let adminAccessCheckInFlight = false;
+
 async function checkAdminAccess(session) {
-  if (!session?.access_token) return;
+  if (!session?.access_token) { adminAccessCheckedToken = null; return; }
+  if (adminAccessCheckedToken === session.access_token || adminAccessCheckInFlight) return;
+  adminAccessCheckInFlight = true;
+  adminAccessCheckedToken = session.access_token;
   try {
     const response = await fetch("/api/access", {
       method: "GET",
@@ -1275,6 +1281,9 @@ async function checkAdminAccess(session) {
     }
   } catch (_error) {
     // El estado de sesión sigue siendo válido aunque el diagnóstico administrativo no responda.
+    adminAccessCheckedToken = null;
+  } finally {
+    adminAccessCheckInFlight = false;
   }
 }
 

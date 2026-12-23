@@ -1001,8 +1001,20 @@ async function loadFranchiseManagement(session, access) {
   }
 
   if (adminPanelSection) adminPanelSection.hidden = false;
-  if (adminPanelLink) adminPanelLink.hidden = false;
-  adminPanelSection?.classList.toggle("franchise-manager-mode", access.role === "franchise_staff");
+  const isFranchiseStaff = access.role === "franchise_staff";
+  adminPanelSection?.classList.toggle("franchise-manager-mode", isFranchiseStaff);
+  if (franchiseManagerLink) franchiseManagerLink.hidden = !isFranchiseStaff;
+  if (adminPanelLink) adminPanelLink.hidden = isFranchiseStaff;
+  if (isFranchiseStaff) {
+    const title = document.querySelector("#admin-title");
+    const eyebrow = document.querySelector("#admin .admin-panel-heading .eyebrow");
+    const description = document.querySelector("#admin .admin-panel-heading p:not(.eyebrow)");
+    const roleLabel = document.querySelector("#admin .admin-panel-role");
+    if (title) title.innerHTML = 'MENÚ DE <em>FRANQUICIA.</em>';
+    if (eyebrow) eyebrow.textContent = "FHR / DIRECCIÓN DE FRANQUICIA";
+    if (description) description.textContent = "Gestiona los nombres, plantillas y presupuestos de los equipos de tu franquicia.";
+    if (roleLabel) roleLabel.textContent = (access.franchises || []).map(item => item.role).join(" / ") + " ACTIVO";
+  }
   section.hidden = false;
   franchiseManagementState.access = access;
   const nameSelect = document.querySelector("#franchise-team-name-select");

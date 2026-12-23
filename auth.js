@@ -839,7 +839,7 @@ async function loadFranchiseStaff(session) {
     if (!result.franchises?.length) {
       const row = document.createElement("tr");
       const cell = document.createElement("td");
-      cell.colSpan = 3;
+      cell.colSpan = 4;
       cell.textContent = "No hay franquicias activas.";
       row.append(cell);
       adminStaffCurrent.append(row);
@@ -849,6 +849,7 @@ async function loadFranchiseStaff(session) {
         const name = document.createElement("th");
         name.textContent = franchise.name;
         row.append(name);
+        const actions = document.createElement("td");
         ["GM", "AGM"].forEach(role => {
           const cell = document.createElement("td");
           const assignment = activeStaff.find(item =>
@@ -857,7 +858,16 @@ async function loadFranchiseStaff(session) {
           const person = assignment ? peopleById.get(assignment.person_id) : null;
           cell.textContent = person?.gamertag || (assignment ? "Asignación registrada" : "Por anunciar");
           row.append(cell);
+          if (assignment) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "button button-outline";
+            button.textContent = "Destituir " + role;
+            button.addEventListener("click", () => removeFranchiseStaff(session, assignment.id, franchise.name, role));
+            actions.append(button);
+          }
         });
+        row.append(actions);
         adminStaffCurrent.append(row);
       });
     }
@@ -868,10 +878,28 @@ async function loadFranchiseStaff(session) {
     adminStaffFeedback.textContent = error.message || "No fue posible cargar la dirección de franquicias.";
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 3;
+    cell.colSpan = 4;
     cell.textContent = "Error al consultar la dirección de franquicias.";
     row.append(cell);
     adminStaffCurrent.append(row);
+  }
+}
+
+async function removeFranchiseStaff(session, staffId, franchiseName, role) {
+  if (!window.confirm("¿Confirmas destituir el cargo " + role + " de " + franchiseName + "? La persona conservará su registro de jugador.")) return;
+  try {
+    const response = await fetch("/api/admin/franchise-staff", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remove", staffId }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible destituir el cargo.");
+    adminStaffFeedback.textContent = "Cargo " + role + " destituido correctamente.";
+    await loadFranchiseStaff(session);
+  } catch (error) {
+    adminStaffFeedback.textContent = error.message || "No fue posible destituir el cargo.";
   }
 }
 
@@ -1025,6 +1053,8 @@ async function loadFranchiseManagement(session, access) {
   const nameFeedback = document.querySelector("#franchise-team-name-feedback");
   const budgetFeedback = document.querySelector("#franchise-signing-budget");
   const signingFeedback = document.querySelector("#franchise-signing-feedback");
+  const rosterBody = document.querySelector("#franchise-roster-body");
+  const rosterFeedback = document.querySelector("#franchise-roster-feedback");
   const nameForm = document.querySelector("#franchise-team-name-form");
   const signingForm = document.querySelector("#franchise-signing-form");
 
@@ -1056,6 +1086,53 @@ async function loadFranchiseManagement(session, access) {
       })));
       franchiseManagementState.teams = teams;
       franchiseManagementState.budgets = franchises;
+      if (rosterBody) {
+        rosterBody.replaceChildren();
+        const rosterRows = franchises.flatMap(franchise => (franchise.teams || []).flatMap(team =>
+          (team.roster || []).map(player => ({ franchise, team, player }))
+        ));
+        rosterRows.forEach(({ franchise, team, player }) => {
+          const row = document.createElement("tr");
+          [team.name, player.gamertag + " · " + (player.player_code || ""), team.tier || "—",
+            Number.isInteger(Number(player.mmr)) ? Number(player.mmr).toLocaleString("es-MX") + " MMR" : "Pendiente"
+          ].forEach(value => { const cell = document.createElement("td"); cell.textContent = value; row.append(cell); });
+          const action = document.createElement("td");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button button-outline";
+          button.textContent = "Release";
+          button.addEventListener("click", async () => {
+            if (!window.confirm("¿Confirmas liberar a " + player.gamertag + " de " + team.name + "? Conservará su registro DE y su costo dejará de contar en el Salary Cap.")) return;
+            button.disabled = true;
+            try {
+              const latest = await supabase.auth.getSession();
+              const active = latest.data?.session;
+              if (!active) throw new Error("Tu sesión expiró. Vuelve a iniciar sesión.");
+              const response = await fetch("/api/franchises", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + active.access_token, "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "release_player", assignmentId: player.assignment_id }),
+                cache: "no-store"
+              });
+              const result = await response.json();
+              if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible liberar al jugador.");
+              if (rosterFeedback) rosterFeedback.textContent = player.gamertag + " fue liberado. El presupuesto y roster se actualizaron.";
+              await refresh();
+            } catch (error) {
+              if (rosterFeedback) rosterFeedback.textContent = error.message || "No fue posible completar el release.";
+              button.disabled = false;
+            }
+          });
+          action.append(button); row.append(action); rosterBody.append(row);
+        });
+        if (rosterFeedback) rosterFeedback.textContent = rosterRows.length
+          ? rosterRows.length + " jugadores activos en los equipos autorizados."
+          : "No hay jugadores actualmente fichados en esta franquicia.";
+        if (!rosterRows.length) {
+          const row = document.createElement("tr"); const cell = document.createElement("td");
+          cell.colSpan = 5; cell.textContent = "No hay jugadores en el roster."; row.append(cell); rosterBody.append(row);
+        }
+      }
       franchiseManagementState.players = (eligibilityResult.players || []).filter(player =>
         player.eligible && player.tier_id && Number.isInteger(Number(player.mmr))
       );

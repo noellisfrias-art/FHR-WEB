@@ -1048,7 +1048,7 @@ async function loadFranchiseManagement(session, access) {
   const signingForm = document.querySelector("#franchise-signing-form");
 
   const refresh = async () => {
-    nameFeedback.textContent = "Consultando equipos, presupuestos y jugadores DE…";
+    nameFeedback.textContent = "Consultando equipos, presupuestos y jugadores DE y FA…";
     try {
       const latestSession = await supabase.auth.getSession();
       const accessToken = latestSession.data?.session?.access_token || session.access_token;
@@ -1061,7 +1061,7 @@ async function loadFranchiseManagement(session, access) {
         franchiseResponse.json(), eligibilityResponse.json()
       ]);
       if (!franchiseResponse.ok || !franchiseResult.ok) throw new Error(franchiseResult.error || "No fue posible cargar las franquicias.");
-      if (!eligibilityResponse.ok || !eligibilityResult.ok) throw new Error(eligibilityResult.error || "No fue posible consultar los jugadores DE.");
+      if (!eligibilityResponse.ok || !eligibilityResult.ok) throw new Error(eligibilityResult.error || "No fue posible consultar los jugadores DE y FA.");
 
       const allowedIds = new Set((access.franchises || []).map(item => Number(item.id)));
       const franchises = (franchiseResult.franchises || []).filter(franchise =>
@@ -1091,7 +1091,7 @@ async function loadFranchiseManagement(session, access) {
           button.className = "button button-outline";
           button.textContent = "Release";
           button.addEventListener("click", async () => {
-            if (!window.confirm("¿Confirmas liberar a " + player.gamertag + " de " + team.name + "? Conservará su registro DE y su costo dejará de contar en el Salary Cap.")) return;
+            if (!window.confirm("¿Confirmas liberar a " + player.gamertag + " de " + team.name + "? Conservará su registro en el padrón y su costo dejará de contar en el Salary Cap.")) return;
             button.disabled = true;
             try {
               const latest = await supabase.auth.getSession();
@@ -1139,7 +1139,7 @@ async function loadFranchiseManagement(session, access) {
       nameInput.value = "";
       budgetFeedback.textContent = "Selecciona un equipo para consultar su Salary Cap.";
       nameFeedback.textContent = teams.length + " equipos disponibles · " +
-        franchiseManagementState.players.length + " jugadores DE elegibles con MMR verificado.";
+        franchiseManagementState.players.length + " jugadores DE/FA elegibles con MMR verificado.";
       if (!teams.length) nameFeedback.textContent = "No hay equipos disponibles para tu franquicia.";
       franchiseManagementState.loaded = true;
     } catch (error) {
@@ -1173,7 +1173,7 @@ async function loadFranchiseManagement(session, access) {
           String(player.person_id)
         )));
       if (playerSelect.options.length === 1) {
-        playerSelect.options[0].textContent = "No hay jugadores DE elegibles de este Tier";
+        playerSelect.options[0].textContent = "No hay jugadores DE/FA elegibles de este Tier";
       }
     });
   }

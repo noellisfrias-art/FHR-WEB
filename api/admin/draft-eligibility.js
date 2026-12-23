@@ -24,7 +24,7 @@ export default async function handler(request, response) {
     const rawSeasonId = request.query?.season_id == null ? "" : String(request.query.season_id);
     const requestedSeasonId = rawSeasonId ? Number(rawSeasonId) : null;
 
-    if (rawSeasonId && (!/^\\d+$/.test(rawSeasonId) || !Number.isSafeInteger(requestedSeasonId) || requestedSeasonId <= 0)) {
+    if (rawSeasonId && (!/^\d+$/.test(rawSeasonId) || !Number.isSafeInteger(requestedSeasonId) || requestedSeasonId <= 0)) {
       return response.status(400).json({ error: "El identificador de temporada no es válido." });
     }
 

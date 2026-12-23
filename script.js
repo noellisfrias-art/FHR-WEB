@@ -32,6 +32,11 @@ function showPanel(key, updateHistory = true) {
 }
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]'); if (!link) return;
+  // Los accesos privados tienen su propio flujo de autenticación y permisos en auth.js.
+  // No deben ser interceptados por el enrutador público, porque eso los manda al panel Admin.
+  if (link.id === 'franchise-manager-link' ||
+      link.id === 'player-registration-gm-link' ||
+      link.id === 'admin-panel-link') return;
   const key = link.getAttribute('href').slice(1);
   if (aliases[key]) { event.preventDefault(); showPanel(key); }
 });

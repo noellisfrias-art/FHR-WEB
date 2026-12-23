@@ -504,3 +504,12 @@ body{background:#0b0e13;color:#e5e7eb}
 #admin-draft-preparation .admin-players-table{min-width:780px}
 #admin-draft-preparation .admin-feedback{margin:12px 0}
 @media(max-width:650px){.admin-draft-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-draft-summary article{padding:14px}}
+
+/* FHR — gestión administrativa de temporadas */
+.admin-season-form{margin:20px 0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-season-current{display:flex;align-items:center;gap:10px;color:#e7e4dc;font-size:11px;letter-spacing:.3px}
+.admin-season-current input{accent-color:#c9a45d;width:16px;height:16px}
+.admin-season-actions{display:flex;gap:10px;flex-wrap:wrap}
+.admin-seasons-table{min-width:850px}
+#admin-season-management .admin-feedback{margin:12px 0}
+@media(max-width:760px){.admin-season-form{grid-template-columns:1fr}.admin-season-actions .button{width:100%;justify-content:center}}

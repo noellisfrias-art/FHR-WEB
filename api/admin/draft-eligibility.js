@@ -155,14 +155,30 @@ export default async function handler(request, response) {
       const team = assignment ? teamById.get(assignment.team_id) : null;
       const tier = team ? tierById.get(team.tier_id) : null;
       const reasons = [];
+      const signingReasons = [];
 
-      if (!person.discord_user_id || !person.auth_user_id) reasons.push("discord_not_linked");
-      if (!playerStatus) reasons.push("no_season_participation");
-      if (playerStatus === "PFA") reasons.push("permanent_free_agent");
-      else if (!["DE", "FA"].includes(playerStatus)) reasons.push("status_not_draft_eligible");
-      if (assignment) reasons.push("already_assigned");
+      if (!person.discord_user_id || !person.auth_user_id) {
+        reasons.push("discord_not_linked");
+        signingReasons.push("discord_not_linked");
+      }
+      if (!playerStatus) {
+        reasons.push("no_season_participation");
+        signingReasons.push("no_season_participation");
+      }
+      if (playerStatus === "PFA") {
+        reasons.push("permanent_free_agent");
+        signingReasons.push("permanent_free_agent");
+      } else if (playerStatus !== "DE") {
+        reasons.push("status_not_draft_eligible");
+      }
+      if (!["DE", "FA"].includes(playerStatus)) signingReasons.push("status_not_signable");
+      if (assignment) {
+        reasons.push("already_assigned");
+        signingReasons.push("already_assigned");
+      }
 
       const eligible = reasons.length === 0;
+      const signingEligible = signingReasons.length === 0;
       return {
         person_id: person.id,
         player_code: person.player_code,
@@ -173,6 +189,8 @@ export default async function handler(request, response) {
         tier: playerTier?.name ?? null,
         season_player_status: playerStatus,
         eligible,
+        signing_eligible: signingEligible,
+        signing_exclusion_reasons: signingReasons,
         exclusion_reasons: reasons,
         current_assignment: assignment ? {
           team_id: assignment.team_id,

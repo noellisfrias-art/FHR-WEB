@@ -59,7 +59,7 @@ async function handleManagementPost(request, response, supabase) {
 
   if (action === "rename_team") {
     const teamId = Number(body.teamId);
-    const name = typeof body.name === "string" ? body.name.trim().replace(/\\s+/g, " ") : "";
+    const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
     if (!Number.isSafeInteger(teamId) || teamId <= 0 || name.length < 2 || name.length > 48) {
       return response.status(400).json({ ok: false, error: "El nombre debe tener entre 2 y 48 caracteres." });
     }

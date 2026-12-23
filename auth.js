@@ -52,6 +52,13 @@ const adminUsersSubmit = document.querySelector("#admin-users-submit");
 const adminUsersFeedback = document.querySelector("#admin-users-feedback");
 const adminUsersBody = document.querySelector("#admin-users-body");
 const adminDraftSection = document.querySelector("#admin-draft-preparation");
+const adminSeasonsSection = document.querySelector("#admin-season-management");
+const adminSeasonsForm = document.querySelector("#admin-seasons-form");
+const adminSeasonsBody = document.querySelector("#admin-seasons-body");
+const adminSeasonsFeedback = document.querySelector("#admin-seasons-feedback");
+const adminSeasonsRefresh = document.querySelector("#admin-seasons-refresh");
+const adminSeasonReset = document.querySelector("#admin-season-reset");
+let adminSeasonsSession = null;
 const adminDraftRefresh = document.querySelector("#admin-draft-refresh");
 const adminDraftFeedback = document.querySelector("#admin-draft-feedback");
 const adminDraftBody = document.querySelector("#admin-draft-body");
@@ -458,7 +465,133 @@ async function loadDraftEligibility(session) {
     adminDraftRefresh.disabled = false;
   }
 }
-adminDraftRefresh?.addEventListener("click", () => loadDraftEligibility(adminDraftSession));
+adminDraftRefresh?.addEventListener("click", () => loadDraftEligibility(adminDraftSession));\n
+const seasonPhaseLabels = {
+  preseason: "Pretemporada",
+  regular_season: "Temporada regular",
+  playoffs: "Playoffs",
+  closing: "Cierre"
+};
+
+function resetSeasonForm() {
+  if (!adminSeasonsForm) return;
+  adminSeasonsForm.reset();
+  document.querySelector("#admin-season-id").value = "";
+  document.querySelector("#admin-season-status").value = "upcoming";
+  document.querySelector("#admin-season-draft").value = "pending";
+  document.querySelector("#admin-season-submit").textContent = "Crear temporada";
+}
+
+function editSeason(season) {
+  document.querySelector("#admin-season-id").value = season.id;
+  document.querySelector("#admin-season-name").value = season.name || "";
+  document.querySelector("#admin-season-number").value = season.season_number;
+  document.querySelector("#admin-season-start").value = season.start_date || "";
+  document.querySelector("#admin-season-playoffs").value = season.playoffs_start_date || "";
+  document.querySelector("#admin-season-end").value = season.end_date || "";
+  document.querySelector("#admin-season-status").value = season.status || "upcoming";
+  document.querySelector("#admin-season-draft").value = season.draft_status || "pending";
+  document.querySelector("#admin-season-current").checked = Boolean(season.is_current);
+  document.querySelector("#admin-season-submit").textContent = "Guardar cambios";
+  adminSeasonsForm.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadAdminSeasons(session = adminSeasonsSession) {
+  if (!session?.access_token || !adminSeasonsBody) return;
+  adminSeasonsSession = session;
+  adminSeasonsFeedback.textContent = "Consultando calendario y fases…";
+  adminSeasonsBody.replaceChildren();
+  try {
+    const response = await fetch("/api/admin/seasons", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar temporadas.");
+    const seasons = result.seasons || [];
+    if (!seasons.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 5;
+      cell.textContent = "Todavía no hay temporadas registradas.";
+      row.append(cell);
+      adminSeasonsBody.append(row);
+    }
+    seasons.forEach(season => {
+      const row = document.createElement("tr");
+      const name = document.createElement("td");
+      name.textContent = (season.name || "Temporada") + (season.is_current ? " · ACTUAL" : "");
+      const phase = document.createElement("td");
+      phase.textContent = seasonPhaseLabels[season.phase] || season.phase;
+      const calendar = document.createElement("td");
+      calendar.textContent = [season.start_date || "Inicio pendiente", season.playoffs_start_date || "Playoffs pendientes", season.end_date || "Cierre pendiente"].join(" · ");
+      const state = document.createElement("td");
+      state.textContent = season.status + " / Draft: " + season.draft_status;
+      const action = document.createElement("td");
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "button button-outline";
+      edit.textContent = "Editar";
+      edit.addEventListener("click", () => editSeason(season));
+      action.append(edit);
+      row.append(name, phase, calendar, state, action);
+      adminSeasonsBody.append(row);
+    });
+    adminSeasonsFeedback.textContent = "Temporadas actualizadas · " + result.today + " · " + result.timezone;
+  } catch (error) {
+    adminSeasonsFeedback.textContent = error.message || "No fue posible consultar temporadas.";
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = "No se pudo cargar la información.";
+    row.append(cell);
+    adminSeasonsBody.append(row);
+  }
+}
+
+adminSeasonsForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const session = adminSeasonsSession;
+  if (!session?.access_token) {
+    adminSeasonsFeedback.textContent = "Inicia sesión como Super Admin para continuar.";
+    return;
+  }
+  const id = document.querySelector("#admin-season-id").value;
+  const body = {
+    id: id || undefined,
+    name: document.querySelector("#admin-season-name").value.trim(),
+    season_number: Number(document.querySelector("#admin-season-number").value),
+    start_date: document.querySelector("#admin-season-start").value || null,
+    playoffs_start_date: document.querySelector("#admin-season-playoffs").value || null,
+    end_date: document.querySelector("#admin-season-end").value || null,
+    status: document.querySelector("#admin-season-status").value,
+    draft_status: document.querySelector("#admin-season-draft").value,
+    is_current: document.querySelector("#admin-season-current").checked
+  };
+  const submit = document.querySelector("#admin-season-submit");
+  submit.disabled = true;
+  adminSeasonsFeedback.textContent = "Guardando temporada…";
+  try {
+    const response = await fetch("/api/admin/seasons", {
+      method: id ? "PUT" : "POST",
+      headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible guardar la temporada.");
+    resetSeasonForm();
+    adminSeasonsFeedback.textContent = "Temporada guardada correctamente.";
+    await loadAdminSeasons(session);
+  } catch (error) {
+    adminSeasonsFeedback.textContent = error.message || "No fue posible guardar la temporada.";
+  } finally {
+    submit.disabled = false;
+  }
+});
+adminSeasonsRefresh?.addEventListener("click", () => loadAdminSeasons());
+adminSeasonReset?.addEventListener("click", resetSeasonForm);
+
 
 async function loadAdminUsers(session) {
   if (!adminUsersSection || !session?.access_token) return;
@@ -807,7 +940,7 @@ function renderSession(session) {
   if (adminPanelSection) adminPanelSection.hidden = true;
   if (adminStaffSection) adminStaffSection.hidden = true;
   if (adminUsersSection) adminUsersSection.hidden = true;
-  if (adminDraftSection) adminDraftSection.hidden = true;
+  if (adminDraftSection) adminDraftSection.hidden = true;\n  if (adminSeasonsSection) adminSeasonsSection.hidden = true;
   if (signedIn) {
     const user = session.user;
     const discordName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username || "cuenta de Discord";

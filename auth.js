@@ -1046,7 +1046,7 @@ async function loadFranchiseManagement(session, access) {
 
       const allowedIds = new Set((access.franchises || []).map(item => Number(item.id)));
       const franchises = (franchiseResult.franchises || []).filter(franchise =>
-        access.role === "super_admin" || allowedIds.has(Number(franchise.id))
+        allowedIds.size ? allowedIds.has(Number(franchise.id)) : access.role === "super_admin"
       );
       const teams = franchises.flatMap(franchise => (franchise.teams || []).map(team => ({
         ...team,
@@ -1234,8 +1234,46 @@ function setFranchiseManagerView(enabled) {
   }
 }
 
-franchiseManagerLink?.addEventListener("click", () => setFranchiseManagerView(true));
-adminPanelLink?.addEventListener("click", () => setFranchiseManagerView(false));
+franchiseManagerLink?.addEventListener("click", async event => {
+  event.preventDefault();
+  const current = await supabase.auth.getSession();
+  const session = current.data?.session;
+  if (!session?.access_token) {
+    if (message) message.textContent = "Inicia sesión con Discord para acceder al Menú GM / AGM.";
+    return;
+  }
+  franchiseManagerLink.setAttribute("aria-busy", "true");
+  try {
+    const response = await fetch("/api/access", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const access = await response.json();
+    if (!response.ok || !access.ok || !(access.franchises || []).length) {
+      throw new Error(access.error || "Tu cuenta no tiene un cargo GM/AGM vigente.");
+    }
+    await loadFranchiseManagement(session, access);
+    const parentPanel = document.querySelector("#admin");
+    const managerSection = document.querySelector("#franchise-management");
+    if (parentPanel) parentPanel.hidden = false;
+    if (managerSection) managerSection.hidden = false;
+    setFranchiseManagerView(true);
+    history.replaceState(null, "", "#franchise-management");
+    requestAnimationFrame(() => managerSection?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  } catch (error) {
+    if (message) message.textContent = error.message || "No fue posible abrir el Menú GM / AGM.";
+  } finally {
+    franchiseManagerLink.removeAttribute("aria-busy");
+  }
+});
+adminPanelLink?.addEventListener("click", event => {
+  event.preventDefault();
+  const parentPanel = document.querySelector("#admin");
+  if (parentPanel) parentPanel.hidden = false;
+  setFranchiseManagerView(false);
+  history.replaceState(null, "", "#admin");
+  requestAnimationFrame(() => parentPanel?.scrollIntoView({ behavior: "smooth", block: "start" }));
+});
 
 function renderSession(session) {
   const signedIn = Boolean(session);

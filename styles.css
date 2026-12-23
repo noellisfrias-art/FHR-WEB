@@ -517,3 +517,8 @@ body{background:#0b0e13;color:#e5e7eb}
 /* MMR review controls */
 .admin-tier-mmr-input{width:105px;min-height:36px;padding:7px 9px;background:#0b1016;border:1px solid #596575;color:#f4f5f6;font:600 12px var(--body);border-radius:0}
 .admin-tier-mmr-input:focus{outline:1px solid #c2ad7e;border-color:#c2ad7e}
+
+/* Three competitive-mode MMR fields in the FHR player roster */
+.admin-tier-mode-input{display:inline-flex;flex-direction:column;gap:3px;margin:2px 5px 2px 0;color:#c2ad7e;font-size:9px;font-weight:900;letter-spacing:.5px}
+.admin-tier-mode-input input{width:66px;min-height:34px;padding:6px;background:#0b1016;border:1px solid #596575;color:#f4f5f6;font:600 11px var(--body);border-radius:0}
+.admin-tier-mode-input input:focus{outline:1px solid #c2ad7e;border-color:#c2ad7e}

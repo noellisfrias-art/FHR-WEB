@@ -119,11 +119,11 @@ export default async function handler(request, response) {
       if (!team) continue;
       const review = latestReviewByPerson.get(personId);
       if (!review || !Number.isInteger(review.mmr) || !review.tier_id) {
-        const key = `${team.franchise_id}:unknown`;
+        const key = `${team.franchise_id}:${team.tier_id}`;
         franchiseUnpricedTotals.set(key, (franchiseUnpricedTotals.get(key) || 0) + 1);
         continue;
       }
-      const key = `${team.franchise_id}:${review.tier_id}`;
+      const key = `${team.franchise_id}:${team.tier_id}`;
       franchiseBudgetTotals.set(key, (franchiseBudgetTotals.get(key) || 0) + review.mmr);
     }
 
@@ -138,7 +138,7 @@ export default async function handler(request, response) {
         const used = franchiseBudgetTotals.get(`${franchise.id}:${tier.id}`) || 0;
         const cap = Number(tier.salary_cap) || 0;
         const available = cap - used;
-        const unpricedPlayers = franchiseUnpricedTotals.get(`${franchise.id}:unknown`) || 0;
+        const unpricedPlayers = franchiseUnpricedTotals.get(`${franchise.id}:${tier.id}`) || 0;
         return {
           tier_id: tier.id,
           tier: tier.name,

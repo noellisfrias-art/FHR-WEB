@@ -67,6 +67,22 @@ showPanel(location.hash.slice(1) || 'inicio',false);
         const card = profile.querySelector(".tier-team-card.tier-" + tierLetter);
         const heading = card?.querySelector("h5");
         if (heading && team.name) heading.textContent = team.name;
+        const rosterGroups = card?.querySelectorAll(".roster-group");
+        if (rosterGroups?.length && Array.isArray(team.roster) && team.roster.length) {
+          const activeGroup = rosterGroups[0];
+          const label = activeGroup.querySelector(".roster-label");
+          if (label) label.textContent = "PLANTILLA ACTIVA";
+          const list = activeGroup.querySelector(".roster-list");
+          if (list) {
+            list.replaceChildren();
+            team.roster.forEach(player => {
+              const item = document.createElement("li");
+              item.textContent = player.gamertag + (player.player_code ? " · " + player.player_code : "");
+              list.append(item);
+            });
+          }
+          if (rosterGroups[1]) rosterGroups[1].hidden = true;
+        }
       });
       (franchise.tier_budgets || []).forEach(budget => {
         const tierLetter = String(budget.tier || "").replace(/[^A-D]/g, "").slice(-1).toLowerCase();

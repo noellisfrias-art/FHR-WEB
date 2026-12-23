@@ -26,6 +26,7 @@ async function handleManagementPost(request, response, supabase) {
     .eq("auth_user_id", auth.user.id).eq("is_active", true).maybeSingle();
   if (adminError) throw adminError;
   const isSuperAdmin = admin?.role === "super_admin";
+  const canManageAnyFranchise = ["super_admin", "operations_admin"].includes(admin?.role);
 
   const { data: actorPerson, error: actorError } = await supabase
     .from("people").select("id")
@@ -103,7 +104,7 @@ async function handleManagementPost(request, response, supabase) {
     if (teamError) throw teamError;
     if (!team) return response.status(404).json({ ok: false, error: "El equipo no existe o está inactivo." });
 
-    if (!isSuperAdmin) {
+    if (!canManageAnyFranchise) {
       if (!actorPerson?.id) return response.status(403).json({ ok: false, error: "No tienes permisos para renombrar equipos." });
       const today = getMexicoDate();
       const { data: activeStaff, error: dateError } = await supabase

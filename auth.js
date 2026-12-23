@@ -1004,7 +1004,7 @@ async function loadFhrAccess(session) {
   }
 }
 
-let franchiseManagementState = { teams: [], budgets: [], players: [], access: null };
+let franchiseManagementState = { teams: [], budgets: [], players: [], access: null, loaded: false };
 
 async function loadFranchiseManagement(session, access) {
   const section = document.querySelector("#franchise-management");
@@ -1139,6 +1139,7 @@ async function loadFranchiseManagement(session, access) {
       nameFeedback.textContent = teams.length + " equipos disponibles · " +
         franchiseManagementState.players.length + " jugadores DE elegibles con MMR verificado.";
       if (!teams.length) nameFeedback.textContent = "No hay equipos disponibles para tu franquicia.";
+      franchiseManagementState.loaded = true;
     } catch (error) {
       nameFeedback.textContent = error.message || "No fue posible cargar la gestión de franquicia.";
     }
@@ -1315,17 +1316,22 @@ franchiseManagerLink?.addEventListener("click", async event => {
     if (message) message.textContent = "Inicia sesión con Discord para acceder al Menú GM / AGM.";
     return;
   }
-  franchiseManagerLink.setAttribute("aria-busy", "true");
+
   try {
-    const response = await fetch("/api/access", {
-      headers: { Authorization: "Bearer " + session.access_token },
-      cache: "no-store"
-    });
-    const access = await response.json();
-    if (!response.ok || !access.ok || !(access.franchises || []).length) {
-      throw new Error(access.error || "Tu cuenta no tiene un cargo GM/AGM vigente.");
+    // Reutiliza los permisos ya consultados al iniciar sesión; evita otra llamada a /api/access.
+    let access = franchiseManagementState.access;
+    if (!access) {
+      const response = await fetch("/api/access", {
+        headers: { Authorization: "Bearer " + session.access_token },
+        cache: "no-store"
+      });
+      access = await response.json();
+      if (!response.ok || !access.ok || !(access.franchises || []).length) {
+        throw new Error(access.error || "Tu cuenta no tiene un cargo GM/AGM vigente.");
+      }
+      franchiseManagementState.access = access;
     }
-    await loadFranchiseManagement(session, access);
+
     const parentPanel = document.querySelector("#admin");
     const managerSection = document.querySelector("#franchise-management");
     if (parentPanel) parentPanel.hidden = false;
@@ -1333,10 +1339,13 @@ franchiseManagerLink?.addEventListener("click", async event => {
     setFranchiseManagerView(true);
     history.replaceState(null, "", "#franchise-management");
     requestAnimationFrame(() => managerSection?.scrollIntoView({ behavior: "smooth", block: "start" }));
+
+    // La navegación no espera a que terminen las consultas de roster y Salary Cap.
+    if (!franchiseManagementState.loaded) {
+      void loadFranchiseManagement(session, access);
+    }
   } catch (error) {
     if (message) message.textContent = error.message || "No fue posible abrir el Menú GM / AGM.";
-  } finally {
-    franchiseManagerLink.removeAttribute("aria-busy");
   }
 });
 adminPanelLink?.addEventListener("click", event => {

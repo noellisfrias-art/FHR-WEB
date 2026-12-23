@@ -1123,7 +1123,7 @@ async function loadFranchiseManagement(session, access) {
         }
       }
       franchiseManagementState.players = (eligibilityResult.players || []).filter(player =>
-        player.eligible && player.tier_id && Number.isInteger(Number(player.mmr))
+        player.signing_eligible && player.tier_id && Number.isInteger(Number(player.mmr))
       );
 
       const fillTeams = select => {

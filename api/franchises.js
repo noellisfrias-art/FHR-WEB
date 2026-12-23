@@ -57,6 +57,41 @@ async function handleManagementPost(request, response, supabase) {
     return response.status(200).json({ ok: true, assignment: data });
   }
 
+  if (action === "release_player") {
+    const assignmentId = Number(body.assignmentId);
+    if (!Number.isSafeInteger(assignmentId) || assignmentId <= 0) {
+      return response.status(400).json({ ok: false, error: "Selecciona una asignación válida." });
+    }
+    const { data: assignment, error: assignmentError } = await supabase
+      .from("player_assignments")
+      .select("id, person_id, team_id, season_id, status, teams!inner(franchise_id)")
+      .eq("id", assignmentId).eq("status", "active").maybeSingle();
+    if (assignmentError) throw assignmentError;
+    if (!assignment) return response.status(404).json({ ok: false, error: "El jugador ya no tiene una asignación activa." });
+    const franchiseId = Number(assignment.teams?.franchise_id);
+    if (!isSuperAdmin) {
+      if (!actorPerson?.id) return response.status(403).json({ ok: false, error: "No tienes permisos para liberar jugadores." });
+      const today = getMexicoDate();
+      const { data: activeStaff, error: staffError } = await supabase
+        .from("franchise_staff").select("id,start_date,end_date")
+        .eq("person_id", actorPerson.id).eq("franchise_id", franchiseId)
+        .eq("is_active", true).in("role", ["GM", "AGM"]);
+      if (staffError) throw staffError;
+      const allowed = (activeStaff || []).some(row =>
+        (!row.start_date || row.start_date <= today) && (!row.end_date || row.end_date >= today)
+      );
+      if (!allowed) return response.status(403).json({ ok: false, error: "Solo el GM o AGM de la franquicia puede liberar a sus jugadores." });
+    }
+    const { data: released, error: releaseError } = await supabase
+      .from("player_assignments")
+      .update({ status: "released", left_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", assignmentId).eq("status", "active")
+      .select("id, person_id, team_id, season_id, status, left_at").maybeSingle();
+    if (releaseError) throw releaseError;
+    if (!released) return response.status(409).json({ ok: false, error: "La asignación cambió; actualiza la plantilla e inténtalo de nuevo." });
+    return response.status(200).json({ ok: true, assignment: released });
+  }
+
   if (action === "rename_team") {
     const teamId = Number(body.teamId);
     const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
@@ -274,6 +309,8 @@ export default async function handler(request, response) {
               const person = assignedPeopleById.get(assignment.person_id);
               const review = latestReviewByPerson.get(assignment.person_id);
               return person ? {
+                assignment_id: assignment.id,
+                team_id: assignment.team_id,
                 person_id: person.id,
                 player_code: person.player_code,
                 gamertag: person.gamertag,

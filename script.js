@@ -5,7 +5,7 @@ const panels = {
   inicio: ['.hero', '.ticker'], liga: ['#liga'], franquicias: ['#franquicias'],
   competicion: ['#competicion'], reglamentos: ['#reglamentos'], acceso: ['#acceso'], registro: ['#player-registration'], admin: ['#admin']
 };
-const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', clasificacion:'competicion', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin' };
+const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', clasificacion:'competicion', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin', 'franchise-management':'admin' };
 
 function renderFranchise(slug) {
   const section = document.querySelector('#franquicias');

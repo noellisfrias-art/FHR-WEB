@@ -1017,7 +1017,9 @@ async function loadFranchiseManagement(session, access) {
   const refresh = async () => {
     nameFeedback.textContent = "Consultando equipos, presupuestos y jugadores DE…";
     try {
-      const headers = { Authorization: "Bearer " + session.access_token };
+      const latestSession = await supabase.auth.getSession();
+      const accessToken = latestSession.data?.session?.access_token || session.access_token;
+      const headers = { Authorization: "Bearer " + accessToken };
       const [franchiseResponse, eligibilityResponse] = await Promise.all([
         fetch("/api/franchises", { cache: "no-store" }),
         fetch("/api/admin/draft-eligibility", { headers, cache: "no-store" })

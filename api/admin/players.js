@@ -32,12 +32,18 @@ export default async function handler(request, response) {
       }
       const personId = Number(request.body?.personId);
       const accountId = Number(request.body?.accountId);
-      const mmr = Number(request.body?.mmr);
+      const modeMmrs = {
+        "1v1": Number(request.body?.mmr1v1),
+        "2v2": Number(request.body?.mmr2v2),
+        "3v3": Number(request.body?.mmr3v3)
+      };
       if (!Number.isSafeInteger(personId) || personId <= 0 ||
           !Number.isSafeInteger(accountId) || accountId <= 0 ||
-          !Number.isSafeInteger(mmr) || mmr < 0 || mmr > 3000) {
-        return response.status(400).json({ error: "Jugador, cuenta o MMR no válidos." });
+          Object.values(modeMmrs).some(value => !Number.isSafeInteger(value) || value < 0 || value > 3000)) {
+        return response.status(400).json({ error: "Jugador, cuenta o MMR de cada modalidad no válidos." });
       }
+      const highestMmr = Math.max(...Object.values(modeMmrs));
+      const highestMmrMode = Object.keys(modeMmrs).find(mode => modeMmrs[mode] === highestMmr);
       const { data: season, error: seasonError } = await supabase
         .from("seasons").select("id,name").eq("is_current", true).maybeSingle();
       if (seasonError) throw seasonError;
@@ -54,9 +60,9 @@ export default async function handler(request, response) {
       if (!account || !account.tracker_url) {
         return response.status(400).json({ error: "La cuenta de Tracker no corresponde al jugador o no tiene enlace." });
       }
-      const tier = (tiers || []).find(item => mmr >= item.mmr_min && mmr <= item.mmr_max);
+      const tier = (tiers || []).find(item => highestMmr >= item.mmr_min && highestMmr <= item.mmr_max);
       if (!tier) {
-        return response.status(400).json({ error: "El MMR debe estar dentro de los rangos oficiales de 700 a 1,573." });
+        return response.status(400).json({ error: "El MMR más alto entre 1v1, 2v2 y 3v3 debe estar dentro de los rangos oficiales de 700 a 1,573." });
       }
       const { data: review, error: reviewError } = await supabase
         .from("player_season_tier_reviews")
@@ -65,12 +71,16 @@ export default async function handler(request, response) {
           person_id: personId,
           player_game_account_id: accountId,
           tracker_status: "verified",
-          mmr,
+          mmr: highestMmr,
+          mmr_1v1: modeMmrs["1v1"],
+          mmr_2v2: modeMmrs["2v2"],
+          mmr_3v3: modeMmrs["3v3"],
+          highest_mmr_mode: highestMmrMode,
           tier_id: tier.id,
           reviewer_auth_user_id: auth.user.id,
           review_notes: typeof request.body?.reviewNotes === "string" ? request.body.reviewNotes.trim().slice(0, 1000) || null : null
         })
-        .select("id,season_id,person_id,mmr,tier_id,reviewed_at")
+        .select("id,season_id,person_id,mmr,mmr_1v1,mmr_2v2,mmr_3v3,highest_mmr_mode,tier_id,reviewed_at")
         .single();
       if (reviewError) throw reviewError;
       return response.status(200).json({ ok: true, review, tier });
@@ -116,7 +126,7 @@ export default async function handler(request, response) {
     if (season && players.length) {
       const { data: reviewRows, error: reviewError } = await supabase
         .from("player_season_tier_reviews")
-        .select("id,person_id,player_game_account_id,mmr,tier_id,reviewed_at")
+        .select("id,person_id,player_game_account_id,mmr,mmr_1v1,mmr_2v2,mmr_3v3,highest_mmr_mode,tier_id,reviewed_at")
         .eq("season_id", season.id)
         .in("person_id", players.map(player => player.id))
         .order("reviewed_at", { ascending: false })

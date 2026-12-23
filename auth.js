@@ -95,8 +95,8 @@ async function loadAdminPlayers(session, page = adminPage) {
     if (!result.players.length) {
       const row = document.createElement("tr");
       const cell = document.createElement("td");
-      cell.colSpan = 4;
-      cell.textContent = "No hay jugadores pendientes de vinculación en esta página.";
+      cell.colSpan = 8;
+      cell.textContent = "No hay jugadores aprobados en esta página.";
       row.append(cell);
       adminPlayersBody.append(row);
     } else {
@@ -132,6 +132,76 @@ async function loadAdminPlayers(session, page = adminPage) {
           actionCell.textContent = "Discord vinculado";
         }
         row.append(actionCell);
+
+        const mmrCell = document.createElement("td");
+        const mmrInput = document.createElement("input");
+        mmrInput.type = "number";
+        mmrInput.min = "700";
+        mmrInput.max = "1573";
+        mmrInput.step = "1";
+        mmrInput.inputMode = "numeric";
+        mmrInput.className = "admin-tier-mmr-input";
+        mmrInput.placeholder = "700–1573";
+        mmrInput.value = player.latestTierReview?.mmr ?? "";
+        mmrInput.setAttribute("aria-label", "MMR validado de " + (player.gamertag || "jugador"));
+        mmrCell.append(mmrInput);
+        row.append(mmrCell);
+
+        const tierCell = document.createElement("td");
+        const salaryCell = document.createElement("td");
+        const review = player.latestTierReview;
+        const initialTier = result.tiers.find(tier => tier.id === review?.tier_id);
+        tierCell.textContent = initialTier?.name || "Sin clasificar";
+        salaryCell.textContent = initialTier?.salary_cap != null
+          ? Number(initialTier.salary_cap).toLocaleString("es-MX")
+          : "—";
+        row.append(tierCell, salaryCell);
+
+        const reviewCell = document.createElement("td");
+        const saveReview = document.createElement("button");
+        saveReview.type = "button";
+        saveReview.className = "button button-gold";
+        saveReview.textContent = review ? "Actualizar MMR" : "Guardar MMR";
+        saveReview.disabled = !player.accounts?.length || !result.season;
+        const updatePreview = () => {
+          const value = Number(mmrInput.value);
+          const tier = Number.isInteger(value)
+            ? result.tiers.find(item => value >= item.mmr_min && value <= item.mmr_max)
+            : null;
+          tierCell.textContent = tier?.name || (mmrInput.value ? "Fuera de rango" : "Sin clasificar");
+          salaryCell.textContent = tier?.salary_cap != null
+            ? Number(tier.salary_cap).toLocaleString("es-MX")
+            : "—";
+          saveReview.disabled = !player.accounts?.length || !result.season || !tier;
+        };
+        mmrInput.addEventListener("input", updatePreview);
+        saveReview.addEventListener("click", async () => {
+          const mmr = Number(mmrInput.value);
+          const account = player.accounts?.[0];
+          if (!account || !Number.isInteger(mmr)) return;
+          saveReview.disabled = true;
+          saveReview.textContent = "Guardando…";
+          try {
+            const response = await fetch("/api/admin/players", {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer " + session.access_token,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ personId: player.id, accountId: account.id, mmr }),
+              cache: "no-store"
+            });
+            const saved = await response.json();
+            if (!response.ok || !saved.ok) throw new Error(saved.error || "No fue posible guardar la revisión.");
+            await loadAdminPlayers(session, adminPage);
+          } catch (error) {
+            setAdminFeedback(error.message || "No fue posible guardar la revisión.");
+            saveReview.disabled = false;
+            saveReview.textContent = "Reintentar";
+          }
+        });
+        reviewCell.append(saveReview);
+        row.append(reviewCell);
         adminPlayersBody.append(row);
       });
     }
@@ -144,7 +214,7 @@ async function loadAdminPlayers(session, page = adminPage) {
     setAdminFeedback(error.message || "No fue posible cargar los jugadores.");
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 4;
+    cell.colSpan = 8;
     cell.textContent = "Error al consultar el padrón. Intenta actualizar la lista.";
     row.append(cell);
     adminPlayersBody.append(row);

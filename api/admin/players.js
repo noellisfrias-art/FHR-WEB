@@ -4,8 +4,8 @@ import { getAuthenticatedUser, requireFhrAdmin } from "../_lib/auth.js";
 export default async function handler(request, response) {
   response.setHeader("Cache-Control", "no-store");
 
-  if (request.method !== "GET") {
-    response.setHeader("Allow", "GET");
+  if (!["GET", "POST"].includes(request.method)) {
+    response.setHeader("Allow", "GET, POST");
     return response.status(405).json({ error: "Método no permitido." });
   }
 
@@ -26,6 +26,56 @@ export default async function handler(request, response) {
     const from = (page - 1) * pageSize;
     const supabase = getSupabaseAdmin();
 
+    if (request.method === "POST") {
+      if (authorization.role !== "super_admin") {
+        return response.status(403).json({ error: "Solo Super Admin puede revisar MMR y asignar Tiers." });
+      }
+      const personId = Number(request.body?.personId);
+      const accountId = Number(request.body?.accountId);
+      const mmr = Number(request.body?.mmr);
+      if (!Number.isSafeInteger(personId) || personId <= 0 ||
+          !Number.isSafeInteger(accountId) || accountId <= 0 ||
+          !Number.isSafeInteger(mmr) || mmr < 0 || mmr > 3000) {
+        return response.status(400).json({ error: "Jugador, cuenta o MMR no válidos." });
+      }
+      const { data: season, error: seasonError } = await supabase
+        .from("seasons").select("id,name").eq("is_current", true).maybeSingle();
+      if (seasonError) throw seasonError;
+      if (!season) return response.status(409).json({ error: "No hay una temporada actual para registrar la revisión." });
+
+      const [{ data: account, error: accountError }, { data: tiers, error: tiersError }] = await Promise.all([
+        supabase.from("player_game_accounts")
+          .select("id,person_id,tracker_url").eq("id", accountId).eq("person_id", personId).maybeSingle(),
+        supabase.from("tiers")
+          .select("id,name,mmr_min,mmr_max,salary_cap").eq("is_active", true)
+      ]);
+      if (accountError) throw accountError;
+      if (tiersError) throw tiersError;
+      if (!account || !account.tracker_url) {
+        return response.status(400).json({ error: "La cuenta de Tracker no corresponde al jugador o no tiene enlace." });
+      }
+      const tier = (tiers || []).find(item => mmr >= item.mmr_min && mmr <= item.mmr_max);
+      if (!tier) {
+        return response.status(400).json({ error: "El MMR debe estar dentro de los rangos oficiales de 700 a 1,573." });
+      }
+      const { data: review, error: reviewError } = await supabase
+        .from("player_season_tier_reviews")
+        .insert({
+          season_id: season.id,
+          person_id: personId,
+          player_game_account_id: accountId,
+          tracker_status: "verified",
+          mmr,
+          tier_id: tier.id,
+          reviewer_auth_user_id: auth.user.id,
+          review_notes: typeof request.body?.reviewNotes === "string" ? request.body.reviewNotes.trim().slice(0, 1000) || null : null
+        })
+        .select("id,season_id,person_id,mmr,tier_id,reviewed_at")
+        .single();
+      if (reviewError) throw reviewError;
+      return response.status(200).json({ ok: true, review, tier });
+    }
+
     const { data, error, count } = await supabase
       .from("people")
       .select("id, player_code, gamertag, platform, auth_user_id, discord_user_id", { count: "exact" })
@@ -42,7 +92,7 @@ export default async function handler(request, response) {
     if (players.length) {
       const { data: accounts, error: accountsError } = await supabase
         .from("player_game_accounts")
-        .select("person_id, platform, tracker_url")
+        .select("id, person_id, platform, tracker_url")
         .in("person_id", players.map(player => player.id))
         .order("id", { ascending: true });
       if (accountsError) {
@@ -56,11 +106,39 @@ export default async function handler(request, response) {
       for (const player of players) player.accounts = accountsByPerson.get(player.id) ?? [];
     }
 
+    const [{ data: season, error: seasonError }, { data: tiers, error: tiersError }] = await Promise.all([
+      supabase.from("seasons").select("id,name,season_number").eq("is_current", true).maybeSingle(),
+      supabase.from("tiers").select("id,name,mmr_min,mmr_max,salary_cap").eq("is_active", true).order("sort_order", { ascending: true })
+    ]);
+    if (seasonError) throw seasonError;
+    if (tiersError) throw tiersError;
+    let reviews = [];
+    if (season && players.length) {
+      const { data: reviewRows, error: reviewError } = await supabase
+        .from("player_season_tier_reviews")
+        .select("id,person_id,player_game_account_id,mmr,tier_id,reviewed_at")
+        .eq("season_id", season.id)
+        .in("person_id", players.map(player => player.id))
+        .order("reviewed_at", { ascending: false })
+        .order("id", { ascending: false });
+      if (reviewError) throw reviewError;
+      reviews = reviewRows || [];
+    }
+    const latestByPerson = new Map();
+    for (const review of reviews) {
+      if (!latestByPerson.has(review.person_id)) latestByPerson.set(review.person_id, review);
+    }
+    for (const player of players) {
+      player.latestTierReview = latestByPerson.get(player.id) || null;
+    }
+
     return response.status(200).json({
       ok: true,
       page,
       pageSize,
       total: count ?? 0,
+      season,
+      tiers: tiers || [],
       players
     });
   } catch (_error) {

@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/season-phases",
+      "schedule": "10 6 * * *"
+    }
+  ]
+}

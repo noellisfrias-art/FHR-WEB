@@ -21,17 +21,16 @@ export default async function handler(request, response) {
     }
 
     const supabase = getSupabaseAdmin();
-    const requestedSeasonId = request.query?.season_id
-      ? Number.parseInt(request.query.season_id, 10)
-      : null;
+    const rawSeasonId = request.query?.season_id == null ? "" : String(request.query.season_id);
+    const requestedSeasonId = rawSeasonId ? Number(rawSeasonId) : null;
 
-    if (request.query?.season_id && (!Number.isSafeInteger(requestedSeasonId) || requestedSeasonId <= 0)) {
+    if (rawSeasonId && (!/^\\d+$/.test(rawSeasonId) || !Number.isSafeInteger(requestedSeasonId) || requestedSeasonId <= 0)) {
       return response.status(400).json({ error: "El identificador de temporada no es válido." });
     }
 
     let seasonQuery = supabase
       .from("seasons")
-      .select("id, name, season_number, status, is_current, draft_status");
+      .select("id, name, season_number, status, is_current, draft_status, phase");
     seasonQuery = requestedSeasonId
       ? seasonQuery.eq("id", requestedSeasonId)
       : seasonQuery.eq("is_current", true);
@@ -133,7 +132,19 @@ export default async function handler(request, response) {
     return response.status(200).json({
       ok: true,
       season,
-      draftReady: season.draft_status === "in_progress",
+      draftReady: season.status === "active" &&
+        season.is_current === true &&
+        season.phase === "preseason" &&
+        season.draft_status === "in_progress",
+      draftBlockedReason: season.status !== "active"
+        ? "La temporada no está administrativamente activa."
+        : season.is_current !== true
+          ? "La temporada no está marcada como actual."
+          : season.phase !== "preseason"
+            ? "El Draft solo puede ejecutarse durante la pretemporada."
+            : season.draft_status !== "in_progress"
+              ? "El Draft todavía no está marcado como en curso."
+              : null,
       totals: {
         eligible,
         excluded: players.length - eligible,

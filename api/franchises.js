@@ -70,11 +70,6 @@ async function handleManagementPost(request, response, supabase) {
 
     if (!isSuperAdmin) {
       if (!actorPerson?.id) return response.status(403).json({ ok: false, error: "No tienes permisos para renombrar equipos." });
-      const { data: staff, error: staffError } = await supabase
-        .from("franchise_staff").select("id")
-        .eq("person_id", actorPerson.id).eq("franchise_id", team.franchise_id)
-        .eq("is_active", true).in("role", ["GM", "AGM"]);
-      if (staffError) throw staffError;
       const today = getMexicoDate();
       const { data: activeStaff, error: dateError } = await supabase
         .from("franchise_staff").select("id,start_date,end_date")
@@ -113,7 +108,7 @@ export default async function handler(request, response) {
     }
   }
 
-  response.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+  response.setHeader("Cache-Control", "no-store");
   if (request.method !== "GET") {
     response.setHeader("Allow", "GET, POST");
     return response.status(405).json({ error: "Método no permitido." });

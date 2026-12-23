@@ -1321,19 +1321,22 @@ franchiseManagerLink?.addEventListener("click", async event => {
   }
 
   try {
-    // Reutiliza los permisos ya consultados al iniciar sesión; evita otra llamada a /api/access.
-    let access = franchiseManagementState.access;
-    if (!access) {
-      const response = await fetch("/api/access", {
-        headers: { Authorization: "Bearer " + session.access_token },
-        cache: "no-store"
-      });
-      access = await response.json();
-      if (!response.ok || !access.ok || !(access.franchises || []).length) {
-        throw new Error(access.error || "Tu cuenta no tiene un cargo GM/AGM vigente.");
-      }
-      franchiseManagementState.access = access;
+    // Revalida los cargos al entrar: una cuenta puede tener simultáneamente Super Admin y GM/AGM.
+    const response = await fetch("/api/access", {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const access = await response.json();
+    if (!response.ok || !access.ok || !(access.franchises || []).length) {
+      throw new Error(access.error || "Tu cuenta no tiene un cargo GM/AGM vigente.");
     }
+    franchiseManagementState.access = access;
+    if (franchiseManagerLink) {
+      franchiseManagerLink.hidden = false;
+      franchiseManagerLink.style.display = "inline-flex";
+    }
+    if (playerRegistrationGmLink) playerRegistrationGmLink.hidden = false;
+    if (adminPanelLink) adminPanelLink.hidden = !["super_admin", "operations_admin"].includes(access.role);
 
     const parentPanel = document.querySelector("#admin");
     const managerSection = document.querySelector("#franchise-management");

@@ -522,3 +522,16 @@ body{background:#0b0e13;color:#e5e7eb}
 .admin-tier-mode-input{display:inline-flex;flex-direction:column;gap:3px;margin:2px 5px 2px 0;color:#c2ad7e;font-size:9px;font-weight:900;letter-spacing:.5px}
 .admin-tier-mode-input input{width:66px;min-height:34px;padding:6px;background:#0b1016;border:1px solid #596575;color:#f4f5f6;font:600 11px var(--body);border-radius:0}
 .admin-tier-mode-input input:focus{outline:1px solid #c2ad7e;border-color:#c2ad7e}
+
+
+/* Salary Cap por Tier en las fichas públicas de franquicia */
+.tier-budget-summary{margin:8px 0 11px;padding:9px;background:rgba(194,177,139,.075);border:1px solid rgba(194,177,139,.22)}
+.tier-budget-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tier-budget-heading span{font-size:7px;font-weight:900;letter-spacing:1px;color:#c2b18b}
+.tier-budget-heading strong{font:800 15px var(--display);color:#f3f0e8}
+.tier-budget-used{margin-top:4px;color:#aeb4bf;font-size:8px;font-weight:700}
+.tier-budget-track{height:4px;margin:7px 0;background:rgba(255,255,255,.1);overflow:hidden}
+.tier-budget-track span{display:block;height:100%;background:#c2b18b;transition:width .2s ease}
+.tier-budget-available{display:block;color:#e5d4ad;font-size:8px;font-weight:900}
+.tier-budget-warning{display:block;margin-top:5px;color:#e7b96b;font-size:7px;line-height:1.4}
+@media(max-width:720px){.tier-budget-summary{padding:7px}.tier-budget-heading strong{font-size:13px}}

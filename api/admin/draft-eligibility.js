@@ -159,7 +159,7 @@ export default async function handler(request, response) {
       if (!person.discord_user_id || !person.auth_user_id) reasons.push("discord_not_linked");
       if (!playerStatus) reasons.push("no_season_participation");
       if (playerStatus === "PFA") reasons.push("permanent_free_agent");
-      else if (playerStatus !== "DE") reasons.push("status_not_draft_eligible");
+      else if (!["DE", "FA"].includes(playerStatus)) reasons.push("status_not_draft_eligible");
       if (assignment) reasons.push("already_assigned");
 
       const eligible = reasons.length === 0;

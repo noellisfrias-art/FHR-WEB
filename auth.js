@@ -14,6 +14,7 @@ const accountAvatar = document.querySelector("#account-avatar");
 const accountMenu = document.querySelector("#account-menu");
 const accountDropdown = document.querySelector("#account-dropdown");
 const adminPanelLink = document.querySelector("#admin-panel-link");
+const franchiseManagerLink = document.querySelector("#franchise-manager-link");
 const adminPanelSection = document.querySelector("#admin");
 const playerRegistrationLink = document.querySelector("#player-registration-link");
 const playerRegistrationPortalLink = document.querySelector("#player-registration-portal-link");
@@ -1176,6 +1177,7 @@ async function checkAdminAccess(session) {
     if (result.ok) await loadFranchiseManagement(session, result);
     if (result.ok && ["super_admin", "operations_admin"].includes(result.role)) {
       if (adminPanelLink) adminPanelLink.hidden = false;
+      if (franchiseManagerLink) franchiseManagerLink.hidden = true;
       if (adminPanelSection) adminPanelSection.hidden = false;
       if (adminStaffSection) {
         adminStaffSection.hidden = result.role !== "super_admin";
@@ -1207,6 +1209,7 @@ function renderSession(session) {
   if (playerRegistrationPortalLink) playerRegistrationPortalLink.hidden = !signedIn;
   if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
   if (adminPanelLink) adminPanelLink.hidden = true;
+  if (franchiseManagerLink) franchiseManagerLink.hidden = true;
   if (adminPanelSection) adminPanelSection.hidden = true;
   if (adminStaffSection) adminStaffSection.hidden = true;
   if (adminUsersSection) adminUsersSection.hidden = true;

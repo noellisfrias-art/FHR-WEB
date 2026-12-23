@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "./_lib/supabaseAdmin.js";
+import { getAuthenticatedUser, getDiscordUserId } from "./_lib/auth.js";
 
 function getMexicoDate() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -11,11 +12,110 @@ function getMexicoDate() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-export default async function handler(request, response) {
-  response.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+async function handleManagementPost(request, response, supabase) {
+  const auth = await getAuthenticatedUser(request);
+  if (auth.error) return response.status(auth.error.status).json({ ok: false, error: auth.error.message });
+  if (!getDiscordUserId(auth.user)) {
+    return response.status(403).json({ ok: false, error: "Se requiere una identidad verificada de Discord." });
+  }
 
+  const body = request.body || {};
+  const action = body.action;
+  const { data: admin, error: adminError } = await supabase
+    .from("admin_users").select("role")
+    .eq("auth_user_id", auth.user.id).eq("is_active", true).maybeSingle();
+  if (adminError) throw adminError;
+  const isSuperAdmin = admin?.role === "super_admin";
+
+  const { data: actorPerson, error: actorError } = await supabase
+    .from("people").select("id")
+    .eq("auth_user_id", auth.user.id).eq("is_active", true)
+    .eq("registration_status", "approved").maybeSingle();
+  if (actorError) throw actorError;
+
+  if (action === "assign_player") {
+    const personId = Number(body.personId);
+    const teamId = Number(body.teamId);
+    if (!Number.isSafeInteger(personId) || personId <= 0 || !Number.isSafeInteger(teamId) || teamId <= 0) {
+      return response.status(400).json({ ok: false, error: "Selecciona un jugador y un equipo válidos." });
+    }
+    const { data: season, error: seasonError } = await supabase
+      .from("seasons").select("id").eq("is_current", true).eq("status", "active").maybeSingle();
+    if (seasonError) throw seasonError;
+    if (!season) return response.status(409).json({ ok: false, error: "No hay una temporada activa para realizar fichajes." });
+
+    const { data, error } = await supabase.rpc("fhr_assign_player", {
+      p_actor_auth_user_id: auth.user.id,
+      p_person_id: personId,
+      p_team_id: teamId,
+      p_season_id: season.id
+    });
+    if (error) {
+      const status = /Solo el GM|No tienes una identidad|Un GM o AGM/i.test(error.message || "") ? 403 : 409;
+      return response.status(status).json({ ok: false, error: error.message || "No fue posible completar el fichaje." });
+    }
+    return response.status(200).json({ ok: true, assignment: data });
+  }
+
+  if (action === "rename_team") {
+    const teamId = Number(body.teamId);
+    const name = typeof body.name === "string" ? body.name.trim().replace(/\\s+/g, " ") : "";
+    if (!Number.isSafeInteger(teamId) || teamId <= 0 || name.length < 2 || name.length > 48) {
+      return response.status(400).json({ ok: false, error: "El nombre debe tener entre 2 y 48 caracteres." });
+    }
+    const { data: team, error: teamError } = await supabase
+      .from("teams").select("id, franchise_id").eq("id", teamId).eq("is_active", true).maybeSingle();
+    if (teamError) throw teamError;
+    if (!team) return response.status(404).json({ ok: false, error: "El equipo no existe o está inactivo." });
+
+    if (!isSuperAdmin) {
+      if (!actorPerson?.id) return response.status(403).json({ ok: false, error: "No tienes permisos para renombrar equipos." });
+      const { data: staff, error: staffError } = await supabase
+        .from("franchise_staff").select("id")
+        .eq("person_id", actorPerson.id).eq("franchise_id", team.franchise_id)
+        .eq("is_active", true).in("role", ["GM", "AGM"]);
+      if (staffError) throw staffError;
+      const today = getMexicoDate();
+      const { data: activeStaff, error: dateError } = await supabase
+        .from("franchise_staff").select("id,start_date,end_date")
+        .eq("person_id", actorPerson.id).eq("franchise_id", team.franchise_id)
+        .eq("is_active", true).in("role", ["GM", "AGM"]);
+      if (dateError) throw dateError;
+      const allowed = (activeStaff || []).some(row =>
+        (!row.start_date || row.start_date <= today) && (!row.end_date || row.end_date >= today)
+      );
+      if (!allowed) return response.status(403).json({ ok: false, error: "Solo el GM o AGM de la franquicia puede cambiar los nombres de sus equipos." });
+    }
+
+    const { data: duplicate, error: duplicateError } = await supabase
+      .from("teams").select("id").eq("franchise_id", team.franchise_id).ilike("name", name).neq("id", teamId).maybeSingle();
+    if (duplicateError) throw duplicateError;
+    if (duplicate) return response.status(409).json({ ok: false, error: "Esa franquicia ya utiliza ese nombre en otro Tier." });
+
+    const { data: updated, error: updateError } = await supabase
+      .from("teams").update({ name, updated_at: new Date().toISOString() })
+      .eq("id", teamId).select("id,name,franchise_id,tier_id").single();
+    if (updateError) throw updateError;
+    return response.status(200).json({ ok: true, team: updated });
+  }
+
+  return response.status(400).json({ ok: false, error: "Acción no reconocida." });
+}
+
+export default async function handler(request, response) {
+  if (request.method === "POST") {
+    response.setHeader("Cache-Control", "no-store");
+    try {
+      return await handleManagementPost(request, response, getSupabaseAdmin());
+    } catch (error) {
+      console.error("FHR franchise management error:", error);
+      return response.status(500).json({ ok: false, error: "No fue posible completar la operación." });
+    }
+  }
+
+  response.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
   if (request.method !== "GET") {
-    response.setHeader("Allow", "GET");
+    response.setHeader("Allow", "GET, POST");
     return response.status(405).json({ error: "Método no permitido." });
   }
 
@@ -41,7 +141,7 @@ export default async function handler(request, response) {
         .eq("is_current", true)
         .maybeSingle(),
       supabase.from("teams")
-        .select("id, franchise_id, tier_id")
+        .select("id, name, franchise_id, tier_id")
         .eq("is_active", true),
       supabase.from("tiers")
         .select("id, name, salary_cap, sort_order")

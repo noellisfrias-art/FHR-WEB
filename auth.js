@@ -16,6 +16,7 @@ const accountDropdown = document.querySelector("#account-dropdown");
 const adminPanelLink = document.querySelector("#admin-panel-link");
 const adminPanelSection = document.querySelector("#admin");
 const playerRegistrationLink = document.querySelector("#player-registration-link");
+const playerRegistrationPortalLink = document.querySelector("#player-registration-portal-link");
 const playerRegistrationSection = document.querySelector("#player-registration");
 const playerRegistrationFormWrap = document.querySelector("#player-registration-form-wrap");
 const playerRegistrationForm = document.querySelector("#player-registration-form");
@@ -800,6 +801,7 @@ function renderSession(session) {
   loginButton.hidden = signedIn;
   logoutButton.hidden = !signedIn;
   if (playerRegistrationLink) playerRegistrationLink.hidden = !signedIn;
+  if (playerRegistrationPortalLink) playerRegistrationPortalLink.hidden = !signedIn;
   if (playerRegistrationSection && !signedIn) playerRegistrationSection.hidden = true;
   if (adminPanelLink) adminPanelLink.hidden = true;
   if (adminPanelSection) adminPanelSection.hidden = true;

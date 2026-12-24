@@ -10,16 +10,38 @@ async function ensureSeasonSettings(supabase, seasonId) {
     .from("season_tier_settings").select("id").eq("season_id", seasonId).limit(1);
   if (existingError) throw existingError;
   if (existing?.length) return;
+
+  const { data: previousSeason, error: previousSeasonError } = await supabase.from("seasons")
+    .select("id").neq("id", seasonId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (previousSeasonError) throw previousSeasonError;
+
+  let previousByTier = new Map();
+  if (previousSeason?.id) {
+    const { data: previousSettings, error: previousSettingsError } = await supabase
+      .from("season_tier_settings")
+      .select("tier_id,tier_name,tier_level,sort_order,mmr_min,mmr_max,salary_cap,is_active")
+      .eq("season_id", previousSeason.id);
+    if (previousSettingsError) throw previousSettingsError;
+    previousByTier = new Map((previousSettings || []).map(row => [Number(row.tier_id), row]));
+  }
+
   const { data: tiers, error: tiersError } = await supabase.from("tiers")
     .select("id,name,level,sort_order,mmr_min,mmr_max,salary_cap,is_active")
     .order("sort_order");
   if (tiersError) throw tiersError;
-  const rows = (tiers || []).map(t => ({
-    season_id: seasonId, tier_id: t.id, tier_name: t.name,
-    tier_level: t.level, sort_order: t.sort_order,
-    mmr_min: t.mmr_min ?? 0, mmr_max: t.mmr_max ?? (t.mmr_min ?? 0),
-    salary_cap: t.salary_cap ?? 0, is_active: Boolean(t.is_active)
-  }));
+  const rows = (tiers || []).map(t => {
+    const previous = previousByTier.get(Number(t.id));
+    return {
+      season_id: seasonId, tier_id: t.id,
+      tier_name: previous?.tier_name || t.name,
+      tier_level: previous?.tier_level ?? t.level,
+      sort_order: previous?.sort_order ?? t.sort_order,
+      mmr_min: previous?.mmr_min ?? (t.mmr_min ?? 0),
+      mmr_max: previous?.mmr_max ?? (t.mmr_max ?? (t.mmr_min ?? 0)),
+      salary_cap: previous?.salary_cap ?? (t.salary_cap ?? 0),
+      is_active: previous?.is_active ?? Boolean(t.is_active)
+    };
+  });
   if (!rows.length) return;
   const { error } = await supabase.from("season_tier_settings")
     .upsert(rows, { onConflict: "season_id,tier_id", ignoreDuplicates: true });

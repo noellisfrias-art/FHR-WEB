@@ -1440,15 +1440,15 @@ async function loadSeasonFranchiseRegistrations(session, access) {
           if (feedback) feedback.textContent="Las inscripciones solo están abiertas durante la pretemporada de una temporada activa.";
         } else {
           form.querySelector("button[type=submit]").disabled=false;
-          if (feedback) feedback.textContent="Selecciona tu franquicia y los Tiers que deseas solicitar. Cada Tier se revisa de forma independiente.";
+          if (feedback) feedback.textContent="Selecciona tu franquicia y los Tiers en los que participará. La inscripción queda registrada directamente durante la pretemporada."
         }
       }
       const renderMyRows=()=>{
         if (!tableBody) return;
         tableBody.replaceChildren();
         const rows=(result.registrations||[]).filter(row=>!franchiseSelect.value||Number(row.franchise_id)===Number(franchiseSelect.value));
-        if (!rows.length) { const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=3; td.textContent="Aún no hay solicitudes para esta franquicia."; tr.append(td); tableBody.append(tr); return; }
-        rows.forEach(row=>{const tr=document.createElement("tr"); [row.tier_name,({pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"}[row.status]||row.status),new Date(row.submitted_at).toLocaleDateString("es-MX")].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});tableBody.append(tr)});
+        if (!rows.length) { const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=3; td.textContent="Esta franquicia todavía no está inscrita en ningún Tier." tr.append(td); tableBody.append(tr); return; }
+        rows.forEach(row=>{const tr=document.createElement("tr"); [row.tier_name,({registered:"Inscrita",withdrawn:"Retirada"}[row.status]||row.status),new Date(row.submitted_at).toLocaleDateString("es-MX")].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});tableBody.append(tr)});
       };
       franchiseSelect.onchange=()=>{
         tierOptions.querySelectorAll('input[name="tierIds"]').forEach(input=>{
@@ -1464,24 +1464,15 @@ async function loadSeasonFranchiseRegistrations(session, access) {
     if (isAdmin && adminBody) {
       adminBody.replaceChildren();
       const rows=result.allRegistrations||[];
-      if (!rows.length) {const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=5;td.textContent="No hay solicitudes registradas.";tr.append(td);adminBody.append(tr);}
+      if (!rows.length) {const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=5;td.textContent="No hay franquicias inscritas en esta temporada.";tr.append(td);adminBody.append(tr);}
       rows.forEach(item=>{
         const tr=document.createElement("tr");
-        [item.season_name,item.franchise_name,item.tier_name,({pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"}[item.status]||item.status)].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});
+        [item.season_name,item.franchise_name,item.tier_name,({registered:"Inscrita",withdrawn:"Retirada"}[item.status]||item.status)].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});
         const action=document.createElement("td");
-        if(item.status==="pending"){
-          ["Aprobar","Rechazar"].forEach((label,index)=>{const button=document.createElement("button");button.type="button";button.className="button "+(index===0?"button-gold":"button-outline");button.textContent=label;button.addEventListener("click",async()=>{
-            button.disabled=true;
-            try {const latest=await supabase.auth.getSession();const active=latest.data?.session;if(!active)throw new Error("Sesión expirada.");
-              const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"review",registrationId:item.id,status:index===0?"approved":"rejected"}),cache:"no-store"});
-              const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible revisar la solicitud.");
-              await loadSeasonFranchiseRegistrations(active,access);
-            } catch(error){if(adminFeedback)adminFeedback.textContent=error.message;button.disabled=false;}
-          });action.append(button);});
-        } else {action.textContent="Sin acciones";}
+        action.textContent="Registro informativo";
         tr.append(action);adminBody.append(tr);
       });
-      if(adminFeedback)adminFeedback.textContent=rows.length+" solicitudes registradas.";
+      if(adminFeedback)adminFeedback.textContent=rows.length+" inscripciones registradas. GM/AGM administran directamente su participación durante pretemporada.";
     }
     if (createForm) {
       createForm.hidden=access?.role!=="super_admin";

@@ -2,10 +2,43 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase = createClient("https://ekkphmfdttgaxntomyex.supabase.co", "sb_publishable_OR1l7O-3sOVTAcz6AQ902A_MqSHvQ-d");
 const $ = s => document.querySelector(s);
 const status = $("#calendar-status"), list = $("#calendar-matches");
-const tierTabsContainer = document.querySelector(".calendar-tier-tabs");\nlet tierTabs = [];
+const tierTabsContainer = document.querySelector(".calendar-tier-tabs");
+let tierTabs = [];
 const view = $("#calendar-view"), roundSelect = $("#calendar-round"), teamSelect = $("#calendar-team");
-let allMatches = [], activeTier = "A";
+let allMatches = [], activeTier = "";
 const tierName = t => String(t?.name || "").replace(/^Tier\s*/i, "").toUpperCase();
+function renderTierTabs(tiers) {
+  if (!tierTabsContainer) return;
+  const unique = (tiers || []).filter(tier => tier?.name).map(tier => ({
+    name: tier.name, key: tierName(tier)
+  })).filter((tier, index, list) => list.findIndex(item => item.key === tier.key) === index);
+  tierTabsContainer.replaceChildren();
+  if (!unique.length) {
+    tierTabs = [];
+    activeTier = "";
+    return;
+  }
+  if (!unique.some(tier => tier.key === activeTier)) activeTier = unique[0].key;
+  unique.forEach(tier => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "calendar-tier-tab" + (tier.key === activeTier ? " is-active" : "");
+    button.dataset.calendarTier = tier.key;
+    button.setAttribute("aria-selected", String(tier.key === activeTier));
+    button.textContent = tier.name.toUpperCase();
+    button.addEventListener("click", () => {
+      activeTier = tier.key;
+      tierTabs.forEach(tab => {
+        const active = tab === button;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+      render();
+    });
+    tierTabsContainer.append(button);
+  });
+  tierTabs = [...tierTabsContainer.querySelectorAll("[data-calendar-tier]")];
+}
 function teamName(t) { return t?.franchise?.name || t?.name || "Equipo"; }
 function render() {
   if (!list) return;
@@ -36,6 +69,7 @@ async function loadCalendar() {
     const response = await fetch("/api/calendar",{cache:"no-store"}), result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar el calendario.");
     allMatches = result.matches || [];
+    renderTierTabs(result.tiers || []);
     status.textContent = allMatches.length ? "TEMPORADA ACTUAL · SUPABASE" : "CALENDARIO PENDIENTE";
     render();
   } catch (e) { status.textContent = "ERROR DE CALENDARIO"; list.textContent = e.message; }

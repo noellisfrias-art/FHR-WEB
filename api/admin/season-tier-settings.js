@@ -83,6 +83,28 @@ export default async function handler(request, response) {
     }
 
     const body = request.body || {};
+    if (body.action === "create_tier") {
+      const seasonId = Number(body.seasonId);
+      const name = String(body.tier_name || "").trim();
+      const min = Number(body.mmr_min);
+      const max = Number(body.mmr_max);
+      const cap = Number(body.salary_cap);
+      if (!validId(seasonId) || !name || name.length > 40 ||
+          !Number.isInteger(min) || min < 0 ||
+          !Number.isInteger(max) || max <= min ||
+          !Number.isInteger(cap) || cap < 0) {
+        return response.status(400).json({ error: "Revisa el nombre, los rangos MMR y el Salary Cap del nuevo Tier." });
+      }
+      const { data, error } = await supabase.rpc("fhr_create_tier_with_teams", {
+        p_season_id: seasonId, p_tier_name: name,
+        p_mmr_min: min, p_mmr_max: max, p_salary_cap: cap
+      });
+      if (error) {
+        const message = error.message || "No fue posible crear el Tier.";
+        return response.status(409).json({ error: message });
+      }
+      return response.status(201).json({ ok: true, tier: data?.[0] || null, message: "Tier creado y equipos base generados para las franquicias activas." });
+    }
     const seasonId = Number(body.seasonId);
     if (!validId(seasonId) || !Array.isArray(body.tiers) || !body.tiers.length) {
       return response.status(400).json({ error: "Selecciona una temporada y configura al menos un Tier." });

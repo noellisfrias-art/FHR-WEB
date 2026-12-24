@@ -54,22 +54,31 @@ export default async function handler(req, res) {
   try {
     const db = getSupabaseAdmin();
     if (req.method === "GET" && String(req.query?.public || "") === "1") {
-      const seasonId = req.query?.seasonId;
-      let query = db.from("matches")
-        .select("id,season_id,tier_id,matchday,scheduled_at,status,home:teams!matches_home_team_id_fkey(id,name,franchise:franchises(name,short_name)),away:teams!matches_away_team_id_fkey(id,name,franchise:franchises(name,short_name)),tier:tiers(name,level),result:match_results(home_score,away_score,winner_team_id)")
-        .order("tier_id").order("matchday").order("id");
-      if (seasonId && /^\d{1,18}$/.test(String(seasonId))) {
-        query = query.eq("season_id", Number(seasonId));
+      const requestedSeasonId = req.query?.seasonId;
+      let seasonQuery = db.from("seasons").select("id,name,is_current");
+      if (requestedSeasonId && validId(requestedSeasonId)) {
+        seasonQuery = seasonQuery.eq("id", Number(requestedSeasonId));
       } else {
-        const { data: current, error: seasonError } = await db.from("seasons")
-          .select("id").eq("is_current", true).maybeSingle();
-        if (seasonError) throw seasonError;
-        if (!current) return res.status(200).json({ ok: true, season: null, matches: [] });
-        query = query.eq("season_id", current.id);
+        seasonQuery = seasonQuery.eq("is_current", true);
       }
-      const { data, error } = await query;
+      const { data: season, error: seasonError } = await seasonQuery.maybeSingle();
+      if (seasonError) throw seasonError;
+      if (!season) return res.status(200).json({ ok: true, season: null, tiers: [], matches: [] });
+
+      const [{ data: data, error }, { data: settings, error: settingsError }] = await Promise.all([
+        db.from("matches")
+          .select("id,season_id,tier_id,matchday,scheduled_at,status,home:teams!matches_home_team_id_fkey(id,name,franchise:franchises(name,short_name)),away:teams!matches_away_team_id_fkey(id,name,franchise:franchises(name,short_name)),tier:tiers(name,level),result:match_results(home_score,away_score,winner_team_id)")
+          .eq("season_id", season.id).order("tier_id").order("matchday").order("id"),
+        db.from("season_tier_settings")
+          .select("tier_id,tier_name,tier_level,sort_order")
+          .eq("season_id", season.id).eq("is_active", true).order("sort_order")
+      ]);
       if (error) throw error;
-      return res.status(200).json({ ok: true, matches: data || [] });
+      if (settingsError) throw settingsError;
+      const tiers = (settings || []).map(item => ({
+        id: item.tier_id, name: item.tier_name, level: item.tier_level, sort_order: item.sort_order
+      }));
+      return res.status(200).json({ ok: true, season, tiers, matches: data || [] });
     }
 
     const auth = await getAuthenticatedUser(req);

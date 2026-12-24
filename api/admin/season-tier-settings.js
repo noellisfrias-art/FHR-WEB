@@ -79,7 +79,11 @@ export default async function handler(request, response) {
         .select("id,tier_id,tier_name,tier_level,sort_order,mmr_min,mmr_max,salary_cap,is_active")
         .eq("season_id", selectedId).order("sort_order");
       if (tiersError) throw tiersError;
-      return response.status(200).json({ ok: true, seasons: seasons || [], selectedSeason, tiers: tiers || [] });
+      const { count: matchCount, error: matchesError } = await supabase.from("matches")
+        .select("id", { count: "exact", head: true }).eq("season_id", selectedId);
+      if (matchesError) throw matchesError;
+      const canEdit = selectedSeason.status === "active" && selectedSeason.phase === "preseason" && matchCount === 0;
+      return response.status(200).json({ ok: true, seasons: seasons || [], selectedSeason, tiers: tiers || [], hasCalendar: matchCount > 0, canEdit });
     }
 
     const body = request.body || {};

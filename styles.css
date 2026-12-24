@@ -592,3 +592,17 @@ body{background:#0b0e13;color:#e5e7eb}
     opacity:1;
   }
 }
+
+/* FHR — consistencia visual móvil: fondos sólidos y escudos sin atenuación */
+@media(max-width:720px){
+  .franchise-profile{
+    background:linear-gradient(115deg,#171e28,#10151d) !important;
+  }
+  .franchise-profile .profile-mark-logo{
+    opacity:1 !important;
+  }
+  .franchise-profile .tier-team-card,
+  .franchise-profile .management-role{
+    background:#171e28;
+  }
+}

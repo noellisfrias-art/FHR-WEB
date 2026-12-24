@@ -662,6 +662,13 @@
               <div class="admin-registration-field"><label for="admin-tier-settings-season">TEMPORADA</label><select id="admin-tier-settings-season"><option value="">Cargando temporadas…</option></select></div>
               <button class="button button-outline" id="admin-tier-settings-refresh" type="button">Actualizar configuración ↻</button>
             </div>
+            <div class="admin-registration-form" id="admin-tier-create-form">
+              <div class="admin-registration-field"><label for="admin-tier-create-name">NOMBRE DEL NUEVO TIER</label><input id="admin-tier-create-name" type="text" maxlength="40" placeholder="Tier E"></div>
+              <div class="admin-registration-field"><label for="admin-tier-create-min">MMR MÍNIMO</label><input id="admin-tier-create-min" type="number" min="0" step="1" placeholder="500"></div>
+              <div class="admin-registration-field"><label for="admin-tier-create-max">MMR MÁXIMO</label><input id="admin-tier-create-max" type="number" min="1" step="1" placeholder="699"></div>
+              <div class="admin-registration-field"><label for="admin-tier-create-cap">SALARY CAP</label><input id="admin-tier-create-cap" type="number" min="0" step="1" placeholder="3000"></div>
+              <button class="button button-outline" id="admin-tier-create-submit" type="button">Crear Tier y equipos</button>
+            </div>
             <div class="admin-table-wrap"><table class="admin-players-table">
               <thead><tr><th>TIER</th><th>MMR MÍNIMO</th><th>MMR MÁXIMO</th><th>SALARY CAP</th><th>ACTIVO</th></tr></thead>
               <tbody id="admin-tier-settings-body"><tr><td colspan="5">Cargando configuración…</td></tr></tbody>

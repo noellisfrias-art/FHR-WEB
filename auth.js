@@ -678,7 +678,7 @@ adminSeasonReset?.addEventListener("click", resetSeasonForm);
 
 async function loadAdminUsers(session) {
   if (!adminUsersSection || !session?.access_token) return;
-  adminUsersFeedback.textContent = "Consultando cuentas de Discord…";
+  adminUsersFeedback.textContent = "Consultando jugadores aprobados y vinculados…";
   adminUsersBody.replaceChildren();
   try {
     const response = await fetch("/api/admin/admin-users", {
@@ -690,7 +690,7 @@ async function loadAdminUsers(session) {
 
     adminUsersSelect.replaceChildren(new Option("Seleccionar cuenta Discord", ""));
     (result.availableDiscordUsers || []).forEach(user => {
-      adminUsersSelect.add(new Option(user.display_name + " · Discord " + user.discord_user_id, user.auth_user_id));
+      adminUsersSelect.add(new Option((user.player_code || "SIN CÓDIGO") + " · " + user.display_name + " · Discord " + user.discord_user_id, user.auth_user_id));
     });
 
     if (!result.admins?.length) {
@@ -704,7 +704,7 @@ async function loadAdminUsers(session) {
       result.admins.forEach(admin => {
         const row = document.createElement("tr");
         const name = document.createElement("td");
-        name.textContent = admin.display_name + (admin.discord_user_id ? " · " + admin.discord_user_id : "");
+        name.textContent = (admin.player_code ? admin.player_code + " · " : "") + admin.display_name + (admin.discord_user_id ? " · " + admin.discord_user_id : "");
         const role = document.createElement("td");
         role.textContent = admin.role === "super_admin" ? "Super Admin" : "Administrador operativo";
         const state = document.createElement("td");
@@ -728,7 +728,7 @@ async function loadAdminUsers(session) {
     }
     adminUsersFeedback.textContent =
       (result.availableDiscordUsers || []).length +
-      " cuentas Discord disponibles. Una persona debe iniciar sesión en FHR al menos una vez para aparecer aquí.";
+      " jugadores aprobados, activos y vinculados con Discord disponibles para recibir acceso administrativo.";
   } catch (error) {
     adminUsersFeedback.textContent = error.message || "No fue posible cargar administradores.";
     const row = document.createElement("tr");

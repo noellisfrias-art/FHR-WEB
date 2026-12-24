@@ -1439,6 +1439,7 @@ async function checkAdminAccess(session) {
     // Inicializa el módulo de franquicia en segundo plano. No bloquea los menús.
     if (isAdmin || hasFranchiseRole) {
       void loadFranchiseManagement(session, result);
+      void loadSeasonFranchiseRegistrations(session, result);
     } else if (adminPanelSection) {
       adminPanelSection.hidden = true;
     }
@@ -1518,6 +1519,7 @@ franchiseManagerLink?.addEventListener("click", async event => {
     requestAnimationFrame(() => managerSection?.scrollIntoView({ behavior: "smooth", block: "start" }));
 
     // La navegación no espera a que terminen las consultas de roster y Salary Cap.
+    void loadSeasonFranchiseRegistrations(session, access);
     if (!franchiseManagementState.loaded) {
       void loadFranchiseManagement(session, access);
     }

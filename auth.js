@@ -1297,6 +1297,10 @@ async function checkAdminAccess(session) {
       adminDraftSection.hidden = result.role !== "super_admin";
       if (result.role === "super_admin") void loadDraftEligibility(session);
     }
+    if (adminSeasonsSection) {
+      adminSeasonsSection.hidden = result.role !== "super_admin";
+      if (result.role === "super_admin") void loadAdminSeasons(session);
+    }
 
     if (isAdmin) {
       void loadPendingRegistrations(session);

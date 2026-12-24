@@ -682,6 +682,7 @@ const adminTierSettingsBody = document.querySelector("#admin-tier-settings-body"
 const adminTierSettingsFeedback = document.querySelector("#admin-tier-settings-feedback");
 const adminTierSettingsRefresh = document.querySelector("#admin-tier-settings-refresh");
 const adminTierSettingsSave = document.querySelector("#admin-tier-settings-save");
+let adminTierSettingsEditable = false;
 
 async function loadAdminSeasonTierSettings(session = adminSeasonsSession) {
   if (!session?.access_token || !adminTierSettingsSeason || !adminTierSettingsBody) return;
@@ -733,11 +734,14 @@ async function loadAdminSeasonTierSettings(session = adminSeasonsSession) {
       adminTierSettingsBody.append(row);
     });
     const editable = result.selectedSeason.status === "active" && result.selectedSeason.phase === "preseason";
-    adminTierSettingsSave.disabled = !editable;
+    adminTierSettingsEditable = editable;
+    adminTierSettingsSave.disabled = !adminTierSettingsEditable;
     adminTierSettingsFeedback.textContent = editable
       ? "Temporada " + result.selectedSeason.name + " · editable durante pretemporada y antes de generar el calendario."
       : "Configuración histórica o bloqueada: solo lectura.";
   } catch (error) {
+    adminTierSettingsEditable = false;
+    if (adminTierSettingsSave) adminTierSettingsSave.disabled = true;
     adminTierSettingsFeedback.textContent = error.message || "No fue posible consultar la configuración.";
     const row = document.createElement("tr"); const cell = document.createElement("td");
     cell.colSpan = 5; cell.textContent = "No se pudo cargar la configuración."; row.append(cell); adminTierSettingsBody.append(row);
@@ -774,7 +778,7 @@ adminTierSettingsSave?.addEventListener("click", async () => {
   } catch (error) {
     adminTierSettingsFeedback.textContent = error.message || "No fue posible guardar la configuración.";
   } finally {
-    adminTierSettingsSave.disabled = false;
+    adminTierSettingsSave.disabled = !adminTierSettingsEditable;
   }
 });
 

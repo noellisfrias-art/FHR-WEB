@@ -30,11 +30,15 @@ export default async function handler(request,response){
     const supabase=getSupabaseAdmin();const actor=await getActor(supabase,auth.user);if(actor.error)return response.status(actor.error.status).json({error:actor.error.message});
     const isAdmin=["super_admin","operations_admin"].includes(actor.adminRole);
     if(request.method==="GET"){
-      const [{data:season,error:seasonError},{data:tiers,error:tiersError}]=await Promise.all([
-        supabase.from("seasons").select("id,name,season_number,status,phase,is_current").eq("is_current",true).maybeSingle(),
-        supabase.from("tiers").select("id,name,sort_order").eq("is_active",true).order("sort_order")
-      ]);
-      if(seasonError)throw seasonError;if(tiersError)throw tiersError;
+      const {data:season,error:seasonError}=await supabase.from("seasons")
+        .select("id,name,season_number,status,phase,is_current").eq("is_current",true).maybeSingle();
+      if(seasonError)throw seasonError;
+      const {data:tierSettings,error:tiersError}=season?.id
+        ? await supabase.from("season_tier_settings").select("tier_id,tier_name,sort_order,is_active")
+            .eq("season_id",season.id).eq("is_active",true).order("sort_order")
+        : {data:[],error:null};
+      if(tiersError)throw tiersError;
+      const tiers=(tierSettings||[]).map(t=>({id:t.tier_id,name:t.tier_name,sort_order:t.sort_order}));
       const franchiseIds=[...new Set(actor.staff.map(row=>row.franchise_id))];
       let myFranchises=[];
       if(franchiseIds.length){
@@ -53,10 +57,10 @@ export default async function handler(request,response){
       let allRegistrations=[];
       if(isAdmin && season?.id){
         const {data,error}=await supabase.from("season_franchise_tier_registrations")
-          .select("id,season_id,franchise_id,tier_id,status,submitted_at,seasons(name),franchises(name),tiers(name)")
+          .select("id,season_id,franchise_id,tier_id,status,submitted_at,franchises(name)")
           .eq("season_id",season.id).order("submitted_at",{ascending:true});
         if(error)throw error;
-        allRegistrations=(data||[]).map(r=>({id:r.id,status:r.status,submitted_at:r.submitted_at,season_name:r.seasons?.name||season.name,franchise_name:r.franchises?.name||"Franquicia",tier_name:r.tiers?.name||"Tier"}));
+        allRegistrations=(data||[]).map(r=>({id:r.id,status:r.status,submitted_at:r.submitted_at,season_name:season.name,franchise_name:r.franchises?.name||"Franquicia",tier_name:tierNames.get(Number(r.tier_id))||"Tier"}));
       }
       return response.status(200).json({ok:true,season:season||null,tiers:tiers||[],myFranchises,registrations,allRegistrations});
     }
@@ -70,24 +74,21 @@ export default async function handler(request,response){
       if(!season||season.status!=="active"||season.phase!=="preseason")return response.status(409).json({error:"Las inscripciones solo están abiertas durante la pretemporada de la temporada vigente."});
       const tierIds=[...new Set((Array.isArray(body.tierIds)?body.tierIds:[]).map(Number))];
       if(!tierIds.length||tierIds.some(id=>!Number.isSafeInteger(id)||id<=0))return response.status(400).json({error:"Selecciona al menos un Tier válido."});
-      const {data:tiers,error:tiersError}=await supabase.from("tiers").select("id").in("id",tierIds).eq("is_active",true);
-      if(tiersError)throw tiersError;if((tiers||[]).length!==tierIds.length)return response.status(400).json({error:"Uno o más Tiers no están disponibles."});
-      const {data:alreadyApproved,error:approvedError}=await supabase.from("season_franchise_tier_registrations")
-        .select("tier_id").eq("season_id",season.id).eq("franchise_id",franchiseId).in("tier_id",tierIds).eq("status","approved");
-      if(approvedError)throw approvedError;
-      if((alreadyApproved||[]).length)return response.status(409).json({error:"Uno o más Tiers ya están aprobados. Para modificarlos se requiere intervención administrativa."});
-      const rows=tierIds.map(tierId=>({season_id:season.id,franchise_id:franchiseId,tier_id:tierId,status:"pending",submitted_by:auth.user.id,submitted_at:new Date().toISOString(),reviewed_by:null,reviewed_at:null,review_note:null,updated_at:new Date().toISOString()}));
+      const {data:tiers,error:tiersError}=await supabase.from("season_tier_settings")
+        .select("tier_id").eq("season_id",season.id).eq("is_active",true).in("tier_id",tierIds);
+      if(tiersError)throw tiersError;
+      if((tiers||[]).length!==tierIds.length)return response.status(400).json({error:"Uno o más Tiers no están disponibles en esta temporada."});
+      const now=new Date().toISOString();
+      const {error:withdrawError}=await supabase.from("season_franchise_tier_registrations")
+        .update({status:"withdrawn",updated_at:now}).eq("season_id",season.id).eq("franchise_id",franchiseId).eq("status","registered");
+      if(withdrawError)throw withdrawError;
+      const rows=tierIds.map(tierId=>({season_id:season.id,franchise_id:franchiseId,tier_id:tierId,status:"registered",submitted_by:auth.user.id,submitted_at:now,reviewed_by:null,reviewed_at:null,review_note:null,updated_at:now}));
       const {data,error}=await supabase.from("season_franchise_tier_registrations").upsert(rows,{onConflict:"season_id,franchise_id,tier_id"}).select("id,tier_id,status");
       if(error)throw error;
       return response.status(200).json({ok:true,registrations:data||[]});
     }
     if(body.action==="review"){
-      if(!isAdmin)return response.status(403).json({error:"Solo administración puede revisar inscripciones."});
-      if(!validId(body.registrationId)||!["approved","rejected"].includes(body.status))return response.status(400).json({error:"Solicitud o decisión no válida."});
-      const {data,error}=await supabase.from("season_franchise_tier_registrations").update({status:body.status,reviewed_by:auth.user.id,reviewed_at:new Date().toISOString(),review_note:String(body.note||"").slice(0,500),updated_at:new Date().toISOString()})
-        .eq("id",body.registrationId).eq("status","pending").select("id,status").maybeSingle();
-      if(error)throw error;if(!data)return response.status(409).json({error:"La solicitud ya fue revisada o no existe."});
-      return response.status(200).json({ok:true,registration:data});
+      return response.status(410).json({error:"Las inscripciones ordinarias las realizan directamente los GM/AGM; no requieren aprobación administrativa."});
     }
     if(body.action==="create_franchise"){
       if(actor.adminRole!=="super_admin")return response.status(403).json({error:"Solo Super Admin puede registrar nuevas franquicias."});

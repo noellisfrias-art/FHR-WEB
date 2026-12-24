@@ -1455,8 +1455,8 @@ async function loadSeasonFranchiseRegistrations(session, access) {
       franchiseSelect.onchange=()=>{
         tierOptions.querySelectorAll('input[name="tierIds"]').forEach(input=>{
           const row=(result.registrations||[]).find(item=>Number(item.franchise_id)===Number(franchiseSelect.value)&&Number(item.tier_id)===Number(input.value));
-          input.checked=Boolean(row && row.status!=="rejected");
-          input.disabled=Boolean(row && row.status==="approved");
+          input.checked=Boolean(row && row.status==="registered");
+          input.disabled=false;
         });
         renderMyRows();
       };

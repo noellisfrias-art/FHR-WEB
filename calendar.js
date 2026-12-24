@@ -33,12 +33,10 @@ function render() {
 async function loadCalendar() {
   try {
     status.textContent = "CONSULTANDO SUPABASE";
-    const {data: seasonData} = await supabase.from("seasons").select("id,name").eq("is_current",true).maybeSingle();
-    const url = seasonData ? "/api/calendar?seasonId=" + seasonData.id : "/api/calendar";
-    const response = await fetch(url,{cache:"no-store"}), result = await response.json();
+    const response = await fetch("/api/calendar",{cache:"no-store"}), result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar el calendario.");
     allMatches = result.matches || [];
-    status.textContent = allMatches.length ? (seasonData?.name || "TEMPORADA ACTUAL").toUpperCase() : "CALENDARIO PENDIENTE";
+    status.textContent = allMatches.length ? "TEMPORADA ACTUAL · SUPABASE" : "CALENDARIO PENDIENTE";
     render();
   } catch (e) { status.textContent = "ERROR DE CALENDARIO"; list.textContent = e.message; }
 }

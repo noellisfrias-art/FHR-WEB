@@ -60,10 +60,6 @@ const adminSeasonsBody = document.querySelector("#admin-seasons-body");
 const adminSeasonsFeedback = document.querySelector("#admin-seasons-feedback");
 const adminSeasonsRefresh = document.querySelector("#admin-seasons-refresh");
 const adminSeasonReset = document.querySelector("#admin-season-reset");
-const adminCalendarSeason = document.querySelector("#admin-calendar-season");
-const adminCalendarStart = document.querySelector("#admin-calendar-start");
-const adminCalendarGenerate = document.querySelector("#admin-calendar-generate");
-const adminCalendarFeedback = document.querySelector("#admin-calendar-feedback");
 let adminSeasonsSession = null;
 const adminDraftRefresh = document.querySelector("#admin-draft-refresh");
 const adminDraftFeedback = document.querySelector("#admin-draft-feedback");
@@ -583,78 +579,6 @@ function editSeason(season) {
   adminSeasonsForm.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function loadAdminCalendar(session = adminSeasonsSession) {
-  if (!session?.access_token || !adminCalendarSeason || !adminCalendarFeedback || !adminCalendarGenerate) return;
-  const seasonId = adminCalendarSeason.value;
-  if (!seasonId) {
-    adminCalendarFeedback.textContent = "Selecciona una temporada para consultar o generar sus enfrentamientos.";
-    adminCalendarGenerate.disabled = true;
-    return;
-  }
-  adminCalendarGenerate.disabled = true;
-  adminCalendarFeedback.textContent = "Consultando partidos guardados en Supabase…";
-  try {
-    const response = await fetch("/api/admin/calendar?seasonId=" + encodeURIComponent(seasonId), {
-      headers: { Authorization: "Bearer " + session.access_token },
-      cache: "no-store"
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar el calendario.");
-    const matches = result.matches || [];
-    if (matches.length) {
-      const byTier = new Map();
-      matches.forEach(match => byTier.set(match.tier?.name || "Tier", (byTier.get(match.tier?.name || "Tier") || 0) + 1));
-      const summary = Array.from(byTier.entries()).map(([tier, count]) => tier + ": " + count).join(" · ");
-      adminCalendarFeedback.textContent = "Calendario existente: " + matches.length + " partidos. " + summary + ". No se permite duplicarlo.";
-      adminCalendarGenerate.disabled = true;
-    } else {
-      adminCalendarFeedback.textContent = "Esta temporada todavía no tiene calendario. Puedes generar los 264 enfrentamientos aleatorios.";
-      adminCalendarGenerate.disabled = false;
-    }
-  } catch (error) {
-    adminCalendarFeedback.textContent = error.message || "No fue posible consultar el calendario.";
-    adminCalendarGenerate.disabled = true;
-  }
-}
-
-adminCalendarSeason?.addEventListener("change", () => loadAdminCalendar());
-
-adminCalendarGenerate?.addEventListener("click", async () => {
-  const session = adminSeasonsSession;
-  const seasonId = adminCalendarSeason?.value;
-  if (!session?.access_token || !seasonId) {
-    adminCalendarFeedback.textContent = "Inicia sesión como Super Admin y selecciona una temporada.";
-    return;
-  }
-  if (!window.confirm("¿Generar el calendario aleatorio para esta temporada? Se crearán 264 partidos (4 Tiers, 11 jornadas por Tier). Si ya existen partidos, no se reemplazarán.")) return;
-
-  adminCalendarGenerate.disabled = true;
-  adminCalendarFeedback.textContent = "Sorteando franquicias y guardando los 264 encuentros en Supabase…";
-  try {
-    const response = await fetch("/api/admin/calendar", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + session.access_token,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        seasonId,
-        startDate: adminCalendarStart?.value || null
-      }),
-      cache: "no-store"
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible generar el calendario.");
-    adminCalendarFeedback.textContent =
-      "Calendario generado para " + result.season + ": " + result.totalMatches +
-      " partidos · " + result.matchdays + " jornadas por Tier. Ya está guardado en Supabase.";
-    await loadAdminCalendar(session);
-  } catch (error) {
-    adminCalendarFeedback.textContent = error.message || "No fue posible generar el calendario.";
-    adminCalendarGenerate.disabled = false;
-  }
-});
-
 async function loadAdminSeasons(session = adminSeasonsSession) {
   if (!session?.access_token || !adminSeasonsBody) return;
   adminSeasonsSession = session;
@@ -668,18 +592,6 @@ async function loadAdminSeasons(session = adminSeasonsSession) {
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar temporadas.");
     const seasons = result.seasons || [];
-    if (adminCalendarSeason) {
-      const previousSelection = adminCalendarSeason.value;
-      adminCalendarSeason.replaceChildren(new Option("Seleccionar temporada", ""));
-      seasons.forEach(season => {
-        const label = (season.name || ("Temporada " + season.season_number)) + (season.is_current ? " · ACTUAL" : "");
-        adminCalendarSeason.add(new Option(label, String(season.id)));
-      });
-      const keepPrevious = seasons.some(season => String(season.id) === previousSelection);
-      const preferred = seasons.find(season => season.is_current) || seasons[0];
-      adminCalendarSeason.value = keepPrevious ? previousSelection : (preferred ? String(preferred.id) : "");
-      await loadAdminCalendar(session);
-    }
     if (!seasons.length) {
       const row = document.createElement("tr");
       const cell = document.createElement("td");
@@ -1384,10 +1296,6 @@ async function checkAdminAccess(session) {
     if (adminDraftSection) {
       adminDraftSection.hidden = result.role !== "super_admin";
       if (result.role === "super_admin") void loadDraftEligibility(session);
-    }
-    if (adminSeasonsSection) {
-      adminSeasonsSection.hidden = result.role !== "super_admin";
-      if (result.role === "super_admin") void loadAdminSeasons(session);
     }
 
     if (isAdmin) {

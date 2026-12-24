@@ -285,14 +285,17 @@ export default async function handler(request, response) {
       const gm = gmAssignment ? peopleById.get(gmAssignment.person_id) : null;
       const agm = agmAssignment ? peopleById.get(agmAssignment.person_id) : null;
 
-      const tierBudgets = (tiers || []).map(tier => {
+      const tierBudgets = configuredTiers.map(tier => {
+        const settings = seasonTierById.get(Number(tier.id));
         const used = franchiseBudgetTotals.get(`${franchise.id}:${tier.id}`) || 0;
-        const cap = Number(tier.salary_cap) || 0;
+        const cap = Number(settings.salary_cap) || 0;
         const available = cap - used;
         const unpricedPlayers = franchiseUnpricedTotals.get(`${franchise.id}:${tier.id}`) || 0;
         return {
           tier_id: tier.id,
-          tier: tier.name,
+          tier: settings.tier_name,
+          mmr_min: settings.mmr_min,
+          mmr_max: settings.mmr_max,
           salary_cap: cap,
           used_mmr: used,
           available_mmr: available,

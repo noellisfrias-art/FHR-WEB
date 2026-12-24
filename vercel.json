@@ -1,4 +1,8 @@
 {
+  "rewrites": [
+    { "source": "/api/calendar", "destination": "/api/admin/calendar?public=1" },
+    { "source": "/api/cron/season-phases", "destination": "/api/admin/seasons?cron=1" }
+  ],
   "crons": [
     {
       "path": "/api/cron/season-phases",

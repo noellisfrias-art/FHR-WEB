@@ -738,15 +738,17 @@ async function loadAdminSeasonTierSettings(session = adminSeasonsSession) {
       row.append(name, makeNumberCell("mmr_min", tier.mmr_min), makeNumberCell("mmr_max", tier.mmr_max), makeNumberCell("salary_cap", tier.salary_cap), activeCell);
       adminTierSettingsBody.append(row);
     });
-    const editable = result.selectedSeason.status === "active" && result.selectedSeason.phase === "preseason";
+    const editable = Boolean(result.canEdit);
     adminTierSettingsEditable = editable;
     adminTierSettingsSave.disabled = !adminTierSettingsEditable;
+    if (adminTierCreateSubmit) adminTierCreateSubmit.disabled = !adminTierSettingsEditable;
     adminTierSettingsFeedback.textContent = editable
       ? "Temporada " + result.selectedSeason.name + " · editable durante pretemporada y antes de generar el calendario."
-      : "Configuración histórica o bloqueada: solo lectura.";
+      : result.hasCalendar ? "El calendario ya fue generado. La configuración queda bloqueada." : "Configuración histórica o fuera de pretemporada: solo lectura.";
   } catch (error) {
     adminTierSettingsEditable = false;
     if (adminTierSettingsSave) adminTierSettingsSave.disabled = true;
+    if (adminTierCreateSubmit) adminTierCreateSubmit.disabled = true;
     adminTierSettingsFeedback.textContent = error.message || "No fue posible consultar la configuración.";
     const row = document.createElement("tr"); const cell = document.createElement("td");
     cell.colSpan = 5; cell.textContent = "No se pudo cargar la configuración."; row.append(cell); adminTierSettingsBody.append(row);

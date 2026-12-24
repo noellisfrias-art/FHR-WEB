@@ -106,7 +106,7 @@ export default async function handler(request, response) {
     rows.sort((a,b) => a.sort_order - b.sort_order);
     const active = rows.filter(r => r.is_active);
     for (let i = 1; i < active.length; i++) {
-      if (active[i].mmr_min <= active[i-1].mmr_max) {
+      if (active[i].mmr_max >= active[i-1].mmr_min) {
         return response.status(400).json({ error: "Los rangos MMR de los Tiers activos no pueden traslaparse." });
       }
     }

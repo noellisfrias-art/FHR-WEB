@@ -115,6 +115,16 @@ export default async function handler(req, res) {
       });
     }
 
+    const { data: approvedRegistrations, error: registrationsError } = await db
+      .from("season_franchise_tier_registrations")
+      .select("franchise_id,tier_id")
+      .eq("season_id", seasonId)
+      .eq("status", "approved");
+    if (registrationsError) throw registrationsError;
+    if (!approvedRegistrations?.length) {
+      return res.status(422).json({ ok: false, error: "No hay franquicias inscritas y aprobadas por Tier para esta temporada. Primero abre las inscripciones y aprueba las solicitudes de los GM." });
+    }
+    const approvedKeys = new Set(approvedRegistrations.map(row => String(row.franchise_id) + ":" + String(row.tier_id)));
     const { data: teams, error: teamsError } = await db.from("teams")
       .select("id,name,tier_id,franchise_id")
       .eq("is_active", true).order("id");
@@ -130,7 +140,10 @@ export default async function handler(req, res) {
     const rows = [];
     const tierSummary = [];
     for (const tier of tiers) {
-      const group = (teams || []).filter(team => Number(team.tier_id) === Number(tier.id));
+      const group = (teams || []).filter(team =>
+        Number(team.tier_id) === Number(tier.id) &&
+        approvedKeys.has(String(team.franchise_id) + ":" + String(team.tier_id))
+      );
       const franchiseIds = new Set(group.map(team => Number(team.franchise_id)));
       if (group.length !== 12 || franchiseIds.size !== 12) {
         return res.status(422).json({

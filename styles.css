@@ -554,21 +554,21 @@ body{background:#0b0e13;color:#e5e7eb}
 }
 
 
-/* FHR — identidad uniforme de escudos en todas las fichas de franquicia */
+/* FHR — uniformar escudos sin alterar la posición original de Itztli Solar */
 .franchise-profile .profile-mark-logo{
-  position:absolute!important;
-  top:50%!important;
-  right:28px!important;
-  bottom:auto!important;
-  left:auto!important;
-  width:190px!important;
-  height:190px!important;
-  transform:translateY(-50%)!important;
-  opacity:1!important;
+  position:absolute;
+  top:50%;
+  right:8%;
+  bottom:auto;
+  left:auto;
+  width:210px;
+  height:210px;
+  transform:translateY(-50%);
+  opacity:1;
   z-index:0;
-  display:block!important;
-  border:0!important;
-  background:transparent!important;
+  display:block;
+  border:0;
+  background:transparent;
 }
 .franchise-profile .profile-mark-logo img{
   display:block;
@@ -576,27 +576,45 @@ body{background:#0b0e13;color:#e5e7eb}
   height:100%;
   object-fit:contain;
   object-position:center;
-  opacity:1!important;
+  opacity:1;
   filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));
+}
+/* Itztli Solar conserva su tamaño y anclaje visual originales. */
+.franchise-profile[data-profile="itztli-solar"] .profile-mark-logo{
+  top:50%;
+  right:8%;
+  width:210px;
+  height:210px;
+  transform:translateY(-50%);
+  opacity:1;
 }
 @media(max-width:900px){
   .franchise-profile .profile-mark-logo{
-    top:50%!important;
-    right:18px!important;
-    width:150px!important;
-    height:150px!important;
-    transform:translateY(-50%)!important;
-    opacity:1!important;
+    top:50%;
+    right:8%;
+    width:175px;
+    height:175px;
+    transform:translateY(-50%);
+    opacity:1;
   }
 }
 @media(max-width:720px){
   .franchise-profile .profile-mark-logo{
-    top:auto!important;
-    right:8px!important;
-    bottom:8px!important;
-    width:112px!important;
-    height:112px!important;
-    transform:none!important;
-    opacity:1!important;
+    top:auto;
+    right:8px;
+    bottom:8px;
+    width:112px;
+    height:112px;
+    transform:none;
+    opacity:1;
+  }
+  .franchise-profile[data-profile="itztli-solar"] .profile-mark-logo{
+    top:auto;
+    right:8px;
+    bottom:8px;
+    width:112px;
+    height:112px;
+    transform:none;
+    opacity:1;
   }
 }

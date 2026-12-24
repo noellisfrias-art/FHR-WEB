@@ -1301,17 +1301,14 @@ async function loadSeasonFranchiseRegistrations(session, access) {
         if (!rows.length) { const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=3; td.textContent="Aún no hay solicitudes para esta franquicia."; tr.append(td); tableBody.append(tr); return; }
         rows.forEach(row=>{const tr=document.createElement("tr"); [row.tier_name,({pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"}[row.status]||row.status),new Date(row.submitted_at).toLocaleDateString("es-MX")].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});tableBody.append(tr)});
       };
-      if(franchiseSelect.dataset.registrationBound!=="true"){
-        franchiseSelect.dataset.registrationBound="true";
-        franchiseSelect.addEventListener("change",()=>{
-          tierOptions.querySelectorAll('input[name="tierIds"]').forEach(input=>{
-            const row=(result.registrations||[]).find(item=>Number(item.franchise_id)===Number(franchiseSelect.value)&&Number(item.tier_id)===Number(input.value));
-            input.checked=Boolean(row && row.status!=="rejected");
-            input.disabled=Boolean(row && row.status==="approved");
-          });
-          renderMyRows();
+      franchiseSelect.onchange=()=>{
+        tierOptions.querySelectorAll('input[name="tierIds"]').forEach(input=>{
+          const row=(result.registrations||[]).find(item=>Number(item.franchise_id)===Number(franchiseSelect.value)&&Number(item.tier_id)===Number(input.value));
+          input.checked=Boolean(row && row.status!=="rejected");
+          input.disabled=Boolean(row && row.status==="approved");
         });
-      }
+        renderMyRows();
+      };
       franchiseSelect.dispatchEvent(new Event("change"));
       renderMyRows();
     }

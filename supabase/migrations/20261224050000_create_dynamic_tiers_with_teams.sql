@@ -1,3 +1,4 @@
+
 create or replace function public.fhr_create_tier_with_teams(
   p_season_id bigint,
   p_tier_name text,
@@ -39,12 +40,22 @@ begin
   if exists(select 1 from public.tiers where lower(name) = lower(v_name)) then
     raise exception 'Ya existe un Tier con ese nombre.';
   end if;
+  if exists(
+    select 1 from public.season_tier_settings st
+    where st.season_id = p_season_id and st.is_active = true
+      and not (st.mmr_max < p_mmr_min or st.mmr_min > p_mmr_max)
+  ) then
+    raise exception 'El rango MMR del nuevo Tier se traslapa con otro Tier activo de esta temporada.';
+  end if;
   select coalesce(max(level),0)+1, coalesce(max(sort_order),0)+1 into v_level,v_sort_order from public.tiers;
   insert into public.tiers(name,level,sort_order,mmr_min,mmr_max,salary_cap,is_active,updated_at)
   values(v_name,v_level,v_sort_order,p_mmr_min,p_mmr_max,p_salary_cap,true,now())
   returning id into v_tier_id;
   insert into public.teams(name,franchise_id,tier_id,is_active,updated_at)
-  select 'Equipo ' || regexp_replace(v_name, '^Tier\\s*', '', 'i'), f.id,v_tier_id,true,now()
+  select case when lower(left(v_name,5)) = 'tier '
+              then 'Equipo ' || substring(v_name from 6)
+              else 'Equipo ' || v_name end,
+         f.id,v_tier_id,true,now()
   from public.franchises f where f.is_active = true
   on conflict (franchise_id,tier_id) do nothing;
   get diagnostics v_team_count = row_count;

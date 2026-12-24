@@ -817,7 +817,7 @@ adminTierSettingsSave?.addEventListener("click", async () => {
     });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible guardar la configuración.");
-    adminTierSettingsFeedback.textContent = "Rangos MMR y Salary Cap guardados correctamente.";
+    adminTierSettingsFeedback.textContent = "Rangos MMR y Salary Cap guardados. Jugadores reclasificados: " + (result.reclassifiedReviews ?? 0) + ".";
     await loadAdminSeasonTierSettings(session);
   } catch (error) {
     adminTierSettingsFeedback.textContent = error.message || "No fue posible guardar la configuración.";

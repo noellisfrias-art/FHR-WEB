@@ -186,6 +186,15 @@ export default async function handler(request, response) {
     if (teamsError) throw teamsError;
     if (tiersError) throw tiersError;
 
+    const { data: seasonTierSettings, error: seasonTierSettingsError } = season?.id
+      ? await supabase.from("season_tier_settings")
+          .select("tier_id,tier_name,mmr_min,mmr_max,salary_cap,is_active,sort_order")
+          .eq("season_id", season.id).eq("is_active", true).order("sort_order")
+      : { data: [], error: null };
+    if (seasonTierSettingsError) throw seasonTierSettingsError;
+    const seasonTierById = new Map((seasonTierSettings || []).map(item => [Number(item.tier_id), item]));
+    const configuredTiers = (tiers || []).filter(tier => seasonTierById.has(Number(tier.id)));
+
     const today = getMexicoDate();
     const effectiveStaff = (staff || []).filter(item =>
       (!item.start_date || item.start_date <= today) &&

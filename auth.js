@@ -1449,7 +1449,7 @@ async function loadSeasonFranchiseRegistrations(session, access) {
         if (!tableBody) return;
         tableBody.replaceChildren();
         const rows=(result.registrations||[]).filter(row=>!franchiseSelect.value||Number(row.franchise_id)===Number(franchiseSelect.value));
-        if (!rows.length) { const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=3; td.textContent="Esta franquicia todavía no está inscrita en ningún Tier." tr.append(td); tableBody.append(tr); return; }
+        if (!rows.length) { const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=3; td.textContent="Esta franquicia todavía no está inscrita en ningún Tier."; tr.append(td); tableBody.append(tr); return; }
         rows.forEach(row=>{const tr=document.createElement("tr"); [row.tier_name,({registered:"Inscrita",withdrawn:"Retirada"}[row.status]||row.status),new Date(row.submitted_at).toLocaleDateString("es-MX")].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});tableBody.append(tr)});
       };
       franchiseSelect.onchange=()=>{

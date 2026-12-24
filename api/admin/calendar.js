@@ -19,12 +19,14 @@ function shuffled(items) {
 }
 function roundRobin(teams) {
   const rotation = shuffled(teams);
+  if (rotation.length % 2 === 1) rotation.push(null);
   const rounds = [];
   for (let round = 0; round < rotation.length - 1; round++) {
     const games = [];
     for (let i = 0; i < rotation.length / 2; i++) {
       const left = rotation[i];
       const right = rotation[rotation.length - 1 - i];
+      if (!left || !right) continue;
       const flip = Math.random() < 0.5;
       games.push({
         home_team_id: flip ? left.id : right.id,
@@ -115,51 +117,54 @@ export default async function handler(req, res) {
       });
     }
 
-    const { data: approvedRegistrations, error: registrationsError } = await db
+    const { data: registered, error: registrationsError } = await db
       .from("season_franchise_tier_registrations")
       .select("franchise_id,tier_id")
       .eq("season_id", seasonId)
-      .eq("status", "approved");
+      .eq("status", "registered");
     if (registrationsError) throw registrationsError;
-    if (!approvedRegistrations?.length) {
-      return res.status(422).json({ ok: false, error: "No hay franquicias inscritas y aprobadas por Tier para esta temporada. Primero abre las inscripciones y aprueba las solicitudes de los GM." });
+    if (!registered?.length) {
+      return res.status(422).json({ ok: false, error: "Todavía no hay franquicias inscritas por sus GM/AGM en esta temporada." });
     }
-    const approvedKeys = new Set(approvedRegistrations.map(row => String(row.franchise_id) + ":" + String(row.tier_id)));
+    const registeredKeys = new Set(registered.map(row => String(row.franchise_id) + ":" + String(row.tier_id)));
     const { data: teams, error: teamsError } = await db.from("teams")
       .select("id,name,tier_id,franchise_id")
       .eq("is_active", true).order("id");
     if (teamsError) throw teamsError;
-    const { data: tiers, error: tiersError } = await db.from("tiers")
-      .select("id,name,level").eq("is_active", true).order("sort_order");
+    const { data: tierSettings, error: tiersError } = await db.from("season_tier_settings")
+      .select("tier_id,tier_name,tier_level,sort_order")
+      .eq("season_id", seasonId).eq("is_active", true).order("sort_order");
     if (tiersError) throw tiersError;
-
-    if (!tiers || tiers.length !== 4) {
-      return res.status(422).json({ ok: false, error: "Se requieren exactamente cuatro Tiers activos para generar el calendario FHR." });
+    if (!tierSettings?.length) {
+      return res.status(422).json({ ok: false, error: "La temporada no tiene Tiers activos configurados." });
     }
 
     const rows = [];
     const tierSummary = [];
-    for (const tier of tiers) {
+    for (const tier of tierSettings) {
       const group = (teams || []).filter(team =>
-        Number(team.tier_id) === Number(tier.id) &&
-        approvedKeys.has(String(team.franchise_id) + ":" + String(team.tier_id))
+        Number(team.tier_id) === Number(tier.tier_id) &&
+        registeredKeys.has(String(team.franchise_id) + ":" + String(team.tier_id))
       );
+      if (!group.length) continue;
       const franchiseIds = new Set(group.map(team => Number(team.franchise_id)));
-      if (group.length !== 12 || franchiseIds.size !== 12) {
-        return res.status(422).json({
-          ok: false,
-          error: tier.name + ": se requieren 12 equipos activos, uno por cada franquicia. Actualmente hay " + group.length + " equipos y " + franchiseIds.size + " franquicias."
-        });
+      if (group.length !== franchiseIds.size) {
+        return res.status(422).json({ ok: false, error: tier.tier_name + ": hay más de un equipo de la misma franquicia inscrito." });
       }
-
+      if (group.length < 2) {
+        return res.status(422).json({ ok: false, error: tier.tier_name + ": se necesitan al menos 2 franquicias inscritas para crear enfrentamientos." });
+      }
       const rounds = roundRobin(group);
-      if (rounds.length !== 11 || rounds.some(round => round.length !== 6)) {
-        throw new Error("La generación de enfrentamientos no produjo 11 jornadas completas para " + tier.name + ".");
+      const expectedRounds = group.length % 2 === 0 ? group.length - 1 : group.length;
+      const expectedMatches = group.length * (group.length - 1) / 2;
+      const actualMatches = rounds.reduce((sum, round) => sum + round.length, 0);
+      if (rounds.length !== expectedRounds || actualMatches !== expectedMatches) {
+        throw new Error("La generación de enfrentamientos no produjo una vuelta completa para " + tier.tier_name + ".");
       }
       rounds.forEach((games, index) => games.forEach(game => {
         rows.push({
           season_id: seasonId,
-          tier_id: tier.id,
+          tier_id: tier.tier_id,
           home_team_id: game.home_team_id,
           away_team_id: game.away_team_id,
           matchday: index + 1,
@@ -170,12 +175,16 @@ export default async function handler(req, res) {
           created_by: auth.user.id
         });
       }));
-      tierSummary.push({ name: tier.name, teams: group.length, matchdays: rounds.length, matches: rounds.length * 6 });
+      tierSummary.push({
+        tier_id: tier.tier_id, name: tier.tier_name, teams: group.length,
+        matchdays: rounds.length, matches: actualMatches,
+        byes_per_matchday: group.length % 2
+      });
     }
-
-    if (rows.length !== 264) {
-      throw new Error("El calendario no alcanzó los 264 partidos esperados; no se guardó.");
+    if (!rows.length) {
+      return res.status(422).json({ ok: false, error: "Ningún Tier tiene al menos dos franquicias inscritas." });
     }
+    const maxMatchdays = Math.max(...tierSummary.map(tier => tier.matchdays));
 
     // Una sola inserción: PostgreSQL confirma los 264 partidos juntos o revierte todo.
     // El trigger check_team_once_per_matchday serializa jornadas y bloquea duplicados concurrentes.
@@ -192,8 +201,8 @@ export default async function handler(req, res) {
       season: season.name,
       totalMatches: inserted?.length || rows.length,
       tiers: tierSummary,
-      matchdays: 11,
-      matchesPerMatchday: 6
+      matchdays: maxMatchdays,
+      matchesPerMatchday: null
     });
   } catch (error) {
     console.error("FHR calendar admin error:", error);

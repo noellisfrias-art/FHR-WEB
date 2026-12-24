@@ -31,6 +31,35 @@ export default async function handler(request, response) {
   }
 
   try {
+    if (String(request.query?.cron || "") === "1") {
+      const secret = process.env.CRON_SECRET;
+      if (!secret || request.headers.authorization !== `Bearer ${secret}`) {
+        return response.status(401).json({ error: "No autorizado." });
+      }
+      if (request.method !== "GET") {
+        response.setHeader("Allow", "GET");
+        return response.status(405).json({ error: "Método no permitido." });
+      }
+      const supabase = getSupabaseAdmin();
+      const { data: scheduledSeasons, error: scheduledError } = await supabase.from("seasons")
+        .select("id,name,phase,start_date,playoffs_start_date,end_date");
+      if (scheduledError) throw scheduledError;
+      const today = mexicoToday();
+      const changes = [];
+      for (const season of scheduledSeasons || []) {
+        const phase = phaseForSeason(season, today);
+        if (phase === season.phase) continue;
+        const { error: updateError } = await supabase.from("seasons")
+          .update({ phase, updated_at: new Date().toISOString() }).eq("id", season.id);
+        if (updateError) throw updateError;
+        changes.push({ id: season.id, name: season.name, from: season.phase, to: phase });
+      }
+      return response.status(200).json({
+        ok: true, date: today, timezone: "America/Mexico_City",
+        updated: changes.length, changes
+      });
+    }
+
     const auth = await getAuthenticatedUser(request);
     if (auth.error) return response.status(auth.error.status).json({ error: auth.error.message });
     const authorization = await requireFhrAdmin(auth.user);

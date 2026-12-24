@@ -96,8 +96,7 @@ async function loadAdminCalendarStatus(session = adminCalendarSession) {
 
 async function loadAdminCalendarSeasons(sessionOverride = null) {
   if (!seasonSelect) return;
-  const {data:{session}} = await supabase.auth.getSession();
-  const activeSession = sessionOverride || session;
+  const activeSession = sessionOverride || (await supabase.auth.getSession()).data.session;
   adminCalendarSession = activeSession;
   if (!activeSession?.access_token) {
     seasonSelect.replaceChildren(new Option("Inicia sesión para consultar temporadas", ""));
@@ -133,7 +132,7 @@ seasonSelect?.addEventListener("change", () => loadAdminCalendarStatus());
 
 generate?.addEventListener("click", async () => {
   const {data:{session}} = await supabase.auth.getSession();
-  const activeSession = adminCalendarSession || session;
+  const activeSession = session || adminCalendarSession;
   if (!activeSession?.access_token) {
     feedback.textContent = "Inicia sesión como Super Admin.";
     generate.disabled = true;

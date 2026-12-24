@@ -130,23 +130,38 @@ async function loadAdminCalendarSeasons(sessionOverride = null) {
 
 seasonSelect?.addEventListener("change", () => loadAdminCalendarStatus());
 
-generate?.addEventListener("click", async () => {
-  const {data:{session}} = await supabase.auth.getSession();
-  const activeSession = session || adminCalendarSession;
-  if (!activeSession?.access_token) {
-    feedback.textContent = "Inicia sesión como Super Admin.";
-    generate.disabled = true;
+generate?.addEventListener("click", async (event) => {
+  event.preventDefault();
+  if (generate.disabled) {
+    feedback.textContent = feedback.textContent || "El generador todavía no está disponible. Revisa la temporada y los permisos.";
     return;
   }
-  if (!seasonSelect.value) {
-    feedback.textContent = "Selecciona una temporada.";
-    return;
-  }
-  if (!confirm("Se generará un calendario aleatorio de una vuelta para cada Tier. Cada franquicia enfrentará una vez a las otras 11 de su división. Se crearán 264 partidos. ¿Continuar?")) return;
 
+  // Mostrar respuesta inmediata: así el usuario sabe que el clic sí fue recibido.
   generate.disabled = true;
-  feedback.textContent = "Sorteando los enfrentamientos y guardando el calendario en Supabase…";
+  feedback.textContent = "Preparando la generación del calendario…";
+
   try {
+    let activeSession = adminCalendarSession;
+    if (!activeSession?.access_token) {
+      const current = await supabase.auth.getSession();
+      activeSession = current.data?.session || null;
+    }
+    if (!activeSession?.access_token) {
+      throw new Error("No se encontró una sesión activa. Cierra sesión y vuelve a entrar con Discord.");
+    }
+    if (!seasonSelect?.value) {
+      throw new Error("Selecciona una temporada antes de generar el calendario.");
+    }
+
+    const confirmed = window.confirm("Se generará un calendario aleatorio de una vuelta para cada Tier. Cada franquicia enfrentará una vez a las otras 11 de su división. Se crearán 264 partidos. ¿Continuar?");
+    if (!confirmed) {
+      feedback.textContent = "Generación cancelada. No se realizaron cambios.";
+      generate.disabled = false;
+      return;
+    }
+
+    feedback.textContent = "Sorteando los enfrentamientos y guardando el calendario en Supabase…";
     const response = await fetch("/api/admin/calendar", {
       method: "POST",
       headers: {
@@ -155,12 +170,14 @@ generate?.addEventListener("click", async () => {
       },
       body: JSON.stringify({
         seasonId: seasonSelect.value,
-        startDate: startDate.value || null
+        startDate: startDate?.value || null
       }),
       cache: "no-store"
     });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible generar el calendario.");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || ("No fue posible generar el calendario (HTTP " + response.status + ")."));
+    }
     feedback.textContent = "Calendario creado: " + result.totalMatches + " partidos · " +
       result.matchdays + " jornadas por Tier. Ya está guardado en Supabase.";
     await loadCalendar();

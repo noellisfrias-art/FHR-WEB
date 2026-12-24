@@ -1,8 +1,35 @@
-CREATE OR REPLACE FUNCTION public.fhr_create_tier_with_teams(p_season_id bigint, p_tier_name text, p_mmr_min integer, p_mmr_max integer, p_salary_cap integer)
- RETURNS TABLE(tier_id bigint, tier_name text, teams_created integer)
- LANGUAGE plpgsql
- SET search_path TO 'public'
-AS $function$
+create or replace function public.fhr_reclassify_season_tier_reviews(p_season_id bigint)
+returns integer
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_updated integer;
+begin
+  update public.player_season_tier_reviews r
+  set tier_id = (
+    select st.tier_id from public.season_tier_settings st
+    where st.season_id = p_season_id and st.is_active = true
+      and r.mmr is not null and r.mmr between st.mmr_min and st.mmr_max
+    order by st.sort_order limit 1
+  )
+  where r.season_id = p_season_id and r.tracker_status = 'verified';
+  get diagnostics v_updated = row_count;
+  return v_updated;
+end;
+$$;
+revoke all on function public.fhr_reclassify_season_tier_reviews(bigint) from public, anon, authenticated;
+grant execute on function public.fhr_reclassify_season_tier_reviews(bigint) to service_role;
+
+create or replace function public.fhr_create_tier_with_teams(
+  p_season_id bigint, p_tier_name text, p_mmr_min integer, p_mmr_max integer, p_salary_cap integer
+)
+returns table(tier_id bigint, tier_name text, teams_created integer)
+language plpgsql
+security invoker
+set search_path = public
+as $$
 declare
   v_level integer;
   v_sort_order integer;
@@ -64,5 +91,6 @@ begin
   perform public.fhr_reclassify_season_tier_reviews(p_season_id);
   return query select v_tier_id,v_name,v_team_count;
 end;
-$function$
-
+$$;
+revoke all on function public.fhr_create_tier_with_teams(bigint,text,integer,integer,integer) from public, anon, authenticated;
+grant execute on function public.fhr_create_tier_with_teams(bigint,text,integer,integer,integer) to service_role;

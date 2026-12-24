@@ -554,18 +554,21 @@ body{background:#0b0e13;color:#e5e7eb}
 }
 
 
-/* FHR — alineación uniforme de escudos en las fichas de franquicia */
+/* FHR — identidad uniforme de escudos en todas las fichas de franquicia */
 .franchise-profile .profile-mark-logo{
-  position:absolute;
-  top:62px;
-  right:28px;
-  bottom:auto;
-  width:190px;
-  height:190px;
-  transform:none;
-  opacity:.92;
+  position:absolute!important;
+  top:50%!important;
+  right:28px!important;
+  bottom:auto!important;
+  left:auto!important;
+  width:190px!important;
+  height:190px!important;
+  transform:translateY(-50%)!important;
+  opacity:1!important;
   z-index:0;
-  display:block;
+  display:block!important;
+  border:0!important;
+  background:transparent!important;
 }
 .franchise-profile .profile-mark-logo img{
   display:block;
@@ -573,10 +576,27 @@ body{background:#0b0e13;color:#e5e7eb}
   height:100%;
   object-fit:contain;
   object-position:center;
+  opacity:1!important;
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));
 }
 @media(max-width:900px){
-  .franchise-profile .profile-mark-logo{top:66px;right:18px;width:150px;height:150px;opacity:.78}
+  .franchise-profile .profile-mark-logo{
+    top:50%!important;
+    right:18px!important;
+    width:150px!important;
+    height:150px!important;
+    transform:translateY(-50%)!important;
+    opacity:1!important;
+  }
 }
 @media(max-width:720px){
-  .franchise-profile .profile-mark-logo{top:54px;right:8px;bottom:auto;width:112px;height:112px;transform:none;opacity:.22}
+  .franchise-profile .profile-mark-logo{
+    top:auto!important;
+    right:8px!important;
+    bottom:8px!important;
+    width:112px!important;
+    height:112px!important;
+    transform:none!important;
+    opacity:1!important;
+  }
 }

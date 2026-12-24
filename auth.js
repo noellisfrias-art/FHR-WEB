@@ -709,6 +709,9 @@ async function loadAdminSeasonTierSettings(session = adminSeasonsSession) {
     });
     if (previous && (result.seasons || []).some(s => String(s.id) === previous)) adminTierSettingsSeason.value = previous;
     if (!result.selectedSeason) {
+      adminTierSettingsEditable = false;
+      adminTierSettingsSave.disabled = true;
+      if (adminTierCreateSubmit) adminTierCreateSubmit.disabled = true;
       adminTierSettingsBody.innerHTML = '<tr><td colspan="5">Selecciona una temporada para configurar sus Tiers.</td></tr>';
       adminTierSettingsFeedback.textContent = "No hay una temporada seleccionada.";
       return;

@@ -54,9 +54,12 @@ export default async function handler(request, response) {
       if (!account || !account.tracker_url) {
         return response.status(400).json({ error: "La cuenta de Tracker no corresponde al jugador o no tiene enlace." });
       }
+      if (!tiers?.length) {
+        return response.status(409).json({ error: "Primero configura los rangos MMR de los Tiers para esta temporada." });
+      }
       const tier = (tiers || []).find(item => highestMmr >= item.mmr_min && highestMmr <= item.mmr_max);
       if (!tier) {
-        return response.status(400).json({ error: "El MMR máximo verificado debe estar dentro de los rangos oficiales de 700 a 1,573." });
+        return response.status(400).json({ error: "El MMR máximo verificado no pertenece a ningún rango activo de esta temporada." });
       }
       const { data: review, error: reviewError } = await supabase
         .from("player_season_tier_reviews")

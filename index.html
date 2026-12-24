@@ -706,6 +706,29 @@
             <thead><tr><th>EQUIPO</th><th>JUGADOR</th><th>TIER</th><th>MMR / COSTO</th><th>ACCIÓN</th></tr></thead>
             <tbody id="franchise-roster-body"><tr><td colspan="5">Cargando plantillas…</td></tr></tbody>
           </table></div>
+
+          <div class="admin-module-heading"><div><span>08 / PARTICIPACIÓN DE TEMPORADA</span><h3>INSCRIPCIÓN DE FRANQUICIA POR TIER</h3><p>Solicita la participación de tu franquicia en los Tiers disponibles de la temporada vigente. La inscripción requiere aprobación administrativa.</p></div></div>
+          <div class="admin-registration-field"><label for="season-tier-registration-season">TEMPORADA VIGENTE</label><input id="season-tier-registration-season" type="text" readonly value="Consultando temporada…"></div>
+          <form class="admin-registration-form" id="season-tier-registration-form">
+            <div class="admin-registration-field"><label for="season-tier-registration-franchise">FRANQUICIA</label><select id="season-tier-registration-franchise" required><option value="">Seleccionar franquicia</option></select></div>
+            <div class="admin-registration-field"><label>TIERS SOLICITADOS</label><div id="season-tier-registration-options" class="season-tier-options"><p>Consultando Tiers…</p></div></div>
+            <button class="button button-gold" id="season-tier-registration-submit" type="submit">Enviar solicitud de inscripción</button>
+          </form>
+          <p class="admin-feedback" id="season-tier-registration-feedback" role="status" aria-live="polite">Las solicitudes aprobadas formarán parte de la participación oficial de la temporada.</p>
+          <div class="admin-table-wrap"><table class="admin-players-table"><thead><tr><th>TIER</th><th>ESTADO</th><th>FECHA</th></tr></thead><tbody id="season-tier-registration-body"><tr><td colspan="3">Cargando inscripciones…</td></tr></tbody></table></div>
+        </section>
+
+        <section class="admin-module" id="admin-season-franchise-registrations" hidden>
+          <div class="admin-module-heading"><div><span>08 / CONTROL DE PARTICIPACIÓN</span><h3>INSCRIPCIONES POR TEMPORADA Y TIER</h3><p>Revisa y aprueba las solicitudes de GM/AGM. La administración conserva el alta de nuevas franquicias.</p></div></div>
+          <p class="admin-feedback" id="admin-season-franchise-feedback" role="status" aria-live="polite">Cargando solicitudes…</p>
+          <div class="admin-table-wrap"><table class="admin-players-table"><thead><tr><th>TEMPORADA</th><th>FRANQUICIA</th><th>TIER</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead><tbody id="admin-season-franchise-body"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>
+          <div class="admin-module-heading"><div><span>09 / CRECIMIENTO FHR</span><h3>REGISTRAR NUEVA FRANQUICIA</h3><p>El alta crea la franquicia institucional y sus cuatro equipos base, uno por cada Tier activo. No altera temporadas anteriores.</p></div></div>
+          <form class="admin-registration-form" id="admin-new-franchise-form">
+            <div class="admin-registration-field"><label for="admin-new-franchise-name">NOMBRE DE FRANQUICIA</label><input id="admin-new-franchise-name" maxlength="80" required></div>
+            <div class="admin-registration-field"><label for="admin-new-franchise-short">SIGLAS / NOMBRE CORTO</label><input id="admin-new-franchise-short" maxlength="16" required></div>
+            <button class="button button-gold" type="submit">Registrar franquicia</button>
+          </form>
+          <p class="admin-feedback" id="admin-new-franchise-feedback" role="status" aria-live="polite">Solo Super Admin puede registrar franquicias nuevas.</p>
         </section>
         <div class="admin-code-result" id="admin-code-result" hidden aria-live="polite"></div>
       </div>

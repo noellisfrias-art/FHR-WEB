@@ -682,6 +682,11 @@ const adminTierSettingsBody = document.querySelector("#admin-tier-settings-body"
 const adminTierSettingsFeedback = document.querySelector("#admin-tier-settings-feedback");
 const adminTierSettingsRefresh = document.querySelector("#admin-tier-settings-refresh");
 const adminTierSettingsSave = document.querySelector("#admin-tier-settings-save");
+const adminTierCreateName = document.querySelector("#admin-tier-create-name");
+const adminTierCreateMin = document.querySelector("#admin-tier-create-min");
+const adminTierCreateMax = document.querySelector("#admin-tier-create-max");
+const adminTierCreateCap = document.querySelector("#admin-tier-create-cap");
+const adminTierCreateSubmit = document.querySelector("#admin-tier-create-submit");
 let adminTierSettingsEditable = false;
 
 async function loadAdminSeasonTierSettings(session = adminSeasonsSession) {
@@ -750,6 +755,43 @@ async function loadAdminSeasonTierSettings(session = adminSeasonsSession) {
 
 adminTierSettingsSeason?.addEventListener("change", () => loadAdminSeasonTierSettings());
 adminTierSettingsRefresh?.addEventListener("click", () => loadAdminSeasonTierSettings());
+adminTierCreateSubmit?.addEventListener("click", async () => {
+  const session = adminSeasonsSession;
+  const seasonId = Number(adminTierSettingsSeason?.value);
+  const tier_name = adminTierCreateName?.value.trim() || "";
+  const mmr_min = Number(adminTierCreateMin?.value);
+  const mmr_max = Number(adminTierCreateMax?.value);
+  const salary_cap = Number(adminTierCreateCap?.value);
+  if (!session?.access_token || !seasonId || !tier_name ||
+      !Number.isInteger(mmr_min) || mmr_min < 0 ||
+      !Number.isInteger(mmr_max) || mmr_max <= mmr_min ||
+      !Number.isInteger(salary_cap) || salary_cap < 0) {
+    adminTierSettingsFeedback.textContent = "Completa el nombre, MMR mínimo, MMR máximo y Salary Cap con valores válidos.";
+    return;
+  }
+  adminTierCreateSubmit.disabled = true;
+  adminTierSettingsFeedback.textContent = "Creando Tier y sus equipos base…";
+  try {
+    const response = await fetch("/api/admin/season-tier-settings", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "create_tier", seasonId, tier_name, mmr_min, mmr_max, salary_cap }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible crear el Tier.");
+    adminTierCreateName.value = "";
+    adminTierCreateMin.value = "";
+    adminTierCreateMax.value = "";
+    adminTierCreateCap.value = "";
+    adminTierSettingsFeedback.textContent = result.message + " Equipos creados: " + (result.tier?.teams_created ?? 0) + ".";
+    await loadAdminSeasonTierSettings(session);
+  } catch (error) {
+    adminTierSettingsFeedback.textContent = error.message || "No fue posible crear el Tier.";
+  } finally {
+    adminTierCreateSubmit.disabled = false;
+  }
+});
 adminTierSettingsSave?.addEventListener("click", async () => {
   const session = adminSeasonsSession;
   if (!session?.access_token || !adminTierSettingsSeason.value) {

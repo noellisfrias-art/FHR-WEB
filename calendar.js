@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase = createClient("https://ekkphmfdttgaxntomyex.supabase.co", "sb_publishable_OR1l7O-3sOVTAcz6AQ902A_MqSHvQ-d");
 const $ = s => document.querySelector(s);
 const status = $("#calendar-status"), list = $("#calendar-matches");
-const tierTabs = [...document.querySelectorAll("[data-calendar-tier]")];
+const tierTabsContainer = document.querySelector(".calendar-tier-tabs");\nlet tierTabs = [];
 const view = $("#calendar-view"), roundSelect = $("#calendar-round"), teamSelect = $("#calendar-team");
 let allMatches = [], activeTier = "A";
 const tierName = t => String(t?.name || "").replace(/^Tier\s*/i, "").toUpperCase();
@@ -40,11 +40,6 @@ async function loadCalendar() {
     render();
   } catch (e) { status.textContent = "ERROR DE CALENDARIO"; list.textContent = e.message; }
 }
-tierTabs.forEach(tab => tab.addEventListener("click", () => {
-  activeTier = tab.dataset.calendarTier;
-  tierTabs.forEach(x => { const active = x === tab; x.classList.toggle("is-active",active); x.setAttribute("aria-selected",String(active)); });
-  render();
-}));
 view?.addEventListener("change", () => {
   $("#calendar-round-filter").hidden = view.value !== "round";
   $("#calendar-team-filter").hidden = view.value !== "team";
@@ -85,7 +80,7 @@ async function loadAdminCalendarStatus(session = adminCalendarSession) {
       feedback.textContent = "Calendario existente: " + matches.length + " partidos. " + summary + ". No se duplicará.";
       generate.disabled = true;
     } else {
-      feedback.textContent = "Temporada sin partidos. Puedes generar una vuelta aleatoria: 264 partidos, 11 jornadas por Tier.";
+      feedback.textContent = "Temporada sin partidos. Puedes generar una vuelta aleatoria para cada Tier con al menos dos franquicias inscritas.";
       generate.disabled = false;
     }
   } catch (error) {
@@ -154,7 +149,7 @@ generate?.addEventListener("click", async (event) => {
       throw new Error("Selecciona una temporada antes de generar el calendario.");
     }
 
-    const confirmed = window.confirm("Se generará un calendario aleatorio de una vuelta para cada Tier. Cada franquicia enfrentará una vez a las otras 11 de su división. Se crearán 264 partidos. ¿Continuar?");
+    const confirmed = window.confirm("Se generará una vuelta aleatoria para cada Tier con al menos dos franquicias inscritas. El número de jornadas y partidos se adaptará a los participantes. ¿Continuar?");
     if (!confirmed) {
       feedback.textContent = "Generación cancelada. No se realizaron cambios.";
       generate.disabled = false;
@@ -179,7 +174,7 @@ generate?.addEventListener("click", async (event) => {
       throw new Error(result.error || ("No fue posible generar el calendario (HTTP " + response.status + ")."));
     }
     feedback.textContent = "Calendario creado: " + result.totalMatches + " partidos · " +
-      result.matchdays + " jornadas por Tier. Ya está guardado en Supabase.";
+      result.matchdays + " jornadas como máximo. Ya está guardado en Supabase.";
     await loadCalendar();
     await loadAdminCalendarStatus(activeSession);
   } catch (error) {

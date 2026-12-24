@@ -312,7 +312,7 @@ export default async function handler(request, response) {
           id: team.id,
           name: team.name,
           tier_id: team.tier_id,
-          tier: (tiers || []).find(tier => tier.id === team.tier_id)?.name || null,
+          tier: seasonTierById.get(Number(team.tier_id))?.tier_name || (tiers || []).find(tier => tier.id === team.tier_id)?.name || null,
           roster: [...assignmentsByPerson.values()]
             .filter(assignment => assignment.team_id === team.id)
             .map(assignment => {

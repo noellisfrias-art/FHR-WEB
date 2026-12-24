@@ -791,7 +791,7 @@ adminTierCreateSubmit?.addEventListener("click", async () => {
   } catch (error) {
     adminTierSettingsFeedback.textContent = error.message || "No fue posible crear el Tier.";
   } finally {
-    adminTierCreateSubmit.disabled = false;
+    adminTierCreateSubmit.disabled = !adminTierSettingsEditable;
   }
 });
 adminTierSettingsSave?.addEventListener("click", async () => {

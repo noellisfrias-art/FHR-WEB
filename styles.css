@@ -606,3 +606,9 @@ body{background:#0b0e13;color:#e5e7eb}
     background:#171e28;
   }
 }
+
+.season-tier-options{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.season-tier-option{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid rgba(201,164,93,.35);background:rgba(201,164,93,.07);color:#f3f0e8;font-weight:800}
+.season-tier-option input{accent-color:#c9a45d;width:17px;height:17px}
+#admin-season-franchise-registrations .admin-table-wrap{margin:12px 0 22px}
+#admin-season-franchise-registrations .admin-players-table td .button{margin:3px}

@@ -39,15 +39,15 @@ export default async function handler(request, response) {
         return response.status(400).json({ error: "Jugador, cuenta o MMR máximo verificado no válidos." });
       }
       const { data: season, error: seasonError } = await supabase
-        .from("seasons").select("id,name").eq("is_current", true).maybeSingle();
+        .from("seasons").select("id,name,status,phase").eq("is_current", true).maybeSingle();
       if (seasonError) throw seasonError;
       if (!season) return response.status(409).json({ error: "No hay una temporada actual para registrar la revisión." });
 
       const [{ data: account, error: accountError }, { data: tiers, error: tiersError }] = await Promise.all([
         supabase.from("player_game_accounts")
           .select("id,person_id,tracker_url").eq("id", accountId).eq("person_id", personId).maybeSingle(),
-        supabase.from("tiers")
-          .select("id,name,mmr_min,mmr_max,salary_cap").eq("is_active", true)
+        supabase.from("season_tier_settings")
+          .select("tier_id,tier_name,mmr_min,mmr_max,salary_cap").eq("season_id", season.id).eq("is_active", true).order("sort_order")
       ]);
       if (accountError) throw accountError;
       if (tiersError) throw tiersError;
@@ -70,14 +70,14 @@ export default async function handler(request, response) {
           mmr_2v2: null,
           mmr_3v3: null,
           highest_mmr_mode: null,
-          tier_id: tier.id,
+          tier_id: tier.tier_id,
           reviewer_auth_user_id: auth.user.id,
           review_notes: typeof request.body?.reviewNotes === "string" ? request.body.reviewNotes.trim().slice(0, 1000) || null : null
         })
         .select("id,season_id,person_id,mmr,mmr_1v1,mmr_2v2,mmr_3v3,highest_mmr_mode,tier_id,reviewed_at")
         .single();
       if (reviewError) throw reviewError;
-      return response.status(200).json({ ok: true, review, tier });
+      return response.status(200).json({ ok: true, review, tier: { id: tier.tier_id, name: tier.tier_name, mmr_min: tier.mmr_min, mmr_max: tier.mmr_max, salary_cap: tier.salary_cap } });
     }
 
     const { data, error, count } = await supabase
@@ -110,12 +110,19 @@ export default async function handler(request, response) {
       for (const player of players) player.accounts = accountsByPerson.get(player.id) ?? [];
     }
 
-    const [{ data: season, error: seasonError }, { data: tiers, error: tiersError }] = await Promise.all([
-      supabase.from("seasons").select("id,name,season_number").eq("is_current", true).maybeSingle(),
-      supabase.from("tiers").select("id,name,mmr_min,mmr_max,salary_cap").eq("is_active", true).order("sort_order", { ascending: true })
-    ]);
+    const { data: season, error: seasonError } = await supabase.from("seasons")
+      .select("id,name,season_number").eq("is_current", true).maybeSingle();
     if (seasonError) throw seasonError;
+    const { data: seasonTierRows, error: tiersError } = season
+      ? await supabase.from("season_tier_settings")
+          .select("tier_id,tier_name,mmr_min,mmr_max,salary_cap,sort_order")
+          .eq("season_id", season.id).eq("is_active", true).order("sort_order", { ascending: true })
+      : { data: [], error: null };
     if (tiersError) throw tiersError;
+    const tiers = (seasonTierRows || []).map(tier => ({
+      id: tier.tier_id, name: tier.tier_name, mmr_min: tier.mmr_min,
+      mmr_max: tier.mmr_max, salary_cap: tier.salary_cap
+    }));
     let reviews = [];
     if (season && players.length) {
       const { data: reviewRows, error: reviewError } = await supabase

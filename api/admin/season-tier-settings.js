@@ -52,7 +52,7 @@ export default async function handler(request, response) {
       if (!validId(selectedId)) return response.status(200).json({ ok: true, seasons: seasons || [], selectedSeason: null, tiers: [] });
       const selectedSeason = (seasons || []).find(s => Number(s.id) === selectedId);
       if (!selectedSeason) return response.status(404).json({ error: "La temporada seleccionada no existe." });
-      await ensureSeasonSettings(supabase, selectedId);
+      if (selectedSeason.status !== "completed") await ensureSeasonSettings(supabase, selectedId);
       const { data: tiers, error: tiersError } = await supabase.from("season_tier_settings")
         .select("id,tier_id,tier_name,tier_level,sort_order,mmr_min,mmr_max,salary_cap,is_active")
         .eq("season_id", selectedId).order("sort_order");

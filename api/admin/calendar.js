@@ -186,7 +186,7 @@ export default async function handler(req, res) {
     }
     const maxMatchdays = Math.max(...tierSummary.map(tier => tier.matchdays));
 
-    // Una sola inserción: PostgreSQL confirma los 264 partidos juntos o revierte todo.
+    // Una sola inserción: PostgreSQL confirma todos los partidos juntos o revierte todo.
     // El trigger check_team_once_per_matchday serializa jornadas y bloquea duplicados concurrentes.
     const { data: inserted, error: insertError } = await db.from("matches").insert(rows).select("id");
     if (insertError) {

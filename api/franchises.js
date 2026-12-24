@@ -175,8 +175,7 @@ export default async function handler(request, response) {
         .select("id, name, franchise_id, tier_id")
         .eq("is_active", true),
       supabase.from("tiers")
-        .select("id, name, salary_cap, sort_order")
-        .eq("is_active", true)
+        .select("id, name, sort_order")
         .order("sort_order", { ascending: true })
     ]);
 

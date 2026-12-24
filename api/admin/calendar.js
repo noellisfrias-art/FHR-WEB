@@ -56,7 +56,7 @@ export default async function handler(req, res) {
       let query = db.from("matches")
         .select("id,season_id,tier_id,matchday,scheduled_at,status,home:teams!matches_home_team_id_fkey(id,name,franchise:franchises(name,short_name)),away:teams!matches_away_team_id_fkey(id,name,franchise:franchises(name,short_name)),tier:tiers(name,level),result:match_results(home_score,away_score,winner_team_id)")
         .order("tier_id").order("matchday").order("id");
-      if (seasonId && /^\\d{1,18}$/.test(String(seasonId))) {
+      if (seasonId && /^\d{1,18}$/.test(String(seasonId))) {
         query = query.eq("season_id", Number(seasonId));
       } else {
         const { data: current, error: seasonError } = await db.from("seasons")

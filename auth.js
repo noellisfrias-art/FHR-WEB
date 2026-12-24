@@ -676,6 +676,108 @@ adminSeasonsRefresh?.addEventListener("click", () => loadAdminSeasons());
 adminSeasonReset?.addEventListener("click", resetSeasonForm);
 
 
+const adminTierSettingsSeason = document.querySelector("#admin-tier-settings-season");
+const adminTierSettingsBody = document.querySelector("#admin-tier-settings-body");
+const adminTierSettingsFeedback = document.querySelector("#admin-tier-settings-feedback");
+const adminTierSettingsRefresh = document.querySelector("#admin-tier-settings-refresh");
+const adminTierSettingsSave = document.querySelector("#admin-tier-settings-save");
+
+async function loadAdminSeasonTierSettings(session = adminSeasonsSession) {
+  if (!session?.access_token || !adminTierSettingsSeason || !adminTierSettingsBody) return;
+  adminTierSettingsFeedback.textContent = "Consultando rangos MMR y Salary Cap…";
+  adminTierSettingsBody.replaceChildren();
+  try {
+    const selected = adminTierSettingsSeason.value;
+    const query = selected ? "?season_id=" + encodeURIComponent(selected) : "";
+    const response = await fetch("/api/admin/season-tier-settings" + query, {
+      headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar la configuración.");
+    const previous = selected || String(result.selectedSeason?.id || "");
+    adminTierSettingsSeason.replaceChildren(new Option("Seleccionar temporada", ""));
+    (result.seasons || []).forEach(season => {
+      const option = new Option(season.name + (season.is_current ? " · ACTUAL" : ""), String(season.id));
+      adminTierSettingsSeason.add(option);
+    });
+    if (previous && (result.seasons || []).some(s => String(s.id) === previous)) adminTierSettingsSeason.value = previous;
+    if (!result.selectedSeason) {
+      adminTierSettingsBody.innerHTML = '<tr><td colspan="5">Selecciona una temporada para configurar sus Tiers.</td></tr>';
+      adminTierSettingsFeedback.textContent = "No hay una temporada seleccionada.";
+      return;
+    }
+    (result.tiers || []).forEach(tier => {
+      const row = document.createElement("tr");
+      row.dataset.tierId = String(tier.tier_id);
+      row.dataset.tierName = tier.tier_name;
+      row.dataset.tierLevel = String(tier.tier_level);
+      row.dataset.sortOrder = String(tier.sort_order);
+      const name = document.createElement("td");
+      name.textContent = tier.tier_name;
+      const makeNumberCell = (field, value, min = 0) => {
+        const cell = document.createElement("td");
+        const input = document.createElement("input");
+        input.type = "number"; input.min = String(min); input.step = "1";
+        input.value = String(value); input.dataset.field = field;
+        input.setAttribute("aria-label", tier.tier_name + " " + field);
+        input.style.width = "110px";
+        cell.append(input); return cell;
+      };
+      const activeCell = document.createElement("td");
+      const active = document.createElement("input");
+      active.type = "checkbox"; active.checked = Boolean(tier.is_active); active.dataset.field = "is_active";
+      active.setAttribute("aria-label", tier.tier_name + " activo");
+      activeCell.append(active);
+      row.append(name, makeNumberCell("mmr_min", tier.mmr_min), makeNumberCell("mmr_max", tier.mmr_max), makeNumberCell("salary_cap", tier.salary_cap), activeCell);
+      adminTierSettingsBody.append(row);
+    });
+    const editable = result.selectedSeason.status === "active" && result.selectedSeason.phase === "preseason";
+    adminTierSettingsSave.disabled = !editable;
+    adminTierSettingsFeedback.textContent = editable
+      ? "Temporada " + result.selectedSeason.name + " · editable durante pretemporada y antes de generar el calendario."
+      : "Configuración histórica o bloqueada: solo lectura.";
+  } catch (error) {
+    adminTierSettingsFeedback.textContent = error.message || "No fue posible consultar la configuración.";
+    const row = document.createElement("tr"); const cell = document.createElement("td");
+    cell.colSpan = 5; cell.textContent = "No se pudo cargar la configuración."; row.append(cell); adminTierSettingsBody.append(row);
+  }
+}
+
+adminTierSettingsSeason?.addEventListener("change", () => loadAdminSeasonTierSettings());
+adminTierSettingsRefresh?.addEventListener("click", () => loadAdminSeasonTierSettings());
+adminTierSettingsSave?.addEventListener("click", async () => {
+  const session = adminSeasonsSession;
+  if (!session?.access_token || !adminTierSettingsSeason.value) {
+    adminTierSettingsFeedback.textContent = "Selecciona una temporada válida."; return;
+  }
+  const tiers = Array.from(adminTierSettingsBody.querySelectorAll("tr[data-tier-id]")).map(row => ({
+    tier_id: Number(row.dataset.tierId), tier_name: row.dataset.tierName,
+    tier_level: Number(row.dataset.tierLevel), sort_order: Number(row.dataset.sortOrder),
+    mmr_min: Number(row.querySelector('[data-field="mmr_min"]').value),
+    mmr_max: Number(row.querySelector('[data-field="mmr_max"]').value),
+    salary_cap: Number(row.querySelector('[data-field="salary_cap"]').value),
+    is_active: row.querySelector('[data-field="is_active"]').checked
+  }));
+  adminTierSettingsSave.disabled = true;
+  adminTierSettingsFeedback.textContent = "Guardando configuración por temporada…";
+  try {
+    const response = await fetch("/api/admin/season-tier-settings", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ seasonId: Number(adminTierSettingsSeason.value), tiers }), cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible guardar la configuración.");
+    adminTierSettingsFeedback.textContent = "Rangos MMR y Salary Cap guardados correctamente.";
+    await loadAdminSeasonTierSettings(session);
+  } catch (error) {
+    adminTierSettingsFeedback.textContent = error.message || "No fue posible guardar la configuración.";
+  } finally {
+    adminTierSettingsSave.disabled = false;
+  }
+});
+
+
 async function loadAdminUsers(session) {
   if (!adminUsersSection || !session?.access_token) return;
   adminUsersFeedback.textContent = "Consultando jugadores aprobados y vinculados…";

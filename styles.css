@@ -552,3 +552,43 @@ body{background:#0b0e13;color:#e5e7eb}
 #player-registration-link[hidden] {
   display: none !important;
 }
+
+
+/* Igualar los escudos al formato de Itztli Solar sin modificar esa franquicia. */
+.franchise-profile:not([data-profile="itztli-solar"]) .profile-mark-logo{
+  width:210px;
+  height:210px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  opacity:1;
+}
+.franchise-profile:not([data-profile="itztli-solar"]) .profile-mark-logo img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.45));
+}
+.franchise-profile:not([data-profile="itztli-solar"]) .profile-mark-logo:before,
+.franchise-profile:not([data-profile="itztli-solar"]) .profile-mark-logo:after{
+  display:none;
+}
+@media(max-width:900px){
+  .franchise-profile:not([data-profile="itztli-solar"]) .profile-mark-logo{
+    width:175px;
+    height:175px;
+  }
+}
+@media(max-width:720px){
+  .franchise-profile:not([data-profile="itztli-solar"]) .profile-mark-logo{
+    display:block;
+    top:54px;
+    right:-30px;
+    bottom:auto;
+    width:125px;
+    height:125px;
+    transform:none;
+    opacity:.18;
+  }
+}

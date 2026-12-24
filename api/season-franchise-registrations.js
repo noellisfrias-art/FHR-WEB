@@ -72,6 +72,10 @@ export default async function handler(request,response){
       if(!tierIds.length||tierIds.some(id=>!Number.isSafeInteger(id)||id<=0))return response.status(400).json({error:"Selecciona al menos un Tier válido."});
       const {data:tiers,error:tiersError}=await supabase.from("tiers").select("id").in("id",tierIds).eq("is_active",true);
       if(tiersError)throw tiersError;if((tiers||[]).length!==tierIds.length)return response.status(400).json({error:"Uno o más Tiers no están disponibles."});
+      const {data:alreadyApproved,error:approvedError}=await supabase.from("season_franchise_tier_registrations")
+        .select("tier_id").eq("season_id",season.id).eq("franchise_id",franchiseId).in("tier_id",tierIds).eq("status","approved");
+      if(approvedError)throw approvedError;
+      if((alreadyApproved||[]).length)return response.status(409).json({error:"Uno o más Tiers ya están aprobados. Para modificarlos se requiere intervención administrativa."});
       const rows=tierIds.map(tierId=>({season_id:season.id,franchise_id:franchiseId,tier_id:tierId,status:"pending",submitted_by:auth.user.id,submitted_at:new Date().toISOString(),reviewed_by:null,reviewed_at:null,review_note:null,updated_at:new Date().toISOString()}));
       const {data,error}=await supabase.from("season_franchise_tier_registrations").upsert(rows,{onConflict:"season_id,franchise_id,tier_id"}).select("id,tier_id,status");
       if(error)throw error;
@@ -90,8 +94,12 @@ export default async function handler(request,response){
       const name=String(body.name||"").trim().replace(/\s+/g," ");
       const shortName=String(body.shortName||"").trim().replace(/\s+/g," ");
       if(name.length<3||name.length>80||shortName.length<2||shortName.length>16)return response.status(400).json({error:"Nombre (3–80) y nombre corto (2–16) son obligatorios."});
-      const {data:duplicate,error:dupError}=await supabase.from("franchises").select("id").or("name.ilike."+name+",short_name.ilike."+shortName).maybeSingle();
-      if(dupError)throw dupError;if(duplicate)return response.status(409).json({error:"Ya existe una franquicia con ese nombre o siglas."});
+      const [{data:duplicateName,error:nameError},{data:duplicateShort,error:shortError}]=await Promise.all([
+        supabase.from("franchises").select("id").ilike("name",name).maybeSingle(),
+        supabase.from("franchises").select("id").ilike("short_name",shortName).maybeSingle()
+      ]);
+      if(nameError)throw nameError;if(shortError)throw shortError;
+      if(duplicateName||duplicateShort)return response.status(409).json({error:"Ya existe una franquicia con ese nombre o siglas."});
       const {data:franchise,error:insertError}=await supabase.from("franchises").insert({name,short_name:shortName,is_active:true,updated_at:new Date().toISOString()}).select("id,name,short_name").single();
       if(insertError)throw insertError;
       const {data:tiers,error:tiersError}=await supabase.from("tiers").select("id,name").eq("is_active",true).order("sort_order");

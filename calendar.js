@@ -55,30 +55,131 @@ loadCalendar();
 
 const seasonSelect = $("#admin-calendar-season"), startDate = $("#admin-calendar-start"), generate = $("#admin-calendar-generate");
 const feedback = $("#admin-calendar-feedback");
-async function loadAdminCalendarSeasons() {
+let adminCalendarSession = null;
+
+async function loadAdminCalendarStatus(session = adminCalendarSession) {
+  if (!seasonSelect || !generate || !feedback) return;
+  const seasonId = seasonSelect.value;
+  if (!session?.access_token || !seasonId) {
+    generate.disabled = true;
+    feedback.textContent = session?.access_token ? "Selecciona una temporada." : "Inicia sesión como Super Admin para administrar el calendario.";
+    return;
+  }
+  generate.disabled = true;
+  feedback.textContent = "Consultando partidos guardados en Supabase…";
+  try {
+    const response = await fetch("/api/admin/calendar?seasonId=" + encodeURIComponent(seasonId), {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible consultar el calendario.");
+    const matches = result.matches || [];
+    if (matches.length) {
+      const counts = new Map();
+      matches.forEach(match => {
+        const name = match.tier?.name || "Tier";
+        counts.set(name, (counts.get(name) || 0) + 1);
+      });
+      const summary = [...counts.entries()].map(([name, count]) => name + ": " + count).join(" · ");
+      feedback.textContent = "Calendario existente: " + matches.length + " partidos. " + summary + ". No se duplicará.";
+      generate.disabled = true;
+    } else {
+      feedback.textContent = "Temporada sin partidos. Puedes generar una vuelta aleatoria: 264 partidos, 11 jornadas por Tier.";
+      generate.disabled = false;
+    }
+  } catch (error) {
+    feedback.textContent = error.message || "No fue posible consultar el calendario.";
+    generate.disabled = true;
+  }
+}
+
+async function loadAdminCalendarSeasons(sessionOverride = null) {
   if (!seasonSelect) return;
   const {data:{session}} = await supabase.auth.getSession();
-  if (!session) return;
+  const activeSession = sessionOverride || session;
+  adminCalendarSession = activeSession;
+  if (!activeSession?.access_token) {
+    seasonSelect.replaceChildren(new Option("Inicia sesión para consultar temporadas", ""));
+    generate.disabled = true;
+    feedback.textContent = "Inicia sesión con Discord como Super Admin para generar el calendario.";
+    return;
+  }
   try {
-    const r = await fetch("/api/admin/seasons",{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
-    const data = await r.json(); if (!r.ok || !data.ok) throw new Error(data.error || "No se pudieron consultar temporadas.");
-    seasonSelect.replaceChildren(new Option("Seleccionar temporada",""));
-    (data.seasons || []).forEach(s => seasonSelect.add(new Option(s.name + (s.is_current ? " · ACTUAL" : ""),s.id)));
-    if (data.seasons?.length) seasonSelect.value = String(data.seasons.find(s=>s.is_current)?.id || data.seasons[0].id);
-  } catch(e) { feedback.textContent = e.message; }
+    const response = await fetch("/api/admin/seasons", {
+      headers: { Authorization: "Bearer " + activeSession.access_token },
+      cache: "no-store"
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || "No se pudieron consultar temporadas.");
+    const seasons = data.seasons || [];
+    const previous = seasonSelect.value;
+    seasonSelect.replaceChildren(new Option("Seleccionar temporada", ""));
+    seasons.forEach(season => {
+      seasonSelect.add(new Option(season.name + (season.is_current ? " · ACTUAL" : ""), String(season.id)));
+    });
+    const keepPrevious = seasons.some(season => String(season.id) === previous);
+    const preferred = seasons.find(season => season.is_current) || seasons[0];
+    seasonSelect.value = keepPrevious ? previous : (preferred ? String(preferred.id) : "");
+    if (!seasons.length) feedback.textContent = "No hay temporadas registradas para generar un calendario.";
+    else await loadAdminCalendarStatus(activeSession);
+  } catch (error) {
+    generate.disabled = true;
+    feedback.textContent = error.message || "No se pudieron consultar temporadas.";
+  }
 }
+
+seasonSelect?.addEventListener("change", () => loadAdminCalendarStatus());
+
 generate?.addEventListener("click", async () => {
-  if (!seasonSelect.value) { feedback.textContent = "Selecciona una temporada."; return; }
-  if (!confirm("Se generará un calendario aleatorio de una vuelta para cada Tier. Cada franquicia enfrentará una vez a las otras 11 de su división. ¿Continuar?")) return;
-  generate.disabled = true; feedback.textContent = "Generando enfrentamientos y guardando en Supabase…";
+  const {data:{session}} = await supabase.auth.getSession();
+  const activeSession = adminCalendarSession || session;
+  if (!activeSession?.access_token) {
+    feedback.textContent = "Inicia sesión como Super Admin.";
+    generate.disabled = true;
+    return;
+  }
+  if (!seasonSelect.value) {
+    feedback.textContent = "Selecciona una temporada.";
+    return;
+  }
+  if (!confirm("Se generará un calendario aleatorio de una vuelta para cada Tier. Cada franquicia enfrentará una vez a las otras 11 de su división. Se crearán 264 partidos. ¿Continuar?")) return;
+
+  generate.disabled = true;
+  feedback.textContent = "Sorteando los enfrentamientos y guardando el calendario en Supabase…";
   try {
-    const {data:{session}} = await supabase.auth.getSession();
-    if (!session) throw new Error("Inicia sesión como Super Admin.");
-    const response = await fetch("/api/admin/calendar",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({seasonId:seasonSelect.value,startDate:startDate.value || null}),cache:"no-store"});
-    const result = await response.json(); if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible generar el calendario.");
-    feedback.textContent = "Calendario creado: " + result.totalMatches + " partidos · " + result.matchdays + " jornadas por Tier. Ya está guardado en Supabase.";
+    const response = await fetch("/api/admin/calendar", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + activeSession.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        seasonId: seasonSelect.value,
+        startDate: startDate.value || null
+      }),
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible generar el calendario.");
+    feedback.textContent = "Calendario creado: " + result.totalMatches + " partidos · " +
+      result.matchdays + " jornadas por Tier. Ya está guardado en Supabase.";
     await loadCalendar();
-  } catch(e) { feedback.textContent = e.message; }
-  finally { generate.disabled = false; }
+    await loadAdminCalendarStatus(activeSession);
+  } catch (error) {
+    feedback.textContent = error.message || "No fue posible generar el calendario.";
+    generate.disabled = false;
+  }
+});
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (session) {
+    void loadAdminCalendarSeasons(session);
+  } else {
+    adminCalendarSession = null;
+    if (seasonSelect) seasonSelect.replaceChildren(new Option("Inicia sesión para consultar temporadas", ""));
+    if (generate) generate.disabled = true;
+    if (feedback) feedback.textContent = "Inicia sesión con Discord como Super Admin para generar el calendario.";
+  }
 });
 loadAdminCalendarSeasons();

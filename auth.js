@@ -1245,6 +1245,129 @@ async function loadFranchiseManagement(session, access) {
   await refresh();
 }
 
+
+async function loadSeasonFranchiseRegistrations(session, access) {
+  const form = document.querySelector("#season-tier-registration-form");
+  const adminSection = document.querySelector("#admin-season-franchise-registrations");
+  if (!session?.access_token) return;
+  const isAdmin = ["super_admin","operations_admin"].includes(access?.role);
+  if (adminSection) adminSection.hidden = !isAdmin;
+  const feedback = document.querySelector("#season-tier-registration-feedback");
+  const tableBody = document.querySelector("#season-tier-registration-body");
+  const franchiseSelect = document.querySelector("#season-tier-registration-franchise");
+  const tierOptions = document.querySelector("#season-tier-registration-options");
+  const seasonLabel = document.querySelector("#season-tier-registration-season");
+  const adminBody = document.querySelector("#admin-season-franchise-body");
+  const adminFeedback = document.querySelector("#admin-season-franchise-feedback");
+  const createForm = document.querySelector("#admin-new-franchise-form");
+  const createFeedback = document.querySelector("#admin-new-franchise-feedback");
+  try {
+    const response = await fetch("/api/season-franchise-registrations", {
+      headers:{Authorization:"Bearer "+session.access_token}, cache:"no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar las inscripciones.");
+    const season = result.season;
+    if (seasonLabel) seasonLabel.value = season ? season.name + " · " + (season.phase === "preseason" ? "Pretemporada" : season.phase) : "Sin temporada vigente";
+    if (form) {
+      const franchises = result.myFranchises || [];
+      franchiseSelect.replaceChildren(new Option("Seleccionar franquicia",""));
+      franchises.forEach(item=>franchiseSelect.add(new Option(item.name+" · "+item.role,item.id)));
+      tierOptions.replaceChildren();
+      (result.tiers||[]).forEach(tier=>{
+        const label=document.createElement("label"); label.className="season-tier-option";
+        const input=document.createElement("input"); input.type="checkbox"; input.name="tierIds"; input.value=String(tier.id);
+        const text=document.createElement("span"); text.textContent=tier.name;
+        const existing=(result.registrations||[]).find(row=>Number(row.tier_id)===Number(tier.id)&&Number(row.franchise_id)===Number(franchiseSelect.value));
+        label.append(input,text); tierOptions.append(label);
+      });
+      if (!franchises.length) {
+        form.hidden=true;
+        if (feedback) feedback.textContent="Tu cuenta no tiene una asignación GM/AGM vigente para inscribir una franquicia.";
+      } else {
+        form.hidden=false;
+        if (!season || season.phase!=="preseason" || season.status!=="active") {
+          form.querySelector("button[type=submit]").disabled=true;
+          if (feedback) feedback.textContent="Las inscripciones solo están abiertas durante la pretemporada de una temporada activa.";
+        } else {
+          form.querySelector("button[type=submit]").disabled=false;
+          if (feedback) feedback.textContent="Selecciona tu franquicia y los Tiers que deseas solicitar. Cada Tier se revisa de forma independiente.";
+        }
+      }
+      const renderMyRows=()=>{
+        if (!tableBody) return;
+        tableBody.replaceChildren();
+        const rows=(result.registrations||[]).filter(row=>!franchiseSelect.value||Number(row.franchise_id)===Number(franchiseSelect.value));
+        if (!rows.length) { const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=3; td.textContent="Aún no hay solicitudes para esta franquicia."; tr.append(td); tableBody.append(tr); return; }
+        rows.forEach(row=>{const tr=document.createElement("tr"); [row.tier_name,({pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"}[row.status]||row.status),new Date(row.submitted_at).toLocaleDateString("es-MX")].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});tableBody.append(tr)});
+      };
+      franchiseSelect.addEventListener("change",()=>{
+        tierOptions.querySelectorAll('input[name="tierIds"]').forEach(input=>{
+          const row=(result.registrations||[]).find(item=>Number(item.franchise_id)===Number(franchiseSelect.value)&&Number(item.tier_id)===Number(input.value));
+          input.checked=Boolean(row && row.status!=="rejected");
+          input.disabled=Boolean(row && row.status==="approved");
+        });
+        renderMyRows();
+      });
+      renderMyRows();
+    }
+    if (isAdmin && adminBody) {
+      adminBody.replaceChildren();
+      const rows=result.allRegistrations||[];
+      if (!rows.length) {const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=5;td.textContent="No hay solicitudes registradas.";tr.append(td);adminBody.append(tr);}
+      rows.forEach(item=>{
+        const tr=document.createElement("tr");
+        [item.season_name,item.franchise_name,item.tier_name,({pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"}[item.status]||item.status)].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});
+        const action=document.createElement("td");
+        if(item.status==="pending"){
+          ["Aprobar","Rechazar"].forEach((label,index)=>{const button=document.createElement("button");button.type="button";button.className="button "+(index===0?"button-gold":"button-outline");button.textContent=label;button.addEventListener("click",async()=>{
+            button.disabled=true;
+            try {const latest=await supabase.auth.getSession();const active=latest.data?.session;if(!active)throw new Error("Sesión expirada.");
+              const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"review",registrationId:item.id,status:index===0?"approved":"rejected"}),cache:"no-store"});
+              const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible revisar la solicitud.");
+              await loadSeasonFranchiseRegistrations(active,access);
+            } catch(error){if(adminFeedback)adminFeedback.textContent=error.message;button.disabled=false;}
+          });action.append(button);});
+        } else {action.textContent="Sin acciones";}
+        tr.append(action);adminBody.append(tr);
+      });
+      if(adminFeedback)adminFeedback.textContent=rows.length+" solicitudes registradas.";
+    }
+    if (createForm) {
+      createForm.hidden=access?.role!=="super_admin";
+      if(createForm.dataset.bound!=="true"){
+        createForm.dataset.bound="true";
+        createForm.addEventListener("submit",async event=>{
+          event.preventDefault();const name=document.querySelector("#admin-new-franchise-name").value.trim();const shortName=document.querySelector("#admin-new-franchise-short").value.trim();
+          const submit=createForm.querySelector("button[type=submit]");submit.disabled=true;
+          try {const latest=await supabase.auth.getSession();const active=latest.data?.session;if(!active)throw new Error("Sesión expirada.");
+            const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"create_franchise",name,shortName}),cache:"no-store"});
+            const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible registrar la franquicia.");
+            createForm.reset();if(createFeedback)createFeedback.textContent="Franquicia registrada y equipos creados para los Tiers activos.";await loadSeasonFranchiseRegistrations(active,access);
+          }catch(error){if(createFeedback)createFeedback.textContent=error.message||"No fue posible registrar la franquicia.";}finally{submit.disabled=false;}
+        });
+      }
+    }
+    if(form && form.dataset.bound!=="true"){
+      form.dataset.bound="true";
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();const franchiseId=franchiseSelect.value;const tierIds=Array.from(tierOptions.querySelectorAll('input[name="tierIds"]:checked')).map(input=>Number(input.value));
+        if(!franchiseId||!tierIds.length){if(feedback)feedback.textContent="Selecciona tu franquicia y al menos un Tier.";return;}
+        const submit=form.querySelector("button[type=submit]");submit.disabled=true;
+        try{const latest=await supabase.auth.getSession();const active=latest.data?.session;if(!active)throw new Error("Sesión expirada.");
+          const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"submit",franchiseId,tierIds}),cache:"no-store"});
+          const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible enviar la inscripción.");
+          if(feedback)feedback.textContent="Solicitud enviada. Los Tiers seleccionados quedaron pendientes de revisión.";
+          await loadSeasonFranchiseRegistrations(active,access);
+        }catch(error){if(feedback)feedback.textContent=error.message||"No fue posible enviar la inscripción.";}finally{submit.disabled=false;}
+      });
+    }
+  } catch(error) {
+    if(feedback)feedback.textContent=error.message||"No fue posible consultar las inscripciones.";
+    if(adminFeedback)adminFeedback.textContent=error.message||"No fue posible consultar las inscripciones.";
+  }
+}
+
 let adminAccessCheckedToken = null;
 let adminAccessRequestId = 0;
 

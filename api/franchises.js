@@ -192,7 +192,8 @@ export default async function handler(request, response) {
       : { data: [], error: null };
     if (seasonTierSettingsError) throw seasonTierSettingsError;
     const seasonTierById = new Map((seasonTierSettings || []).map(item => [Number(item.tier_id), item]));
-    const configuredTiers = (tiers || []).filter(tier => seasonTierById.has(Number(tier.id)));\n    const activeSeasonTierIds = new Set(configuredTiers.map(tier => Number(tier.id)));
+    const configuredTiers = (tiers || []).filter(tier => seasonTierById.has(Number(tier.id)));
+    const activeSeasonTierIds = new Set(configuredTiers.map(tier => Number(tier.id)));
 
     const today = getMexicoDate();
     const effectiveStaff = (staff || []).filter(item =>

@@ -2,7 +2,7 @@ import { getSupabaseAdmin } from "../_lib/supabaseAdmin.js";
 import { getAuthenticatedUser, requireFhrAdmin } from "../_lib/auth.js";
 
 function validId(value) {
-  return /^\\d{1,18}$/.test(String(value ?? "")) && BigInt(value) > 0n;
+  return /^\d{1,18}$/.test(String(value ?? "")) && BigInt(value) > 0n;
 }
 
 async function ensureSeasonSettings(supabase, seasonId) {

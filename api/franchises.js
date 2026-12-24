@@ -192,7 +192,7 @@ export default async function handler(request, response) {
       : { data: [], error: null };
     if (seasonTierSettingsError) throw seasonTierSettingsError;
     const seasonTierById = new Map((seasonTierSettings || []).map(item => [Number(item.tier_id), item]));
-    const configuredTiers = (tiers || []).filter(tier => seasonTierById.has(Number(tier.id)));
+    const configuredTiers = (tiers || []).filter(tier => seasonTierById.has(Number(tier.id)));\n    const activeSeasonTierIds = new Set(configuredTiers.map(tier => Number(tier.id)));
 
     const today = getMexicoDate();
     const effectiveStaff = (staff || []).filter(item =>
@@ -213,7 +213,7 @@ export default async function handler(request, response) {
       peopleById = new Map((people || []).map(person => [person.id, person]));
     }
 
-    const teamsById = new Map((teams || []).map(team => [team.id, team]));
+    const teamsById = new Map((teams || []).filter(team => activeSeasonTierIds.has(Number(team.tier_id))).map(team => [team.id, team]));
     const assignmentsByPerson = new Map();
     if (season?.id) {
       const { data: assignments, error: assignmentsError } = await supabase
@@ -310,7 +310,7 @@ export default async function handler(request, response) {
         logo_url: franchise.logo_url,
         gm: gm ? { gamertag: gm.gamertag, player_code: gm.player_code } : null,
         agm: agm ? { gamertag: agm.gamertag, player_code: agm.player_code } : null,
-        teams: (teams || []).filter(team => team.franchise_id === franchise.id).map(team => ({
+        teams: (teams || []).filter(team => team.franchise_id === franchise.id && activeSeasonTierIds.has(Number(team.tier_id))).map(team => ({
           id: team.id,
           name: team.name,
           tier_id: team.tier_id,

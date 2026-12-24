@@ -168,7 +168,14 @@ export default async function handler(request, response) {
       .upsert(rows, { onConflict: "season_id,tier_id" })
       .select("id,tier_id,tier_name,tier_level,sort_order,mmr_min,mmr_max,salary_cap,is_active");
     if (error) throw error;
-    return response.status(200).json({ ok: true, tiers: data || [], message: "Configuración de Tiers guardada." });
+    const { data: reclassifiedReviews, error: reclassifyError } = await supabase.rpc(
+      "fhr_reclassify_season_tier_reviews", { p_season_id: seasonId }
+    );
+    if (reclassifyError) throw reclassifyError;
+    return response.status(200).json({
+      ok: true, tiers: data || [], reclassifiedReviews: Number(reclassifiedReviews) || 0,
+      message: "Configuración de Tiers guardada y jugadores reclasificados."
+    });
   } catch (error) {
     console.error("FHR season tier settings error:", error);
     return response.status(500).json({ error: "No fue posible guardar la configuración de Tiers." });

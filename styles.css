@@ -375,7 +375,7 @@ body{background:#0b0e13;color:#e5e7eb}
 .calendar-source-status{padding:8px 10px;border:1px solid #414956;color:#aeb5c0;font-size:7px;font-weight:900;letter-spacing:1px;white-space:nowrap}
 .calendar-source-status[data-state="ok"]{border-color:rgba(116,174,135,.45);color:#9ac7a5}
 .calendar-source-status[data-state="error"]{border-color:rgba(200,120,100,.5);color:#e0a08e}
-.calendar-tier-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:15px}
+.calendar-tier-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:15px}
 .calendar-tier-tab{min-height:45px;background:#171e28;border:1px solid #303946;color:#d5d9df;font:800 12px var(--display);letter-spacing:.8px;cursor:pointer}
 .calendar-tier-tab.is-active{background:linear-gradient(110deg,#b49b68,#756344);border-color:#d0b77f;color:#101319}
 .calendar-controls{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#151c26;border:1px solid rgba(255,255,255,.08)}

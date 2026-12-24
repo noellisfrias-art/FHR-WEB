@@ -128,7 +128,7 @@
         </div>
         <div class="calendar-controls calendar-controls-expanded"><div class="calendar-filter"><label for="calendar-view">CONSULTAR POR</label><select id="calendar-view"><option value="round">JORNADA</option><option value="team">FRANQUICIA</option></select></div><div class="calendar-filter" id="calendar-round-filter"><label for="calendar-round">JORNADA</label><select id="calendar-round" disabled><option>Esperando calendario…</option></select></div><div class="calendar-filter" id="calendar-team-filter" hidden><label for="calendar-team">FRANQUICIA</label><select id="calendar-team" disabled><option>Selecciona franquicia…</option></select></div><span id="calendar-count">—</span></div>
         <div class="calendar-match-list" id="calendar-matches" aria-live="polite"><div class="calendar-loading">Cargando enfrentamientos publicados…</div></div>
-        <p class="calendar-footnote">Los enfrentamientos se consultan directamente desde la publicación oficial de Google Sheets.</p>
+        <p class="calendar-footnote">Los enfrentamientos oficiales se consultan directamente desde Supabase.</p>
       </section>
 
       <section class="standings-section" id="clasificacion" aria-labelledby="standings-title">
@@ -656,6 +656,15 @@
             <div class="admin-season-actions"><button class="button button-gold" id="admin-season-submit" type="submit">Crear temporada</button><button class="button button-outline" id="admin-season-reset" type="button">Limpiar formulario</button></div>
           </form>
           <p class="admin-feedback" id="admin-seasons-feedback" role="status" aria-live="polite">Consultando temporadas…</p>
+          <div class="admin-calendar-tools">
+            <div class="admin-module-heading"><div><span>07 / GENERADOR DE ENFRENTAMIENTOS</span><h3>CALENDARIO ALEATORIO</h3><p>Genera una vuelta completa por Tier: 12 franquicias, 11 jornadas y 6 partidos por jornada en cada división.</p></div></div>
+            <div class="admin-registration-form">
+              <div class="admin-registration-field"><label for="admin-calendar-season">TEMPORADA</label><select id="admin-calendar-season"><option value="">Cargando temporadas…</option></select></div>
+              <div class="admin-registration-field"><label for="admin-calendar-start">FECHA DE LA JORNADA 1 (OPCIONAL)</label><input id="admin-calendar-start" type="date"></div>
+              <button class="button button-gold" id="admin-calendar-generate" type="button">Generar calendario aleatorio</button>
+            </div>
+            <p class="admin-feedback" id="admin-calendar-feedback" role="status" aria-live="polite">El calendario se guardará en Supabase y se publicará automáticamente.</p>
+          </div>
           <div class="admin-table-wrap"><table class="admin-players-table admin-seasons-table">
             <thead><tr><th>TEMPORADA</th><th>FASE</th><th>CALENDARIO</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead>
             <tbody id="admin-seasons-body"><tr><td colspan="5">Cargando temporadas…</td></tr></tbody>
@@ -710,5 +719,6 @@
   </footer>
   <script src="script.js?v=admin-global-signings-20261223-1"></script>
   <script type="module" src="auth.js?v=admin-global-signings-20261223-1"></script>
+  <script type="module" src="/calendar.js"></script>
 </body>
 </html>

@@ -1,7 +1,21 @@
 {
   "rewrites": [
-    { "source": "/api/calendar", "destination": "/api/admin/calendar?public=1" },
-    { "source": "/api/cron/season-phases", "destination": "/api/admin/seasons?cron=1" }
+    {
+      "source": "/api/admin/season-tier-settings",
+      "destination": "/api/admin/seasons?handler=season-tier-settings"
+    },
+    {
+      "source": "/api/season-franchise-registrations",
+      "destination": "/api/franchises?handler=season-franchise-registrations"
+    },
+    {
+      "source": "/api/calendar",
+      "destination": "/api/admin/calendar?public=1"
+    },
+    {
+      "source": "/api/cron/season-phases",
+      "destination": "/api/admin/seasons?cron=1"
+    }
   ],
   "crons": [
     {

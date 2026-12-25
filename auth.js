@@ -1425,8 +1425,9 @@ async function loadSeasonFranchiseRegistrations(session, access) {
     if (seasonLabel) seasonLabel.value = season ? season.name + " · " + (season.phase === "preseason" ? "Pretemporada" : season.phase) : "Sin temporada vigente";
     if (form) {
       const franchises = result.myFranchises || [];
+      const isSuperAdmin = access?.role === "super_admin";
       franchiseSelect.replaceChildren(new Option("Seleccionar franquicia",""));
-      franchises.forEach(item=>franchiseSelect.add(new Option(item.name+" · "+item.role,item.id)));
+      franchises.forEach(item=>franchiseSelect.add(new Option(item.name+(isSuperAdmin ? "" : " · "+item.role),item.id)));
       tierOptions.replaceChildren();
       (result.tiers||[]).forEach(tier=>{
         const label=document.createElement("label"); label.className="season-tier-option";
@@ -1437,7 +1438,7 @@ async function loadSeasonFranchiseRegistrations(session, access) {
       });
       if (!franchises.length) {
         form.hidden=true;
-        if (feedback) feedback.textContent="Tu cuenta no tiene una asignación GM/AGM vigente para inscribir una franquicia.";
+        if (feedback) feedback.textContent=isSuperAdmin ? "No hay franquicias activas disponibles para inscribir." : "Tu cuenta no tiene una asignación GM/AGM vigente para inscribir una franquicia.";
       } else {
         form.hidden=false;
         if (!season || season.phase!=="preseason" || season.status!=="active") {
@@ -1445,7 +1446,9 @@ async function loadSeasonFranchiseRegistrations(session, access) {
           if (feedback) feedback.textContent="Las inscripciones solo están abiertas durante la pretemporada de una temporada activa.";
         } else {
           form.querySelector("button[type=submit]").disabled=false;
-          if (feedback) feedback.textContent="Selecciona tu franquicia y los Tiers en los que participará. La inscripción queda registrada directamente durante la pretemporada."
+          if (feedback) feedback.textContent=isSuperAdmin
+            ? "Super Admin: puedes inscribir cualquier franquicia activa en los Tiers que selecciones."
+            : "Selecciona tu franquicia y los Tiers en los que participará. La inscripción queda registrada directamente durante la pretemporada.";
         }
       }
       const renderMyRows=()=>{

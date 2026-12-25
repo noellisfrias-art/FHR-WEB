@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from "./_lib/supabaseAdmin.js";
 import { getAuthenticatedUser, getDiscordUserId } from "./_lib/auth.js";
+import seasonFranchiseRegistrationsHandler from "./_lib/seasonFranchiseRegistrations.js";
 
 function getMexicoDate() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -134,6 +135,7 @@ async function handleManagementPost(request, response, supabase) {
 }
 
 export default async function handler(request, response) {
+  if (request.query?.handler === "season-franchise-registrations") return seasonFranchiseRegistrationsHandler(request, response);
   if (request.method === "POST") {
     response.setHeader("Cache-Control", "no-store");
     try {

@@ -41,26 +41,58 @@ function renderTierTabs(tiers) {
 }
 function teamName(t) { return t?.franchise?.name || t?.name || "Equipo"; }
 function render() {
-  if (!list) return;
+  if (!list || !roundSelect || !teamSelect || !view) return;
+
   const matches = allMatches.filter(m => tierName(m.tier) === activeTier);
-  const rounds = [...new Set(matches.map(m => m.matchday))].sort((a,b)=>a-b);
-  roundSelect.replaceChildren(...rounds.map(n => new Option("Jornada " + n, n)));
+  const previousRound = roundSelect.value;
+  const previousTeam = teamSelect.value;
+  const rounds = [...new Set(matches.map(m => Number(m.matchday)).filter(Number.isFinite))].sort((a,b)=>a-b);
+  const franchises = [...new Set(matches.flatMap(m => [teamName(m.home), teamName(m.away)]))].sort();
+
+  roundSelect.replaceChildren(...rounds.map(n => new Option("Jornada " + n, String(n))));
+  roundSelect.disabled = rounds.length === 0;
+  if (rounds.some(n => String(n) === previousRound)) {
+    roundSelect.value = previousRound;
+  } else if (rounds.length) {
+    roundSelect.value = String(rounds[0]);
+  }
+
   teamSelect.replaceChildren(new Option("Todas las franquicias", ""));
-  [...new Set(matches.flatMap(m => [teamName(m.home), teamName(m.away)]))].sort().forEach(n => teamSelect.add(new Option(n,n)));
-  const filtered = matches.filter(m => view.value === "team" ? (!teamSelect.value || teamName(m.home) === teamSelect.value || teamName(m.away) === teamSelect.value) : (!roundSelect.value || String(m.matchday) === roundSelect.value));
+  franchises.forEach(name => teamSelect.add(new Option(name, name)));
+  teamSelect.disabled = franchises.length === 0;
+  teamSelect.value = franchises.includes(previousTeam) ? previousTeam : "";
+
+  const selectedRound = roundSelect.value;
+  const selectedTeam = teamSelect.value;
+  const filtered = matches.filter(m => view.value === "team"
+    ? (!selectedTeam || teamName(m.home) === selectedTeam || teamName(m.away) === selectedTeam)
+    : (!selectedRound || String(m.matchday) === selectedRound));
+
   $("#calendar-count").textContent = filtered.length + " PARTIDOS";
   list.replaceChildren();
   if (!filtered.length) {
-    const empty = document.createElement("div"); empty.className = "calendar-loading";
-    empty.textContent = "Todavía no hay partidos publicados para este filtro."; list.append(empty); return;
+    const empty = document.createElement("div");
+    empty.className = "calendar-loading";
+    empty.textContent = matches.length
+      ? "No hay partidos para los filtros seleccionados."
+      : "Todavía no hay partidos publicados para este Tier.";
+    list.append(empty);
+    return;
   }
+
   filtered.forEach(m => {
-    const card = document.createElement("article"); card.className = "calendar-match-card";
-    const meta = document.createElement("span"); meta.textContent = "JORNADA " + m.matchday + " · " + (m.scheduled_at ? new Date(m.scheduled_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}) : "HORARIO POR DEFINIR");
-    const matchup = document.createElement("strong"); matchup.textContent = teamName(m.home) + "  vs  " + teamName(m.away);
+    const card = document.createElement("article");
+    card.className = "calendar-match-card";
+    const meta = document.createElement("span");
+    meta.textContent = "JORNADA " + m.matchday + " · " + (m.scheduled_at
+      ? new Date(m.scheduled_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
+      : "HORARIO POR DEFINIR");
+    const matchup = document.createElement("strong");
+    matchup.textContent = teamName(m.home) + "  vs  " + teamName(m.away);
     const result = document.createElement("small");
     result.textContent = m.result ? (m.result.home_score + " – " + m.result.away_score) : "PARTIDO PROGRAMADO";
-    card.append(meta, matchup, result); list.append(card);
+    card.append(meta, matchup, result);
+    list.append(card);
   });
 }
 async function loadCalendar() {

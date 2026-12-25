@@ -39,9 +39,14 @@ export default async function handler(request,response){
         : {data:[],error:null};
       if(tiersError)throw tiersError;
       const tiers=(tierSettings||[]).map(t=>({id:t.tier_id,name:t.tier_name,sort_order:t.sort_order}));
-      const franchiseIds=[...new Set(actor.staff.map(row=>row.franchise_id))];
+      let franchiseIds=[...new Set(actor.staff.map(row=>row.franchise_id))];
       let myFranchises=[];
-      if(franchiseIds.length){
+      if(actor.adminRole==="super_admin"){
+        const {data,error}=await supabase.from("franchises").select("id,name").eq("is_active",true).order("name");
+        if(error)throw error;
+        myFranchises=(data||[]).map(f=>({...f,role:"Super Admin"}));
+        franchiseIds=myFranchises.map(f=>f.id);
+      } else if(franchiseIds.length){
         const {data,error}=await supabase.from("franchises").select("id,name").in("id",franchiseIds).eq("is_active",true).order("name");
         if(error)throw error;
         myFranchises=(data||[]).map(f=>({...f,role:actor.staff.find(s=>Number(s.franchise_id)===Number(f.id))?.role||"GM/AGM"}));
@@ -66,9 +71,15 @@ export default async function handler(request,response){
     }
     const body=request.body||{};
     if(body.action==="submit"){
-      if(!actor.staff.length)return response.status(403).json({error:"Solo GM/AGM de una franquicia activa puede solicitar su inscripción."});
+      const isSuperAdmin=actor.adminRole==="super_admin";
       const franchiseId=Number(body.franchiseId);
-      if(!validId(franchiseId)||!actor.staff.some(row=>Number(row.franchise_id)===franchiseId))return response.status(403).json({error:"Solo puedes inscribir una franquicia que tengas asignada como GM/AGM."});
+      if(!isSuperAdmin && !actor.staff.length)return response.status(403).json({error:"Solo GM/AGM de una franquicia activa puede solicitar su inscripción."});
+      if(!validId(franchiseId)||(!isSuperAdmin&&!actor.staff.some(row=>Number(row.franchise_id)===franchiseId)))return response.status(403).json({error:"Solo puedes inscribir una franquicia que tengas asignada como GM/AGM."});
+      if(isSuperAdmin){
+        const {data:franchise,error:franchiseError}=await supabase.from("franchises").select("id").eq("id",franchiseId).eq("is_active",true).maybeSingle();
+        if(franchiseError)throw franchiseError;
+        if(!franchise)return response.status(404).json({error:"La franquicia no existe o está inactiva."});
+      }
       const {data:season,error:seasonError}=await supabase.from("seasons").select("id,name,status,phase,is_current").eq("is_current",true).maybeSingle();
       if(seasonError)throw seasonError;
       if(!season||season.status!=="active"||season.phase!=="preseason")return response.status(409).json({error:"Las inscripciones solo están abiertas durante la pretemporada de la temporada vigente."});

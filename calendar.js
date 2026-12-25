@@ -5,31 +5,37 @@ const status = $("#calendar-status"), list = $("#calendar-matches");
 const tierTabsContainer = document.querySelector(".calendar-tier-tabs");
 let tierTabs = [];
 const view = $("#calendar-view"), roundSelect = $("#calendar-round"), teamSelect = $("#calendar-team");
-let allMatches = [], activeTier = "";
+let allMatches = [], activeTier = "", activeTierId = null;
 const tierName = t => String(t?.name || "").replace(/^Tier\s*/i, "").toUpperCase();
 function renderTierTabs(tiers) {
   if (!tierTabsContainer) return;
-  const unique = (tiers || []).filter(tier => tier?.name).map(tier => ({
-    name: tier.name, key: tierName(tier)
-  })).filter((tier, index, list) => list.findIndex(item => item.key === tier.key) === index);
+  const unique = (tiers || []).filter(tier => tier?.name && tier?.id != null).map(tier => ({
+    id: Number(tier.id), name: tier.name, key: tierName(tier)
+  })).filter((tier, index, list) => list.findIndex(item => item.id === tier.id) === index);
   tierTabsContainer.replaceChildren();
   if (!unique.length) {
     tierTabs = [];
     activeTier = "";
+    activeTierId = null;
     return;
   }
-  if (!unique.some(tier => tier.key === activeTier)) activeTier = unique[0].key;
+  if (!unique.some(tier => tier.id === activeTierId)) {
+    activeTier = unique[0].key;
+    activeTierId = unique[0].id;
+  }
   unique.forEach(tier => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "calendar-tier-tab" + (tier.key === activeTier ? " is-active" : "");
     button.dataset.calendarTier = tier.key;
-    button.setAttribute("aria-selected", String(tier.key === activeTier));
+    button.dataset.tierId = String(tier.id);
+    button.setAttribute("aria-selected", String(tier.id === activeTierId));
     button.textContent = tier.name.toUpperCase();
     button.addEventListener("click", () => {
       activeTier = tier.key;
+      activeTierId = tier.id;
       tierTabs.forEach(tab => {
-        const active = tab === button;
+        const active = Number(tab.dataset.tierId) === activeTierId;
         tab.classList.toggle("is-active", active);
         tab.setAttribute("aria-selected", String(active));
       });
@@ -43,7 +49,11 @@ function teamName(t) { return t?.franchise?.name || t?.name || "Equipo"; }
 function render() {
   if (!list || !roundSelect || !teamSelect || !view) return;
 
-  const matches = allMatches.filter(m => tierName(m.tier) === activeTier);
+  const matches = allMatches.filter(m =>
+    m.tier_id != null
+      ? Number(m.tier_id) === activeTierId
+      : tierName(Array.isArray(m.tier) ? m.tier[0] : m.tier) === activeTier
+  );
   const previousRound = roundSelect.value;
   const previousTeam = teamSelect.value;
   const rounds = [...new Set(matches.map(m => Number(m.matchday)).filter(Number.isFinite))].sort((a,b)=>a-b);

@@ -612,3 +612,56 @@ body{background:#0b0e13;color:#e5e7eb}
 .season-tier-option input{accent-color:#c9a45d;width:17px;height:17px}
 #admin-season-franchise-registrations .admin-table-wrap{margin:12px 0 22px}
 #admin-season-franchise-registrations .admin-players-table td .button{margin:3px}
+
+
+/* Calendario FHR — tarjetas compatibles con el render actual */
+.calendar-match-card{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:11px;
+  min-width:0;
+  min-height:112px;
+  padding:16px 18px;
+  background:linear-gradient(145deg,#171f2b,#111720);
+  border:1px solid rgba(194,177,139,.2);
+  border-left:3px solid #9e8656;
+  border-radius:3px;
+  transition:border-color .18s ease,transform .18s ease,background .18s ease;
+}
+.calendar-match-card:hover{
+  border-color:rgba(201,164,93,.55);
+  transform:translateY(-2px);
+  background:linear-gradient(145deg,#1b2532,#121923);
+}
+.calendar-match-card>span{
+  color:#aeb7c3;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:1px;
+  line-height:1.5;
+  text-transform:uppercase;
+}
+.calendar-match-card>strong{
+  display:block;
+  color:#f2f3f5;
+  font:800 17px/1.2 var(--display);
+  letter-spacing:.2px;
+  overflow-wrap:anywhere;
+}
+.calendar-match-card>small{
+  display:inline-flex;
+  align-self:flex-start;
+  padding:5px 8px;
+  color:#d0b77f;
+  background:rgba(201,164,93,.09);
+  border:1px solid rgba(201,164,93,.2);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.8px;
+}
+@media(max-width:720px){
+  .calendar-match-card{min-height:94px;padding:13px 14px;gap:9px}
+  .calendar-match-card>strong{font-size:15px;line-height:1.25}
+  .calendar-match-card>span{font-size:7px}
+}

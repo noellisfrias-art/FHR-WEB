@@ -665,3 +665,9 @@ body{background:#0b0e13;color:#e5e7eb}
   .calendar-match-card>strong{font-size:15px;line-height:1.25}
   .calendar-match-card>span{font-size:7px}
 }
+
+/* Calendario FHR — separación visual por jornada dentro de cada Tier */
+.calendar-round-section{grid-column:1/-1;min-width:0;margin-top:12px}
+.calendar-round-heading{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:10px 13px;color:#d7c293;background:rgba(194,177,139,.08);border-left:3px solid #b49b68;font:900 13px/1.2 var(--display);letter-spacing:1.2px}
+.calendar-round-matches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+@media(max-width:720px){.calendar-round-matches{grid-template-columns:1fr}.calendar-round-section{margin-top:8px}}

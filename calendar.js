@@ -59,13 +59,10 @@ function render() {
   const rounds = [...new Set(matches.map(m => Number(m.matchday)).filter(Number.isFinite))].sort((a,b)=>a-b);
   const franchises = [...new Set(matches.flatMap(m => [teamName(m.home), teamName(m.away)]))].sort();
 
-  roundSelect.replaceChildren(...rounds.map(n => new Option("Jornada " + n, String(n))));
+  roundSelect.replaceChildren(new Option("Todas las jornadas", ""));
+  rounds.forEach(n => roundSelect.add(new Option("Jornada " + n, String(n))));
   roundSelect.disabled = rounds.length === 0;
-  if (rounds.some(n => String(n) === previousRound)) {
-    roundSelect.value = previousRound;
-  } else if (rounds.length) {
-    roundSelect.value = String(rounds[0]);
-  }
+  roundSelect.value = rounds.some(n => String(n) === previousRound) ? previousRound : "";
 
   teamSelect.replaceChildren(new Option("Todas las franquicias", ""));
   franchises.forEach(name => teamSelect.add(new Option(name, name)));
@@ -90,19 +87,38 @@ function render() {
     return;
   }
 
-  filtered.forEach(m => {
-    const card = document.createElement("article");
-    card.className = "calendar-match-card";
-    const meta = document.createElement("span");
-    meta.textContent = "JORNADA " + m.matchday + " · " + (m.scheduled_at
-      ? new Date(m.scheduled_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
-      : "HORARIO POR DEFINIR");
-    const matchup = document.createElement("strong");
-    matchup.textContent = teamName(m.home) + "  vs  " + teamName(m.away);
-    const result = document.createElement("small");
-    result.textContent = m.result ? (m.result.home_score + " – " + m.result.away_score) : "PARTIDO PROGRAMADO";
-    card.append(meta, matchup, result);
-    list.append(card);
+  const groupedRounds = new Map();
+  filtered.slice().sort((a,b) => Number(a.matchday) - Number(b.matchday)).forEach(match => {
+    const key = Number(match.matchday);
+    if (!groupedRounds.has(key)) groupedRounds.set(key, []);
+    groupedRounds.get(key).push(match);
+  });
+
+  groupedRounds.forEach((roundMatches, roundNumber) => {
+    const section = document.createElement("section");
+    section.className = "calendar-round-section";
+    const heading = document.createElement("h4");
+    heading.className = "calendar-round-heading";
+    heading.textContent = "JORNADA " + roundNumber;
+    const cards = document.createElement("div");
+    cards.className = "calendar-round-matches";
+
+    roundMatches.forEach(m => {
+      const card = document.createElement("article");
+      card.className = "calendar-match-card";
+      const meta = document.createElement("span");
+      meta.textContent = m.scheduled_at
+        ? new Date(m.scheduled_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
+        : "HORARIO POR DEFINIR";
+      const matchup = document.createElement("strong");
+      matchup.textContent = teamName(m.home) + "  vs  " + teamName(m.away);
+      const result = document.createElement("small");
+      result.textContent = m.result ? (m.result.home_score + " – " + m.result.away_score) : "PARTIDO PROGRAMADO";
+      card.append(meta, matchup, result);
+      cards.append(card);
+    });
+    section.append(heading, cards);
+    list.append(section);
   });
 }
 async function loadCalendar() {

@@ -29,6 +29,14 @@ async function handleManagementPost(request, response, supabase) {
   const isSuperAdmin = admin?.role === "super_admin";
   const canManageAnyFranchise = ["super_admin", "operations_admin"].includes(admin?.role);
 
+  const { data: currentSeason, error: currentSeasonError } = await supabase
+    .from("seasons").select("id,status,phase").eq("is_current", true).maybeSingle();
+  if (currentSeasonError) throw currentSeasonError;
+  const rosterAction = ["assign_player", "release_player", "rename_team"].includes(action);
+  if (rosterAction && (!currentSeason || currentSeason.status !== "active" || currentSeason.phase !== "preseason")) {
+    return response.status(409).json({ ok: false, error: "Los cambios de plantilla y equipo solo están disponibles durante la pretemporada de la temporada vigente." });
+  }
+
   const { data: actorPerson, error: actorError } = await supabase
     .from("people").select("id")
     .eq("auth_user_id", auth.user.id).eq("is_active", true)
@@ -41,10 +49,8 @@ async function handleManagementPost(request, response, supabase) {
     if (!Number.isSafeInteger(personId) || personId <= 0 || !Number.isSafeInteger(teamId) || teamId <= 0) {
       return response.status(400).json({ ok: false, error: "Selecciona un jugador y un equipo válidos." });
     }
-    const { data: season, error: seasonError } = await supabase
-      .from("seasons").select("id").eq("is_current", true).eq("status", "active").maybeSingle();
-    if (seasonError) throw seasonError;
-    if (!season) return response.status(409).json({ ok: false, error: "No hay una temporada activa para realizar fichajes." });
+    const season = currentSeason;
+    if (!season || season.status !== "active" || season.phase !== "preseason") return response.status(409).json({ ok: false, error: "Los fichajes solo están disponibles durante la pretemporada." });
 
     const { data, error } = await supabase.rpc("fhr_assign_player", {
       p_actor_auth_user_id: auth.user.id,

@@ -120,8 +120,10 @@ export default async function handler(request, response) {
         .select("id,is_current,status,phase").eq("id", id).maybeSingle();
       if (existingSeasonError) throw existingSeasonError;
       if (!existingSeason) return response.status(404).json({ error: "La temporada no existe." });
+      if (existingSeason.status === "completed") return response.status(409).json({ error: "Una temporada cerrada no puede modificarse." });
+      if (status && status !== existingSeason.status) return response.status(409).json({ error: "El estado de la temporada solo puede cambiar mediante el flujo controlado de fases." });
       if (existingSeason.is_current && !makeCurrent) return response.status(409).json({ error: "Primero establece otra temporada como actual. La liga debe conservar siempre una temporada vigente." });
-      if (existingSeason.is_current && status !== "active") return response.status(409).json({ error: "La temporada actual debe seguir activa administrativamente." });
+      if (existingSeason.is_current && status && status !== "active") return response.status(409).json({ error: "La temporada actual debe seguir activa administrativamente." });
     }
 
     let result;

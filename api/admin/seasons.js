@@ -9,13 +9,6 @@ function mexicoToday() {
   }).format(new Date());
 }
 
-function phaseForSeason(season, today) {
-  if (season.end_date && today > season.end_date) return "closing";
-  if (season.playoffs_start_date && today >= season.playoffs_start_date) return "playoffs";
-  if (season.start_date && today >= season.start_date) return "regular_season";
-  return "preseason";
-}
-
 function validDate(value) {
   return value === null || value === "" || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value));
 }
@@ -35,31 +28,8 @@ export default async function handler(request, response) {
   try {
     if (String(request.query?.cron || "") === "1") {
       const secret = process.env.CRON_SECRET;
-      if (!secret || request.headers.authorization !== `Bearer ${secret}`) {
-        return response.status(401).json({ error: "No autorizado." });
-      }
-      if (request.method !== "GET") {
-        response.setHeader("Allow", "GET");
-        return response.status(405).json({ error: "Método no permitido." });
-      }
-      const supabase = getSupabaseAdmin();
-      const { data: scheduledSeasons, error: scheduledError } = await supabase.from("seasons")
-        .select("id,name,phase,start_date,playoffs_start_date,end_date");
-      if (scheduledError) throw scheduledError;
-      const today = mexicoToday();
-      const changes = [];
-      for (const season of scheduledSeasons || []) {
-        const phase = phaseForSeason(season, today);
-        if (phase === season.phase) continue;
-        const { error: updateError } = await supabase.from("seasons")
-          .update({ phase, updated_at: new Date().toISOString() }).eq("id", season.id);
-        if (updateError) throw updateError;
-        changes.push({ id: season.id, name: season.name, from: season.phase, to: phase });
-      }
-      return response.status(200).json({
-        ok: true, date: today, timezone: "America/Mexico_City",
-        updated: changes.length, changes
-      });
+      if (!secret || request.headers.authorization !== `Bearer ${secret}`) return response.status(401).json({ error: "No autorizado." });
+      return response.status(200).json({ ok: true, automaticPhaseChanges: false, message: "Las fases se administran manualmente desde el panel Super Admin." });
     }
 
     const auth = await getAuthenticatedUser(request);
@@ -76,22 +46,38 @@ export default async function handler(request, response) {
         .select("id,name,season_number,start_date,playoffs_start_date,end_date,status,is_current,draft_status,phase,updated_at")
         .order("season_number", { ascending: true });
       if (error) throw error;
-      const today = mexicoToday();
       const seasons = data || [];
-      for (const season of seasons) {
-        const nextPhase = phaseForSeason(season, today);
-        if (season.phase !== nextPhase) {
-          const { error: updateError } = await supabase.from("seasons")
-            .update({ phase: nextPhase, updated_at: new Date().toISOString() })
-            .eq("id", season.id);
-          if (updateError) throw updateError;
-          season.phase = nextPhase;
-        }
-      }
-      return response.status(200).json({ ok: true, today, timezone: "America/Mexico_City", seasons });
+      return response.status(200).json({ ok: true, seasons });
     }
 
     const body = request.body || {};
+    if (request.method === "PUT" && body.action === "change_phase") {
+      if (!validId(body.id)) return response.status(400).json({ error: "Identificador de temporada no válido." });
+      const phases = ["preseason", "regular_season", "playoffs", "closing"];
+      if (!phases.includes(body.phase)) return response.status(400).json({ error: "Fase no válida." });
+      const { data: season, error: seasonError } = await supabase.from("seasons").select("id,name,phase,status,is_current").eq("id", body.id).maybeSingle();
+      if (seasonError) throw seasonError;
+      if (!season) return response.status(404).json({ error: "La temporada no existe." });
+      const transitions = { preseason: ["regular_season"], regular_season: ["playoffs", "closing"], playoffs: ["closing"], closing: [] };
+      if (!transitions[season.phase]?.includes(body.phase)) return response.status(409).json({ error: "Transición no permitida. El ciclo avanza de pretemporada a temporada regular, playoffs opcionales y cierre; una temporada cerrada no se puede reabrir." });
+      const reason = String(body.reason || "").trim().slice(0, 500);
+      let pendingResults = 0;
+      if (body.phase === "closing") {
+        const { data: pending, error: pendingError } = await supabase.from("match_results").select("id,matches!inner(season_id)").eq("matches.season_id", season.id).is("confirmed_at", null);
+        if (pendingError) throw pendingError;
+        pendingResults = pending?.length || 0;
+        if (pendingResults > 0 && (!body.forceClose || reason.length < 10)) return response.status(409).json({ error: `Hay ${pendingResults} resultado(s) pendiente(s) de validar. Resuélvelos o confirma una excepción con un motivo de al menos 10 caracteres.`, pendingResults });
+      }
+      const { data: updated, error: updateError } = await supabase.from("seasons").update({ phase: body.phase, updated_at: new Date().toISOString() }).eq("id", season.id).select("id,name,phase,status,is_current").single();
+      if (updateError) throw updateError;
+      const { error: auditError } = await supabase.from("audit_logs").insert({
+        actor_id: String(auth.user.id), action: "SEASON_PHASE_CHANGE", table_name: "seasons", record_id: season.id,
+        old_data: { phase: season.phase }, new_data: { phase: body.phase, reason: reason || null, pending_results_override: pendingResults > 0 && Boolean(body.forceClose) }
+      });
+      if (auditError) throw auditError;
+      return response.status(200).json({ ok: true, season: updated, pendingResults });
+    }
+
     const isCreate = request.method === "POST";
     const id = body.id;
     if (!isCreate && !validId(id)) return response.status(400).json({ error: "Identificador de temporada no válido." });
@@ -133,22 +119,18 @@ export default async function handler(request, response) {
     const payload = {
       name, season_number: seasonNumber, start_date: startDate,
       playoffs_start_date: playoffsDate, end_date: endDate,
-      status, is_current: false, draft_status: draftStatus,
-      phase: "preseason", updated_at: new Date().toISOString()
+      status, draft_status: draftStatus, updated_at: new Date().toISOString()
     };
     if (isCreate && (status === "active" || makeCurrent)) {
       return response.status(400).json({ error: "Crea la temporada como próxima; después podrás activarla desde el panel." });
     }
     if (!isCreate) {
       const { data: existingSeason, error: existingSeasonError } = await supabase.from("seasons")
-        .select("id,is_current").eq("id", id).maybeSingle();
+        .select("id,is_current,status,phase").eq("id", id).maybeSingle();
       if (existingSeasonError) throw existingSeasonError;
       if (!existingSeason) return response.status(404).json({ error: "La temporada no existe." });
-      if (existingSeason.is_current && !makeCurrent) {
-        return response.status(409).json({
-          error: "Primero establece otra temporada como actual. La liga debe conservar siempre una temporada vigente."
-        });
-      }
+      if (existingSeason.is_current && !makeCurrent) return response.status(409).json({ error: "Primero establece otra temporada como actual. La liga debe conservar siempre una temporada vigente." });
+      if (existingSeason.is_current && status !== "active") return response.status(409).json({ error: "La temporada actual debe seguir activa administrativamente." });
     }
 
     let result;
@@ -172,11 +154,6 @@ export default async function handler(request, response) {
       result.is_current = true;
     }
 
-    result.phase = phaseForSeason(result, mexicoToday());
-    if (result.phase !== "preseason") {
-      const { error } = await supabase.from("seasons").update({ phase: result.phase }).eq("id", result.id);
-      if (error) throw error;
-    }
     return response.status(200).json({ ok: true, season: result });
   } catch (error) {
     console.error("FHR season management error:", error);

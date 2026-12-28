@@ -676,7 +676,7 @@ async function loadAdminSeasons(session = adminSeasonsSession) {
       row.append(name, phase, calendar, state, action);
       adminSeasonsBody.append(row);
     });
-    adminSeasonsFeedback.textContent = "Temporadas actualizadas · " + result.today + " · " + result.timezone;
+    adminSeasonsFeedback.textContent = "Temporadas actualizadas · las fases se controlan manualmente desde este panel.";
     void loadAdminSeasonTierSettings(session);
   } catch (error) {
     adminSeasonsFeedback.textContent = error.message || "No fue posible consultar temporadas.";

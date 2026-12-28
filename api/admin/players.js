@@ -42,6 +42,9 @@ export default async function handler(request, response) {
         .from("seasons").select("id,name,status,phase").eq("is_current", true).maybeSingle();
       if (seasonError) throw seasonError;
       if (!season) return response.status(409).json({ error: "No hay una temporada actual para registrar la revisión." });
+      if (season.status !== "active" || season.phase !== "preseason") {
+        return response.status(409).json({ error: "Las revisiones MMR y la asignación inicial de Tier solo pueden registrarse durante la pretemporada." });
+      }
 
       const [{ data: account, error: accountError }, { data: tiers, error: tiersError }] = await Promise.all([
         supabase.from("player_game_accounts")

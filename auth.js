@@ -582,7 +582,7 @@ function editSeason(season) {
 async function loadAdminSeasons(session = adminSeasonsSession) {
   if (!session?.access_token || !adminSeasonsBody) return;
   adminSeasonsSession = session;
-  adminSeasonsFeedback.textContent = "Consultando calendario y fases…";
+  adminSeasonsFeedback.textContent = "Consultando temporadas y fases…";
   adminSeasonsBody.replaceChildren();
   try {
     const response = await fetch("/api/admin/seasons", {
@@ -607,7 +607,7 @@ async function loadAdminSeasons(session = adminSeasonsSession) {
       const phase = document.createElement("td");
       phase.textContent = seasonPhaseLabels[season.phase] || season.phase;
       const calendar = document.createElement("td");
-      calendar.textContent = [season.start_date || "Inicio pendiente", season.playoffs_start_date || "Playoffs pendientes", season.end_date || "Cierre pendiente"].join(" · ");
+      calendar.textContent = [season.start_date || "Inicio pendiente", season.playoffs_start_date || "Playoffs opcionales", season.end_date || "Cierre pendiente"].join(" · ");
       const state = document.createElement("td");
       state.textContent = season.status + " / Draft: " + season.draft_status;
       const action = document.createElement("td");
@@ -617,6 +617,62 @@ async function loadAdminSeasons(session = adminSeasonsSession) {
       edit.textContent = "Editar";
       edit.addEventListener("click", () => editSeason(season));
       action.append(edit);
+
+      const nextPhases = {
+        preseason: [["regular_season", "Iniciar temporada regular"]],
+        regular_season: [["playoffs", "Iniciar playoffs"], ["closing", "Cerrar temporada"]],
+        playoffs: [["closing", "Cerrar temporada"]],
+        closing: []
+      }[season.phase] || [];
+      if (nextPhases.length) {
+        const phaseSelect = document.createElement("select");
+        phaseSelect.setAttribute("aria-label", "Siguiente fase de " + season.name);
+        nextPhases.forEach(([value, label]) => phaseSelect.add(new Option(label, value)));
+        const advance = document.createElement("button");
+        advance.type = "button";
+        advance.className = "button button-gold";
+        advance.textContent = "Cambiar fase";
+        advance.addEventListener("click", async () => {
+          if (!adminSeasonsSession?.access_token) return;
+          const targetPhase = phaseSelect.value;
+          let reason = "";
+          let forceClose = false;
+          if (targetPhase === "closing" && !window.confirm("¿Confirmas el cierre de esta temporada? El cierre no se puede revertir.")) return;
+          advance.disabled = true;
+          advance.textContent = "Procesando…";
+          adminSeasonsFeedback.textContent = "Validando transición de fase…";
+          const sendPhase = async (extra = {}) => fetch("/api/admin/seasons", {
+            method: "PUT",
+            headers: { Authorization: "Bearer " + adminSeasonsSession.access_token, "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "change_phase", id: season.id, phase: targetPhase, reason, forceClose, ...extra }),
+            cache: "no-store"
+          });
+          try {
+            let phaseResponse = await sendPhase();
+            let phaseResult = await phaseResponse.json();
+            if (!phaseResponse.ok && targetPhase === "closing" && phaseResult.pendingResults > 0) {
+              reason = window.prompt("Hay resultados sin validar. Escribe el motivo para autorizar excepcionalmente el cierre (mínimo 10 caracteres):") || "";
+              if (reason.trim().length < 10) throw new Error("No se autorizó la excepción. No se modificó la fase.");
+              forceClose = true;
+              phaseResponse = await sendPhase();
+              phaseResult = await phaseResponse.json();
+            }
+            if (!phaseResponse.ok || !phaseResult.ok) throw new Error(phaseResult.error || "No fue posible cambiar la fase.");
+            adminSeasonsFeedback.textContent = "Fase actualizada y cambio registrado en auditoría.";
+            await loadAdminSeasons(adminSeasonsSession);
+          } catch (error) {
+            adminSeasonsFeedback.textContent = error.message || "No fue posible cambiar la fase.";
+          } finally {
+            advance.disabled = false;
+            advance.textContent = "Cambiar fase";
+          }
+        });
+        action.append(phaseSelect, advance);
+      } else {
+        const closed = document.createElement("span");
+        closed.textContent = "Temporada cerrada";
+        action.append(closed);
+      }
       row.append(name, phase, calendar, state, action);
       adminSeasonsBody.append(row);
     });

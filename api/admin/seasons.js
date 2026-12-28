@@ -55,27 +55,18 @@ export default async function handler(request, response) {
       if (!validId(body.id)) return response.status(400).json({ error: "Identificador de temporada no válido." });
       const phases = ["preseason", "regular_season", "playoffs", "closing"];
       if (!phases.includes(body.phase)) return response.status(400).json({ error: "Fase no válida." });
-      const { data: season, error: seasonError } = await supabase.from("seasons").select("id,name,phase,status,is_current").eq("id", body.id).maybeSingle();
-      if (seasonError) throw seasonError;
-      if (!season) return response.status(404).json({ error: "La temporada no existe." });
-      const transitions = { preseason: ["regular_season"], regular_season: ["playoffs", "closing"], playoffs: ["closing"], closing: [] };
-      if (!transitions[season.phase]?.includes(body.phase)) return response.status(409).json({ error: "Transición no permitida. El ciclo avanza de pretemporada a temporada regular, playoffs opcionales y cierre; una temporada cerrada no se puede reabrir." });
-      const reason = String(body.reason || "").trim().slice(0, 500);
-      let pendingResults = 0;
-      if (body.phase === "closing") {
-        const { data: pending, error: pendingError } = await supabase.from("match_results").select("id,matches!inner(season_id)").eq("matches.season_id", season.id).is("confirmed_at", null);
-        if (pendingError) throw pendingError;
-        pendingResults = pending?.length || 0;
-        if (pendingResults > 0 && (!body.forceClose || reason.length < 10)) return response.status(409).json({ error: `Hay ${pendingResults} resultado(s) pendiente(s) de validar. Resuélvelos o confirma una excepción con un motivo de al menos 10 caracteres.`, pendingResults });
-      }
-      const { data: updated, error: updateError } = await supabase.from("seasons").update({ phase: body.phase, updated_at: new Date().toISOString() }).eq("id", season.id).select("id,name,phase,status,is_current").single();
-      if (updateError) throw updateError;
-      const { error: auditError } = await supabase.from("audit_logs").insert({
-        actor_id: String(auth.user.id), action: "SEASON_PHASE_CHANGE", table_name: "seasons", record_id: season.id,
-        old_data: { phase: season.phase }, new_data: { phase: body.phase, reason: reason || null, pending_results_override: pendingResults > 0 && Boolean(body.forceClose) }
+      const { data: changedSeason, error: phaseError } = await supabase.rpc("fhr_change_season_phase", {
+        p_season_id: BigInt(body.id).toString(),
+        p_phase: body.phase,
+        p_actor_id: String(auth.user.id),
+        p_reason: String(body.reason || "").trim().slice(0, 500) || null,
+        p_force_close: Boolean(body.forceClose)
       });
-      if (auditError) throw auditError;
-      return response.status(200).json({ ok: true, season: updated, pendingResults });
+      if (phaseError) {
+        if (phaseError.code === "P0001") return response.status(409).json({ error: phaseError.message });
+        throw phaseError;
+      }
+      return response.status(200).json({ ok: true, season: changedSeason, pendingResults: changedSeason?.pendingResults || 0 });
     }
 
     const isCreate = request.method === "POST";

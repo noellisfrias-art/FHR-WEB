@@ -32,9 +32,8 @@ async function handleManagementPost(request, response, supabase) {
   const { data: currentSeason, error: currentSeasonError } = await supabase
     .from("seasons").select("id,status,phase").eq("is_current", true).maybeSingle();
   if (currentSeasonError) throw currentSeasonError;
-  const rosterAction = ["assign_player", "release_player", "rename_team"].includes(action);
-  if (rosterAction && (!currentSeason || currentSeason.status !== "active" || currentSeason.phase !== "preseason")) {
-    return response.status(409).json({ ok: false, error: "Los cambios de plantilla y equipo solo están disponibles durante la pretemporada de la temporada vigente." });
+  if (action === "rename_team" && (!currentSeason || currentSeason.status !== "active" || currentSeason.phase !== "preseason")) {
+    return response.status(409).json({ ok: false, error: "Los nombres de los equipos solo pueden modificarse durante la pretemporada." });
   }
 
   const { data: actorPerson, error: actorError } = await supabase
@@ -90,12 +89,15 @@ async function handleManagementPost(request, response, supabase) {
       );
       if (!allowed) return response.status(403).json({ ok: false, error: "Solo el GM o AGM de la franquicia puede liberar a sus jugadores." });
     }
-    const { data: released, error: releaseError } = await supabase
-      .from("player_assignments")
-      .update({ status: "released", released_by: auth.user.id, left_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq("id", assignmentId).eq("status", "active")
-      .select("id, person_id, team_id, season_id, status, left_at").maybeSingle();
-    if (releaseError) throw releaseError;
+    const { data: released, error: releaseError } = await supabase.rpc("fhr_release_player", {
+      p_assignment_id: assignmentId,
+      p_actor_id: auth.user.id
+    });
+    if (releaseError) {
+      const message = releaseError.message || "No fue posible liberar al jugador.";
+      const status = /Límite de bajas|temporada vigente|fase actual|asignación activa/i.test(message) ? 409 : 500;
+      return response.status(status).json({ ok: false, error: message });
+    }
     if (!released) return response.status(409).json({ ok: false, error: "La asignación cambió; actualiza la plantilla e inténtalo de nuevo." });
     return response.status(200).json({ ok: true, assignment: released });
   }

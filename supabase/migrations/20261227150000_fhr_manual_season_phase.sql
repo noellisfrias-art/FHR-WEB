@@ -49,17 +49,25 @@ begin
     end if;
   end if;
 
-  update public.seasons
-  set phase = p_phase, updated_at = now()
-  where id = p_season_id;
+  if p_phase = 'closing' then
+    update public.seasons
+    set phase = p_phase, status = 'completed', is_current = false, updated_at = now()
+    where id = p_season_id;
+  else
+    update public.seasons
+    set phase = p_phase, updated_at = now()
+    where id = p_season_id;
+  end if;
 
   insert into public.audit_logs (
     actor_id, action, table_name, record_id, old_data, new_data
   ) values (
     p_actor_id, 'SEASON_PHASE_CHANGE', 'seasons', p_season_id,
-    jsonb_build_object('phase', v_season.phase),
+    jsonb_build_object('phase', v_season.phase, 'status', v_season.status, 'is_current', v_season.is_current),
     jsonb_build_object(
       'phase', p_phase,
+      'status', case when p_phase = 'closing' then 'completed' else v_season.status end,
+      'is_current', case when p_phase = 'closing' then false else v_season.is_current end,
       'reason', nullif(v_reason, ''),
       'pending_results_override', (v_pending > 0 and coalesce(p_force_close, false))
     )
@@ -69,8 +77,8 @@ begin
     'id', p_season_id,
     'name', v_season.name,
     'phase', p_phase,
-    'status', v_season.status,
-    'is_current', v_season.is_current,
+    'status', case when p_phase = 'closing' then 'completed' else v_season.status end,
+    'is_current', case when p_phase = 'closing' then false else v_season.is_current end,
     'pendingResults', v_pending
   );
 end;

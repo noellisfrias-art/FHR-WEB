@@ -112,8 +112,8 @@ export default async function handler(req, res) {
       .select("id,name,status,phase").eq("id", seasonId).maybeSingle();
     if (seasonError) throw seasonError;
     if (!season) return res.status(404).json({ ok: false, error: "La temporada no existe." });
-    if (season.phase !== "preseason" || season.status === "completed") {
-      return res.status(409).json({ ok: false, error: "El calendario solo puede generarse durante la pretemporada." });
+    if (season.status !== "active" || season.phase !== "preseason") {
+      return res.status(409).json({ ok: false, error: "El calendario solo puede generarse durante la pretemporada de una temporada activa." });
     }
 
     const { data: existing, error: existingError } = await db.from("matches")

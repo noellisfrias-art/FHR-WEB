@@ -95,7 +95,7 @@ async function handleManagementPost(request, response, supabase) {
     });
     if (releaseError) {
       const message = releaseError.message || "No fue posible liberar al jugador.";
-      const status = /Límite de bajas|temporada vigente|fase actual|asignación activa/i.test(message) ? 409 : 500;
+      const status = releaseError.code === "P0001" ? 409 : 500;
       return response.status(status).json({ ok: false, error: message });
     }
     if (!released) return response.status(409).json({ ok: false, error: "La asignación cambió; actualiza la plantilla e inténtalo de nuevo." });

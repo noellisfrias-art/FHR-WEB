@@ -133,16 +133,22 @@ export default async function handler(request, response) {
     const payload = {
       name, season_number: seasonNumber, start_date: startDate,
       playoffs_start_date: playoffsDate, end_date: endDate,
-      status, is_current: makeCurrent, draft_status: draftStatus,
+      status, is_current: false, draft_status: draftStatus,
       phase: "preseason", updated_at: new Date().toISOString()
     };
     if (isCreate && (status === "active" || makeCurrent)) {
       return response.status(400).json({ error: "Crea la temporada como próxima; después podrás activarla desde el panel." });
     }
-    if (makeCurrent) {
-      const { error: clearError } = await supabase.from("seasons")
-        .update({ is_current: false, updated_at: new Date().toISOString() }).eq("is_current", true);
-      if (clearError) throw clearError;
+    if (!isCreate) {
+      const { data: existingSeason, error: existingSeasonError } = await supabase.from("seasons")
+        .select("id,is_current").eq("id", id).maybeSingle();
+      if (existingSeasonError) throw existingSeasonError;
+      if (!existingSeason) return response.status(404).json({ error: "La temporada no existe." });
+      if (existingSeason.is_current && !makeCurrent) {
+        return response.status(409).json({
+          error: "Primero establece otra temporada como actual. La liga debe conservar siempre una temporada vigente."
+        });
+      }
     }
 
     let result;
@@ -158,6 +164,14 @@ export default async function handler(request, response) {
       if (!data) return response.status(404).json({ error: "La temporada no existe." });
       result = data;
     }
+    if (makeCurrent) {
+      const { error: currentError } = await supabase.rpc("fhr_set_current_season", {
+        p_season_id: result.id
+      });
+      if (currentError) throw currentError;
+      result.is_current = true;
+    }
+
     result.phase = phaseForSeason(result, mexicoToday());
     if (result.phase !== "preseason") {
       const { error } = await supabase.from("seasons").update({ phase: result.phase }).eq("id", result.id);

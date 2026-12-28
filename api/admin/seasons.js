@@ -63,7 +63,7 @@ export default async function handler(request, response) {
         p_force_close: Boolean(body.forceClose)
       });
       if (phaseError) {
-        if (phaseError.code === "P0001") return response.status(409).json({ error: phaseError.message });
+        if (phaseError.code === "P0001") { const pendingMatch = String(phaseError.message || "").match(/Hay (\\d+) resultado/); return response.status(409).json({ error: phaseError.message, pendingResults: pendingMatch ? Number(pendingMatch[1]) : 0 }); }
         throw phaseError;
       }
       return response.status(200).json({ ok: true, season: changedSeason, pendingResults: changedSeason?.pendingResults || 0 });

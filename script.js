@@ -5,7 +5,7 @@ const panels = {
   inicio: ['.hero', '.ticker'], liga: ['#liga'], franquicias: ['#franquicias'],
   competicion: ['#competicion'], reglamentos: ['#reglamentos'], acceso: ['#acceso'], registro: ['#player-registration'], admin: ['#admin']
 };
-const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', clasificacion:'competicion', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin', 'franchise-management':'admin' };
+const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', partidos:'competicion', clasificacion:'competicion', posiciones:'competicion', playoffs:'competicion', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin', 'franchise-management':'admin' };
 
 function renderFranchise(slug) {
   const section = document.querySelector('#franquicias');
@@ -27,7 +27,7 @@ function showPanel(key, updateHistory = true) {
   renderFranchise(franchiseSlug);
   if (updateHistory) history.replaceState(null,'',franchiseSlug ? '#franquicia/' + franchiseSlug : '#' + selected);
   window.scrollTo({top:0,behavior:'auto'});
-  if (key === 'clasificacion') document.querySelector('#clasificacion')?.scrollIntoView({block:'start',behavior:'auto'});
+  if (key === 'clasificacion' || key === 'posiciones') document.querySelector('#clasificacion')?.scrollIntoView({block:'start',behavior:'auto'});
   if (nav && toggle) { nav.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-label','Abrir menú'); }
 }
 document.addEventListener('click', event => {

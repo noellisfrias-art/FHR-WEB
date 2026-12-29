@@ -776,3 +776,52 @@ main>section{background:#0b1018;color:#edf1f6}
   .sidebar-label{display:none}
   .nav-icon{display:none}
 }
+
+
+/* RSC-like league dashboard — FHR visual identity */
+.fhr-dashboard{min-height:0;padding:46px clamp(20px,4vw,58px) 52px;background:radial-gradient(ellipse at 85% 0%,rgba(179,146,83,.11),transparent 34%),#0b111a;color:#edf0f4}
+.fhr-dashboard:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to bottom,black,transparent 85%);pointer-events:none}
+.dashboard-topbar,.dashboard-stat-grid,.dashboard-lower-grid{position:relative;z-index:1}
+.dashboard-topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:30px}
+.dashboard-topbar .eyebrow{margin:0 0 10px;color:#c6aa72}
+.dashboard-topbar h1{margin:0;font:900 clamp(34px,4.6vw,58px)/.95 var(--display);letter-spacing:-.02em;color:#f1f3f6}
+.dashboard-topbar h1 em{font-style:normal;color:#c6aa72}
+.dashboard-subtitle{margin:10px 0 0;color:#929eae;font-size:12px}
+.dashboard-season-chip{min-width:205px;padding:14px 17px;background:#131c29;border:1px solid rgba(198,170,114,.3);display:flex;flex-direction:column;gap:5px}
+.dashboard-season-chip span,.dashboard-season-chip small{font-size:8px;font-weight:800;letter-spacing:1.3px;color:#8e9aab}
+.dashboard-season-chip strong{font:800 23px var(--display);color:#e7d3a4}
+.dashboard-season-chip small{font-size:8px;letter-spacing:.3px;font-weight:500}
+.dashboard-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:17px}
+.dashboard-stat{position:relative;min-height:112px;padding:17px;display:grid;grid-template-columns:38px 1fr;align-content:center;gap:4px 12px;background:linear-gradient(145deg,#172231,#111925);border:1px solid #283648}
+.dashboard-stat-icon{grid-row:1/3;display:grid;place-items:center;width:38px;height:38px;background:rgba(198,170,114,.1);border:1px solid rgba(198,170,114,.2);color:#d0b77e;font-size:18px}
+.dashboard-stat div{display:flex;flex-direction:column;gap:2px}
+.dashboard-stat div strong{font:900 29px/.9 var(--display);color:#f2f3f5;font-variant-numeric:tabular-nums}
+.dashboard-stat div span{font-size:8px;font-weight:900;letter-spacing:1.1px;color:#c6aa72}
+.dashboard-stat>small{grid-column:2;color:#8793a3;font-size:9px}
+.dashboard-lower-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+.dashboard-panel{min-width:0;padding:20px;background:#111a26;border:1px solid #283648}
+.dashboard-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.dashboard-panel-heading>div>span{font-size:8px;font-weight:900;letter-spacing:1.3px;color:#c6aa72}
+.dashboard-panel-heading h2{margin:4px 0 0;font:800 22px var(--display);color:#f0f2f5}
+.dashboard-panel-heading>a{color:#d0b77e;font-size:8px;font-weight:900;letter-spacing:.8px;text-decoration:none}
+.dashboard-franchise-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dashboard-franchise-item{min-width:0;display:flex;align-items:center;gap:10px;padding:9px;background:#172231;border:1px solid rgba(255,255,255,.055);color:#e8ebef;text-decoration:none}
+.dashboard-franchise-item img,.dashboard-franchise-placeholder{width:34px;height:34px;flex:0 0 34px;object-fit:contain}
+.dashboard-franchise-placeholder{display:grid;place-items:center;background:#202c3b;color:#d0b77e;font:800 13px var(--display)}
+.dashboard-franchise-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700}
+.dashboard-franchise-item:hover{border-color:rgba(198,170,114,.45);background:#1b2939}
+.dashboard-loading{grid-column:1/-1;color:#8793a3;font-size:10px}
+.dashboard-live-indicator{padding:5px 8px;border:1px solid rgba(198,170,114,.25);color:#d0b77e;font-size:8px;font-weight:900;letter-spacing:1px}
+.dashboard-activity-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.activity-symbol{width:31px;height:31px;display:grid;place-items:center;background:#1b2939;color:#d0b77e}
+.dashboard-activity-row div{min-width:0;display:flex;flex-direction:column;gap:3px;flex:1}
+.dashboard-activity-row strong{font-size:10px;color:#e8ebef}
+.dashboard-activity-row small{font-size:8px;color:#8995a5}
+.dashboard-activity-row>b{font:800 21px var(--display);color:#f0d69c;font-variant-numeric:tabular-nums}
+.dashboard-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.dashboard-shortcuts a{padding:10px 8px;background:#1a2635;border:1px solid #2c3b4d;color:#c9d0da;text-decoration:none;font-size:7px;font-weight:900;letter-spacing:.4px;text-align:center}
+.dashboard-shortcuts a span{color:#d0b77e;margin-left:3px}
+.dashboard-shortcuts a:hover{border-color:#c6aa72;color:#f2d99f}
+.dashboard-data-note{margin:12px 0 0;color:#778596;font-size:8px;line-height:1.5}
+@media(max-width:1100px){.dashboard-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-lower-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.fhr-dashboard{padding:27px 14px 32px}.dashboard-topbar{display:block;margin-bottom:20px}.dashboard-season-chip{margin-top:18px;min-width:0}.dashboard-stat-grid{gap:8px}.dashboard-stat{min-height:96px;padding:12px;grid-template-columns:30px 1fr;gap:4px 8px}.dashboard-stat-icon{width:30px;height:30px;font-size:15px}.dashboard-stat div strong{font-size:25px}.dashboard-stat div span{font-size:7px}.dashboard-stat>small{font-size:8px}.dashboard-panel{padding:14px}.dashboard-franchise-list{grid-template-columns:1fr}.dashboard-shortcuts{grid-template-columns:1fr}.dashboard-shortcuts a{text-align:left;padding:12px}.dashboard-topbar h1{font-size:36px}}

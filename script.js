@@ -173,3 +173,71 @@ async function loadFranchiseLeadership() {
 }
 
 loadFranchiseLeadership();
+
+
+/* Dashboard: consume exclusivamente datos públicos existentes. */
+(async function loadLeagueDashboard() {
+  const root = document.querySelector("#inicio.fhr-dashboard");
+  if (!root) return;
+  const setText = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
+  const format = value => Number(value || 0).toLocaleString("es-MX");
+  const status = document.getElementById("dashboard-data-status");
+  try {
+    const [franchiseResponse, calendarResponse] = await Promise.all([
+      fetch("/api/franchises", { cache: "no-store" }),
+      fetch("/api/admin/calendar?public=1", { cache: "no-store" })
+    ]);
+    const [franchiseData, calendarData] = await Promise.all([franchiseResponse.json(), calendarResponse.json()]);
+    if (!franchiseResponse.ok || !franchiseData.ok) throw new Error(franchiseData.error || "No fue posible cargar las franquicias.");
+    if (!calendarResponse.ok || !calendarData.ok) throw new Error(calendarData.error || "No fue posible cargar la temporada.");
+    const franchises = Array.isArray(franchiseData.franchises) ? franchiseData.franchises : [];
+    const teams = franchises.flatMap(franchise => Array.isArray(franchise.teams) ? franchise.teams : []);
+    const players = teams.reduce((sum, team) => sum + (Array.isArray(team.roster) ? team.roster.length : 0), 0);
+    const tiers = Array.isArray(calendarData.tiers) ? calendarData.tiers : [];
+    const matches = Array.isArray(calendarData.matches) ? calendarData.matches : [];
+    const matchdays = new Set(matches.map(match => match.matchday).filter(value => value !== null && value !== undefined)).size;
+    setText("dashboard-franchises", format(franchises.length));
+    setText("dashboard-teams", format(teams.length));
+    setText("dashboard-players", format(players));
+    setText("dashboard-tiers", format(tiers.length));
+    setText("dashboard-matches", format(matches.length));
+    setText("dashboard-matchdays", format(matchdays));
+    setText("dashboard-season", calendarData.season?.name || "Sin temporada");
+    setText("dashboard-season-note", calendarData.season?.is_current ? "Temporada marcada como vigente" : "Temporada consultada");
+    const list = document.getElementById("dashboard-franchise-list");
+    if (list) {
+      list.replaceChildren();
+      franchises.forEach(franchise => {
+        const link = document.createElement("a");
+        link.className = "dashboard-franchise-item";
+        link.href = "#franquicias";
+        if (franchise.logo_url) {
+          const logo = document.createElement("img");
+          logo.src = franchise.logo_url;
+          logo.alt = "";
+          logo.loading = "lazy";
+          link.append(logo);
+        } else {
+          const mark = document.createElement("span");
+          mark.className = "dashboard-franchise-placeholder";
+          mark.textContent = String(franchise.short_name || franchise.name || "F").slice(0, 2).toUpperCase();
+          link.append(mark);
+        }
+        const name = document.createElement("span");
+        name.textContent = franchise.name || "Franquicia";
+        link.append(name);
+        list.append(link);
+      });
+      if (!franchises.length) list.innerHTML = '<p class="dashboard-loading">Aún no hay franquicias disponibles.</p>';
+    }
+    if (status) status.textContent = "Datos sincronizados desde los servicios oficiales de FHR.";
+  } catch (error) {
+    console.error("FHR dashboard data error:", error);
+    if (status) status.textContent = "No fue posible actualizar el resumen. Intenta recargar la página.";
+    ["dashboard-franchises","dashboard-teams","dashboard-players","dashboard-tiers","dashboard-matches","dashboard-matchdays"].forEach(id => setText(id, "—"));
+    setText("dashboard-season", "No disponible");
+    setText("dashboard-season-note", "Error al consultar la temporada");
+    const list = document.getElementById("dashboard-franchise-list");
+    if (list) list.innerHTML = '<p class="dashboard-loading">No fue posible cargar el directorio.</p>';
+  }
+})();

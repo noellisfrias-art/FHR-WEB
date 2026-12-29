@@ -754,6 +754,12 @@
             </table></div>
             <div class="draft-order-actions"><span id="admin-draft-order-validation">Cada franquicia debe tener siete turnos y las posiciones deben ir del 1 al 84 sin repetirse.</span><button class="button button-gold" id="admin-draft-order-save" type="button" disabled>Guardar orden del Draft</button></div>
           </div>
+          <div class="admin-draft-live-panel">
+            <div class="admin-module-heading"><div><span>SELECCIÓN DE JUGADORES</span><h4>TABLERO DE DRAFT · ADMINISTRACIÓN</h4><p>Elige al jugador elegible en cada turno. Al confirmar, quedará asignado al equipo de la franquicia correspondiente.</p></div><span class="draft-live-admin-state" id="admin-draft-live-state">Draft pendiente</span></div>
+            <div class="draft-live-progress" id="admin-draft-live-progress"><strong>0 de 84 selecciones realizadas</strong><div><span id="admin-draft-live-progress-fill"></span></div></div>
+            <p class="admin-feedback" id="admin-draft-live-feedback" role="status" aria-live="polite">El tablero estará disponible cuando el orden esté guardado y el Draft haya iniciado.</p>
+            <div class="draft-admin-rounds" id="admin-draft-rounds"><p class="draft-round-empty">Configura primero el orden de selección de este Tier.</p></div>
+          </div>
         </section>
         <section class="admin-module gm-dashboard" id="franchise-management" hidden aria-labelledby="franchise-management-title">
           <div class="admin-module-heading"><div><span>MENÚ DE FRANQUICIA</span><h3 id="franchise-management-title">GESTIONA TU FRANQUICIA</h3><p>Desde aquí puedes administrar los equipos, incorporar jugadores y revisar las plantillas. Selecciona la tarea que necesitas realizar.</p></div></div>
@@ -817,8 +823,8 @@
     <p>Competencia con identidad. Comunidad con propósito.</p>
     <small>© 2026 Federación Hispana de Rocket. Sitio en desarrollo.</small>
   </footer>
-  <script src="script.js?v=draft-round-board-20261229-2"></script>
-  <script type="module" src="auth.js?v=draft-tier-save-fix-20261229-1"></script>
+  <script src="script.js?v=admin-live-draft-players-20261229-1"></script>
+  <script type="module" src="auth.js?v=admin-live-draft-players-20261229-1"></script>
   <script type="module" src="/calendar.js?v=match-room-ui-20261229-2"></script>
   <script type="module" src="/playoffs.js?v=ranking-criteria-20261228-1"></script>
 </body>

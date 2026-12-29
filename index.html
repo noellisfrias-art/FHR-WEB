@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=rsc-dashboard-20261229-1">
+  <link rel="stylesheet" href="styles.css?v=rsc-sidebar-20261229-2">
 </head>
 <body>
   <div class="topline"></div>
@@ -20,11 +20,19 @@
     </a>
     <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav"><span></span><span></span><span></span></button>
     <nav class="main-nav" id="main-nav" aria-label="Navegación principal">
-      <a class="active" href="#inicio">Inicio</a>
-      <a href="#posiciones">Posiciones</a>
-      <a href="#partidos">Partidos</a>
-      <a href="#franquicias">Franquicias</a>
-      <a href="#reglamentos">Reglamentos</a>
+      <div class="sidebar-group"><span class="sidebar-label">GENERAL</span>
+        <a class="active" href="#inicio"><span class="nav-icon">⌂</span>Inicio</a>
+        <a href="#posiciones"><span class="nav-icon">▤</span>Posiciones</a>
+        <a href="#playoffs"><span class="nav-icon">⌘</span>Playoffs</a>
+        <a href="#partidos"><span class="nav-icon">◷</span>Partidos</a>
+      </div>
+      <div class="sidebar-group"><span class="sidebar-label">ORGANIZACIÓN</span>
+        <a href="#franquicias"><span class="nav-icon">♜</span>Franquicias</a>
+        <a href="#reglamentos"><span class="nav-icon">▧</span>Reglamentos</a>
+      </div>
+      <div class="sidebar-group sidebar-account-link"><span class="sidebar-label">CUENTA</span>
+        <a href="#acceso"><span class="nav-icon">◎</span>Mi cuenta</a>
+      </div>
     </nav>
     <div class="account-menu" id="account-menu">
       <button class="account-trigger" id="account-trigger" type="button" aria-expanded="false" aria-controls="account-dropdown">

@@ -15,6 +15,10 @@
     {
       "source": "/api/cron/season-phases",
       "destination": "/api/admin/seasons?cron=1"
+    },
+    {
+      "source": "/api/admin/draft-order",
+      "destination": "/api/admin/seasons?handler=draft-order"
     }
   ],
   "crons": [

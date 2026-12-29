@@ -46,6 +46,82 @@ function renderTierTabs(tiers) {
   tierTabs = [...tierTabsContainer.querySelectorAll("[data-calendar-tier]")];
 }
 function teamName(t) { return t?.franchise?.name || t?.name || "Equipo"; }
+
+const matchIdentifiers = new Map();
+function normalizeCodeSource(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+}
+function buildTeamCodes(matches) {
+  const franchises = new Map();
+  (matches || []).forEach(match => {
+    [match.home, match.away].forEach(team => {
+      const name = team?.franchise?.name || team?.name || "EQUIPO";
+      const key = name.toLocaleLowerCase("es");
+      if (!franchises.has(key)) franchises.set(key, { key, name, source: team?.franchise?.short_name || name });
+    });
+  });
+  const used = new Set();
+  const codes = new Map();
+  [...franchises.values()].sort((a,b) => a.name.localeCompare(b.name, "es")).forEach(franchise => {
+    const words = String(franchise.source || franchise.name).split(/[-\s_]+/).map(normalizeCodeSource).filter(Boolean);
+    const first = words[0] || "FHR";
+    const second = words[1] || "";
+    const compact = normalizeCodeSource(franchise.source || franchise.name) || "FHR";
+    const candidates = [
+      first.slice(0,3),
+      (first.slice(0,2) + (second[0] || compact[2] || "X")).slice(0,3),
+      (first[0] || "X") + second.slice(0,2),
+      second.slice(0,3),
+      compact.slice(0,3)
+    ];
+    for (let i=3;i<compact.length;i++) candidates.push(compact.slice(0,2) + compact[i]);
+    let code = candidates.find(candidate => /^[A-Z]{3}$/.test(candidate) && !used.has(candidate));
+    if (!code) {
+      for (let a=0;a<compact.length && !code;a++) {
+        for (let b=a+1;b<compact.length && !code;b++) {
+          for (let d=b+1;d<compact.length;d++) {
+            const candidate = compact[a] + compact[b] + compact[d];
+            if (/^[A-Z]{3}$/.test(candidate) && !used.has(candidate)) { code=candidate; break; }
+          }
+        }
+      }
+    }
+    if (!code) {
+      for (let n=0;n<26;n++) {
+        const candidate = (first.slice(0,2).padEnd(2,"X") + String.fromCharCode(65+n)).slice(0,3);
+        if (!used.has(candidate)) { code=candidate; break; }
+      }
+    }
+    if (!code) code = "F" + String(used.size % 100).padStart(2,"0");
+    used.add(code);
+    codes.set(franchise.key, code);
+  });
+  return codes;
+}
+function buildMatchIdentifiers(matches) {
+  matchIdentifiers.clear();
+  const teamCodes = buildTeamCodes(matches);
+  const byTier = new Map();
+  (matches || []).forEach(match => {
+    const tierKey = String(match.tier_id ?? tierName(Array.isArray(match.tier) ? match.tier[0] : match.tier));
+    if (!byTier.has(tierKey)) byTier.set(tierKey, []);
+    byTier.get(tierKey).push(match);
+  });
+  byTier.forEach(tierMatches => {
+    tierMatches.sort((a,b) => Number(a.matchday)-Number(b.matchday) || Number(a.id)-Number(b.id));
+    tierMatches.forEach((match,index) => {
+      const homeName = (match.home?.franchise?.name || match.home?.name || "EQUIPO").toLocaleLowerCase("es");
+      const awayName = (match.away?.franchise?.name || match.away?.name || "EQUIPO").toLocaleLowerCase("es");
+      const homeCode = teamCodes.get(homeName) || "LOC";
+      const awayCode = teamCodes.get(awayName) || "VIS";
+      const number = String(index+1).padStart(2,"0");
+      matchIdentifiers.set(String(match.id), {
+        roomName: homeCode + " vs " + awayCode,
+        ballchasingName: homeCode + "-" + awayCode + "-" + number
+      });
+    });
+  });
+}
 function render() {
   if (!list || !roundSelect || !teamSelect || !view) return;
 
@@ -115,6 +191,17 @@ function render() {
       const result = document.createElement("small");
       result.textContent = m.result ? (m.result.home_score + " – " + m.result.away_score) : "PARTIDO PROGRAMADO";
       card.append(meta, matchup, result);
+      const identifiers = matchIdentifiers.get(String(m.id));
+      if (identifiers) {
+        const codes = document.createElement("div");
+        codes.className = "calendar-match-identifiers";
+        const room = document.createElement("span");
+        room.textContent = "SALA · " + identifiers.roomName;
+        const group = document.createElement("span");
+        group.textContent = "BALLCHASING · " + identifiers.ballchasingName;
+        codes.append(room, group);
+        card.append(codes);
+      }
       cards.append(card);
     });
     section.append(heading, cards);
@@ -127,6 +214,7 @@ async function loadCalendar() {
     const response = await fetch("/api/calendar",{cache:"no-store"}), result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar el calendario.");
     allMatches = result.matches || [];
+    buildMatchIdentifiers(allMatches);
     renderTierTabs(result.tiers || []);
     status.textContent = allMatches.length ? "TEMPORADA ACTUAL · SUPABASE" : "CALENDARIO PENDIENTE";
     render();

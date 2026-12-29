@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=public-draft-board-20261229-1">
+  <link rel="stylesheet" href="styles.css?v=draft-round-board-20261229-2">
 </head>
 <body>
   <div class="topline"></div>
@@ -210,17 +210,17 @@
         </div>
         <div class="draft-public-toolbar">
           <div class="draft-public-tier-field"><label for="public-draft-tier">DIVISIÓN</label><select id="public-draft-tier"><option value="">Cargando Tiers…</option></select></div>
-          <div class="draft-public-progress" id="public-draft-progress">84 selecciones por Tier · 12 franquicias · 7 turnos por franquicia</div>
           <button class="button button-outline" id="public-draft-refresh" type="button">Actualizar tablero ↻</button>
         </div>
-        <p class="draft-public-status" id="public-draft-status" role="status" aria-live="polite">Cargando orden de selección…</p>
-        <div class="draft-board-wrap">
-          <table class="draft-board-table" aria-label="Tablero de selecciones del Draft">
-            <thead><tr><th>PICK</th><th>FRANQUICIA</th><th>JUGADOR SELECCIONADO</th><th>ESTADO</th></tr></thead>
-            <tbody id="public-draft-body"><tr><td colspan="4">Cargando tablero…</td></tr></tbody>
-          </table>
+        <div class="draft-live-summary">
+          <article class="draft-live-stat draft-live-last"><span>ÚLTIMA SELECCIÓN</span><strong id="public-draft-last">Todavía no hay selecciones</strong><small id="public-draft-last-note">El Draft no ha comenzado</small></article>
+          <article class="draft-live-stat"><span>ESTADO DEL DRAFT</span><strong id="public-draft-state">Pendiente de iniciar</strong><small id="public-draft-status" role="status" aria-live="polite">Cargando orden oficial…</small></article>
+          <article class="draft-live-stat"><span>SELECCIONES SIN REALIZAR</span><strong id="public-draft-remaining">84</strong><small id="public-draft-progress">84 turnos por configurar</small></article>
+          <div class="draft-live-progress"><div><span id="public-draft-progress-fill"></span></div><small id="public-draft-progress-label">0 de 84 selecciones realizadas</small></div>
         </div>
-        <p class="draft-public-footnote">El orden de franquicias se publica desde la configuración oficial. Los jugadores aparecerán cuando se registren las selecciones del Draft.</p>
+        <div class="draft-round-legend"><span><i class="draft-legend-pending"></i> Turno pendiente</span><span><i class="draft-legend-selected"></i> Jugador seleccionado</span></div>
+        <div class="draft-rounds-board" id="public-draft-rounds" aria-live="polite"><p class="draft-round-empty">Cargando tablero de selecciones…</p></div>
+        <p class="draft-public-footnote">El orden de franquicias se publica desde Administración. Los jugadores y el avance se actualizarán cuando se habilite el registro oficial de elecciones.</p>
       </div>
     </section>
 
@@ -817,7 +817,7 @@
     <p>Competencia con identidad. Comunidad con propósito.</p>
     <small>© 2026 Federación Hispana de Rocket. Sitio en desarrollo.</small>
   </footer>
-  <script src="script.js?v=public-draft-board-20261229-1"></script>
+  <script src="script.js?v=draft-round-board-20261229-2"></script>
   <script type="module" src="auth.js?v=draft-tier-save-fix-20261229-1"></script>
   <script type="module" src="/calendar.js?v=match-room-ui-20261229-2"></script>
   <script type="module" src="/playoffs.js?v=ranking-criteria-20261228-1"></script>

@@ -296,3 +296,86 @@ loadFranchiseLeadership();
     console.error("FHR franchise directory error:", error);
   }
 })();
+
+
+/* Interactive team and player profile views, populated from the public franchise API. */
+(async function teamAndPlayerProfiles() {
+  const section = document.querySelector("#franquicias");
+  if (!section) return;
+  let directory = [];
+  try {
+    const response = await fetch("/api/franchises", { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error(payload.error || "No fue posible cargar perfiles.");
+    directory = payload.franchises || [];
+  } catch (error) {
+    console.error("FHR team/player profiles:", error);
+    return;
+  }
+  const modal = document.createElement("section");
+  modal.className = "fhr-entity-profile";
+  modal.hidden = true;
+  modal.setAttribute("aria-live", "polite");
+  modal.innerHTML = '<div class="fhr-entity-profile-inner"><button type="button" class="fhr-entity-back">← VOLVER A LA FRANQUICIA</button><div class="fhr-entity-content"></div></div>';
+  section.append(modal);
+  const content = modal.querySelector(".fhr-entity-content");
+  const back = () => { modal.hidden = true; };
+  modal.querySelector(".fhr-entity-back").addEventListener("click", back);
+  const findContext = node => {
+    const profile = node.closest("[data-profile]");
+    const franchise = directory.find(item => item.short_name === profile?.dataset.profile);
+    const teamCard = node.closest(".tier-team-card");
+    const tierName = teamCard?.querySelector(".tier-label")?.textContent?.replace(/^TIER\s*/i,"").trim();
+    const team = franchise?.teams?.find(item => item.tier === tierName || item.name === teamCard?.querySelector("h5")?.textContent);
+    return {franchise,team};
+  };
+  const openTeam = (franchise, team) => {
+    if (!franchise || !team) return;
+    const budget = (franchise.tier_budgets || []).find(item => Number(item.tier_id) === Number(team.tier_id));
+    const players = team.roster || [];
+    content.replaceChildren();
+    const eyebrow = document.createElement("p"); eyebrow.className="fhr-entity-eyebrow"; eyebrow.textContent="PERFIL OFICIAL · EQUIPO";
+    const title = document.createElement("h2"); title.textContent=team.name;
+    const meta = document.createElement("p"); meta.className="fhr-entity-meta"; meta.textContent=franchise.name+" · "+team.tier;
+    const stats = document.createElement("div"); stats.className="fhr-entity-stats";
+    [[ "FRANQUICIA",franchise.name ],["TIER",team.tier],["JUGADORES",String(players.length)],["SALARY CAP",budget?Number(budget.salary_cap).toLocaleString("es-MX"):"No configurado"],["MMR UTILIZADO",budget?Number(budget.used_mmr).toLocaleString("es-MX"):"—"],["MMR DISPONIBLE",budget?Number(budget.available_mmr).toLocaleString("es-MX"):"—"]].forEach(([label,value])=>{const box=document.createElement("article");const l=document.createElement("span");l.textContent=label;const v=document.createElement("strong");v.textContent=value;box.append(l,v);stats.append(box);});
+    const heading=document.createElement("h3");heading.textContent="PLANTILLA ACTUAL";
+    const list=document.createElement("div");list.className="fhr-entity-roster";
+    players.forEach(player=>{const button=document.createElement("button");button.type="button";button.className="fhr-player-link";button.textContent=player.gamertag+(player.player_code?" · "+player.player_code:"");button.addEventListener("click",()=>openPlayer(franchise,team,player));list.append(button);});
+    if(!players.length){const empty=document.createElement("p");empty.textContent="Sin jugadores inscritos en esta plantilla.";list.append(empty);}
+    content.append(eyebrow,title,meta,stats,heading,list);
+    modal.querySelector(".fhr-entity-back").textContent="← VOLVER A "+franchise.name.toLocaleUpperCase("es");
+    modal.hidden=false;modal.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  const openPlayer = (franchise,team,player) => {
+    content.replaceChildren();
+    const eyebrow=document.createElement("p");eyebrow.className="fhr-entity-eyebrow";eyebrow.textContent="PERFIL OFICIAL · JUGADOR";
+    const title=document.createElement("h2");title.textContent=player.gamertag||"Jugador";
+    const meta=document.createElement("p");meta.className="fhr-entity-meta";meta.textContent=player.player_code||"Código FHR no disponible";
+    const stats=document.createElement("div");stats.className="fhr-entity-stats";
+    [["FRANQUICIA",franchise.name],["EQUIPO",team.name],["TIER",team.tier],["MMR VERIFICADO",player.mmr==null?"Pendiente":Number(player.mmr).toLocaleString("es-MX")],["CÓDIGO FHR",player.player_code||"No disponible"]].forEach(([label,value])=>{const box=document.createElement("article");const l=document.createElement("span");l.textContent=label;const v=document.createElement("strong");v.textContent=value;box.append(l,v);stats.append(box);});
+    const note=document.createElement("p");note.className="fhr-entity-note";note.textContent="Las estadísticas competitivas se mostrarán cuando estén disponibles los resultados oficiales y la integración de Ballchasing.";
+    content.append(eyebrow,title,meta,stats,note);
+    modal.querySelector(".fhr-entity-back").textContent="← VOLVER AL EQUIPO";
+    modal.hidden=false;modal.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  section.addEventListener("click",event=>{
+    const rosterItem=event.target.closest(".roster-list li");
+    const teamCard=event.target.closest(".tier-team-card");
+    if(!teamCard)return;
+    const {franchise,team}=findContext(teamCard);
+    if(rosterItem && team){
+      const text=rosterItem.textContent.trim();
+      const player=team.roster?.find(item=>text.includes(item.gamertag));
+      if(player){event.preventDefault();openPlayer(franchise,team,player);return;}
+    }
+    if(event.target.closest(".tier-budget-summary"))return;
+    if(event.target.closest(".roster-list"))return;
+    if(event.target.closest("button,a,input"))return;
+    openTeam(franchise,team);
+  });
+  section.querySelectorAll(".tier-team-card").forEach(card=>{
+    card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Abrir perfil del equipo "+(card.querySelector("h5")?.textContent||""));
+    card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();const {franchise,team}=findContext(card);openTeam(franchise,team);}});
+  });
+})();

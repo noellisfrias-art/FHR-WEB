@@ -122,6 +122,73 @@ function buildMatchIdentifiers(matches) {
     });
   });
 }
+function detailRow(label, value) {
+  const row = document.createElement("div");
+  row.className = "calendar-detail-row";
+  const term = document.createElement("span");
+  term.textContent = label;
+  const data = document.createElement("strong");
+  data.textContent = value || "Pendiente de asignar";
+  row.append(term, data);
+  return row;
+}
+function renderMatchDetail(match) {
+  if (!list) return;
+  const identifiers = matchIdentifiers.get(String(match.id)) || {};
+  const detail = document.createElement("article");
+  detail.className = "calendar-match-detail";
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "calendar-detail-back";
+  back.textContent = "← VOLVER A PARTIDOS";
+  back.addEventListener("click", render);
+  const heading = document.createElement("div");
+  heading.className = "calendar-detail-heading";
+  const eyebrow = document.createElement("span");
+  eyebrow.textContent = "FHR · FICHA DEL ENCUENTRO";
+  const title = document.createElement("h4");
+  title.textContent = teamName(match.home) + "  vs  " + teamName(match.away);
+  const statusText = document.createElement("p");
+  statusText.textContent = match.result ? "RESULTADO REGISTRADO" : "PARTIDO PROGRAMADO";
+  heading.append(eyebrow, title, statusText);
+  const grid = document.createElement("div");
+  grid.className = "calendar-detail-grid";
+  const tier = Array.isArray(match.tier) ? match.tier[0] : match.tier;
+  const scheduled = match.scheduled_at ? new Date(match.scheduled_at).toLocaleString("es-MX", { dateStyle: "full", timeStyle: "short" }) : "Por definir";
+  grid.append(
+    detailRow("TIER", tier?.name || activeTier || "Por definir"),
+    detailRow("JORNADA", match.matchday == null ? "Por definir" : String(match.matchday)),
+    detailRow("FECHA Y HORA", scheduled),
+    detailRow("ESTADO", match.result ? "Resultado registrado" : "Programado"),
+    detailRow("MARCADOR", match.result ? match.result.home_score + " – " + match.result.away_score : "Pendiente"),
+    detailRow("SALA ROCKET LEAGUE", identifiers.roomName || "Pendiente de asignar"),
+    detailRow("CONTRASEÑA", match.room_password || match.password || "Pendiente de asignar"),
+    detailRow("GRUPO BALLCHASING", match.ballchasing_group_name || identifiers.ballchasingName || "Pendiente de crear")
+  );
+  const replayUrl = match.ballchasing_url || match.ballchasing_group_url || match.replay_url || "";
+  const footer = document.createElement("div");
+  footer.className = "calendar-detail-replays";
+  const label = document.createElement("strong");
+  label.textContent = "REPETICIONES Y ESTADÍSTICAS";
+  const note = document.createElement("p");
+  note.textContent = replayUrl ? "El grupo de Ballchasing está disponible." : "El enlace de Ballchasing y las estadísticas aparecerán cuando se vincule el grupo del partido.";
+  footer.append(label, note);
+  if (replayUrl) {
+    try {
+      const url = new URL(replayUrl);
+      if (url.protocol === "https:") {
+        const link = document.createElement("a");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "ABRIR GRUPO BALLCHASING ↗";
+        footer.append(link);
+      }
+    } catch (_) {}
+  }
+  detail.append(back, heading, grid, footer);
+  list.replaceChildren(detail);
+}
 function render() {
   if (!list || !roundSelect || !teamSelect || !view) return;
 
@@ -180,8 +247,10 @@ function render() {
     cards.className = "calendar-round-matches";
 
     roundMatches.forEach(m => {
-      const card = document.createElement("article");
+      const card = document.createElement("button");
+      card.type = "button";
       card.className = "calendar-match-card";
+      card.setAttribute("aria-label", "Ver detalles de " + teamName(m.home) + " contra " + teamName(m.away));
       const meta = document.createElement("span");
       meta.textContent = m.scheduled_at
         ? new Date(m.scheduled_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
@@ -190,18 +259,11 @@ function render() {
       matchup.textContent = teamName(m.home) + "  vs  " + teamName(m.away);
       const result = document.createElement("small");
       result.textContent = m.result ? (m.result.home_score + " – " + m.result.away_score) : "PARTIDO PROGRAMADO";
-      card.append(meta, matchup, result);
-      const identifiers = matchIdentifiers.get(String(m.id));
-      if (identifiers) {
-        const codes = document.createElement("div");
-        codes.className = "calendar-match-identifiers";
-        const room = document.createElement("span");
-        room.textContent = "SALA · " + identifiers.roomName;
-        const group = document.createElement("span");
-        group.textContent = "BALLCHASING · " + identifiers.ballchasingName;
-        codes.append(room, group);
-        card.append(codes);
-      }
+      const action = document.createElement("span");
+      action.className = "calendar-match-open";
+      action.textContent = "VER PARTIDO  →";
+      card.append(meta, matchup, result, action);
+      card.addEventListener("click", () => renderMatchDetail(m));
       cards.append(card);
     });
     section.append(heading, cards);

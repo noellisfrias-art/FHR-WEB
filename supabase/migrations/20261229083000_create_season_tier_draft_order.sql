@@ -15,6 +15,7 @@ create index if not exists season_tier_draft_order_franchise_idx
 alter table public.season_tier_draft_order enable row level security;
 revoke all on public.season_tier_draft_order from anon, authenticated;
 grant all on public.season_tier_draft_order to service_role;
+grant usage, select on sequence public.season_tier_draft_order_id_seq to service_role;
 
 create or replace function public.fhr_save_season_tier_draft_order(
   p_season_id bigint,

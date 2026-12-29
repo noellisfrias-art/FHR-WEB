@@ -16,7 +16,7 @@ async function requireSuperAdmin(request, response) {
     .select("role").eq("auth_user_id", auth.user.id).eq("is_active", true).maybeSingle();
   if (error) throw error;
   if (admin?.role !== "super_admin") {
-    response.status(403).json({ ok: false, error: "Solo Super Admin puede configurar el orden del Draft." });
+    response.status(403).json({ ok: false, error: "Solo Super Admin puede administrar el Draft." });
     return null;
   }
   return { auth, supabase };
@@ -30,21 +30,21 @@ export default async function handler(request, response) {
   }
 
   try {
-    // El tablero público solo consulta el orden. Guardar sigue requiriendo Super Admin.
-    let supabase;
+    let supabase, actorId = null;
     if (request.method === "GET") {
       supabase = getSupabaseAdmin();
     } else {
       const access = await requireSuperAdmin(request, response);
       if (!access) return;
       supabase = access.supabase;
+      actorId = access.auth.user.id;
     }
 
     const { data: season, error: seasonError } = await supabase.from("seasons")
       .select("id,name,season_number,status,is_current,phase,draft_status")
       .eq("is_current", true).maybeSingle();
     if (seasonError) throw seasonError;
-    if (!season) return response.status(200).json({ ok: true, season: null, tiers: [], franchises: [], picks: [] });
+    if (!season) return response.status(200).json({ ok: true, season: null, tiers: [], franchises: [], picks: [], draftPicks: [], eligiblePlayers: [] });
 
     const [{ data: tiers, error: tiersError }, { data: settings, error: settingsError }] = await Promise.all([
       supabase.from("tiers").select("id,name,sort_order,is_active").eq("is_active", true).order("sort_order"),
@@ -60,66 +60,98 @@ export default async function handler(request, response) {
     const tierId = rawTierId ? Number(rawTierId) : Number(availableTiers[0]?.id);
     if (rawTierId && !validId(rawTierId)) return response.status(400).json({ ok: false, error: "Tier no válido." });
     if (tierId && !availableTierIds.has(tierId)) return response.status(404).json({ ok: false, error: "El Tier no está activo en esta temporada." });
+    if (!tierId) return response.status(200).json({ ok: true, season, tiers: availableTiers, selectedTierId: null, franchises: [], picks: [], draftPicks: [], eligiblePlayers: [] });
 
-    if (!tierId) {
-      return response.status(200).json({ ok: true, season, tiers: availableTiers, selectedTierId: null, franchises: [], picks: [] });
-    }
-
-    const [{ data: registrations, error: registrationsError }, { data: savedPicks, error: picksError }] = await Promise.all([
+    const [
+      registrationsResult, orderResult, draftPicksResult, peopleResult,
+      participationResult, assignmentsResult, reviewsResult
+    ] = await Promise.all([
       supabase.from("season_franchise_tier_registrations")
         .select("franchise_id,franchises!inner(id,name,short_name,logo_url)")
         .eq("season_id", season.id).eq("tier_id", tierId).eq("status", "registered"),
-      supabase.from("season_tier_draft_order")
-        .select("pick_number,franchise_id")
-        .eq("season_id", season.id).eq("tier_id", tierId).order("pick_number")
+      supabase.from("season_tier_draft_order").select("pick_number,franchise_id")
+        .eq("season_id", season.id).eq("tier_id", tierId).order("pick_number"),
+      supabase.from("season_tier_draft_picks").select("pick_number,franchise_id,person_id,assignment_id,picked_at")
+        .eq("season_id", season.id).eq("tier_id", tierId).order("pick_number"),
+      supabase.from("people").select("id,player_code,gamertag,platform,is_active,registration_status,discord_user_id,auth_user_id")
+        .eq("is_active", true).eq("registration_status", "approved").order("gamertag"),
+      supabase.from("season_player_participation").select("person_id,player_status").eq("season_id", season.id),
+      supabase.from("player_assignments").select("person_id").eq("season_id", season.id).eq("status", "active"),
+      supabase.from("player_season_tier_reviews").select("person_id,mmr,tier_id,reviewed_at,id")
+        .eq("season_id", season.id).eq("tracker_status", "verified")
+        .order("reviewed_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false })
     ]);
-    if (registrationsError) throw registrationsError;
-    if (picksError) throw picksError;
+    for (const [label, result] of [
+      ["inscripciones",registrationsResult],["orden",orderResult],["selecciones",draftPicksResult],
+      ["padrón",peopleResult],["participación",participationResult],["asignaciones",assignmentsResult],["MMR",reviewsResult]
+    ]) if (result.error) throw new Error("Error consultando " + label + ": " + result.error.message);
 
-    const franchises = (registrations || []).map(row => ({
-      id: row.franchises.id,
-      name: row.franchises.name,
-      short_name: row.franchises.short_name,
-      logo_url: row.franchises.logo_url
-    })).sort((a, b) => a.name.localeCompare(b.name, "es"));
-    const picks = (savedPicks || []).map(row => ({
-      pick_number: row.pick_number,
-      franchise_id: row.franchise_id
-    }));
+    const franchises = (registrationsResult.data || []).map(row => ({
+      id: row.franchises.id, name: row.franchises.name,
+      short_name: row.franchises.short_name, logo_url: row.franchises.logo_url
+    })).sort((a,b) => a.name.localeCompare(b.name,"es"));
+    const picks = (orderResult.data || []).map(row => ({ pick_number: row.pick_number, franchise_id: row.franchise_id }));
+    const people = peopleResult.data || [];
+    const peopleById = new Map(people.map(person => [Number(person.id), person]));
+    const draftPicks = (draftPicksResult.data || []).map(row => {
+      const person = peopleById.get(Number(row.person_id));
+      return { ...row, gamertag: person?.gamertag || "Jugador", player_code: person?.player_code || null };
+    });
+
+    const participationById = new Map((participationResult.data || []).map(row => [Number(row.person_id), row.player_status]));
+    const assignedIds = new Set((assignmentsResult.data || []).map(row => Number(row.person_id)));
+    const latestReviews = new Map();
+    for (const review of reviewsResult.data || []) if (!latestReviews.has(Number(review.person_id))) latestReviews.set(Number(review.person_id), review);
+    const selectedIds = new Set((await supabase.from("season_tier_draft_picks").select("person_id").eq("season_id", season.id)).data?.map(row => Number(row.person_id)) || []);
+    const eligiblePlayers = people.filter(person => {
+      const review = latestReviews.get(Number(person.id));
+      return Boolean(person.discord_user_id && person.auth_user_id &&
+        participationById.get(Number(person.id)) === "DE" &&
+        !assignedIds.has(Number(person.id)) && !selectedIds.has(Number(person.id)) &&
+        Number(review?.tier_id) === tierId);
+    }).map(person => {
+      const review = latestReviews.get(Number(person.id));
+      return { id: person.id, gamertag: person.gamertag, player_code: person.player_code, platform: person.platform, mmr: review?.mmr ?? null };
+    });
 
     if (request.method === "GET") {
       return response.status(200).json({
-        ok: true, season, tiers: availableTiers, selectedTierId: tierId,
-        franchises, picks, canEdit: season.status === "active" && season.is_current &&
-          season.phase === "preseason" && season.draft_status === "pending"
+        ok: true, season, tiers: availableTiers, selectedTierId: tierId, franchises, picks, draftPicks, eligiblePlayers,
+        canEdit: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "pending",
+        draftReady: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "in_progress"
       });
+    }
+
+    const body = request.body || {};
+    if (body.action === "save_pick") {
+      if (!validId(body.tier_id) || Number(body.tier_id) !== tierId ||
+          !Number.isInteger(Number(body.pick_number)) || Number(body.pick_number) < 1 || Number(body.pick_number) > 84 ||
+          !validId(body.person_id)) {
+        return response.status(400).json({ ok: false, error: "Tier, número de pick o jugador no válido." });
+      }
+      const { data: result, error } = await supabase.rpc("fhr_make_season_tier_draft_pick", {
+        p_season_id: season.id, p_tier_id: tierId, p_pick_number: Number(body.pick_number),
+        p_person_id: Number(body.person_id), p_actor_id: actorId
+      });
+      if (error) return response.status(409).json({ ok: false, error: error.message || "No fue posible registrar la selección." });
+      return response.status(200).json({ ok: true, result, message: "Jugador seleccionado y asignado a la franquicia." });
     }
 
     if (season.status !== "active" || !season.is_current || season.phase !== "preseason" || season.draft_status !== "pending") {
       return response.status(409).json({ ok: false, error: "El orden solo puede modificarse antes de iniciar el Draft, durante la pretemporada." });
     }
-    const body = request.body || {};
     const requestedTierId = Number(body.tier_id);
-    if (!validId(body.tier_id) || requestedTierId !== tierId) {
-      return response.status(400).json({ ok: false, error: "Selecciona un Tier válido." });
-    }
-    if (!Array.isArray(body.franchise_ids) || body.franchise_ids.length !== 84 ||
-        body.franchise_ids.some(id => !validId(id))) {
+    if (!validId(body.tier_id) || requestedTierId !== tierId) return response.status(400).json({ ok: false, error: "Selecciona un Tier válido." });
+    if (!Array.isArray(body.franchise_ids) || body.franchise_ids.length !== 84 || body.franchise_ids.some(id => !validId(id))) {
       return response.status(400).json({ ok: false, error: "Debes indicar las 84 selecciones en orden." });
     }
-
     const { data: result, error: saveError } = await supabase.rpc("fhr_save_season_tier_draft_order", {
-      p_season_id: season.id,
-      p_tier_id: requestedTierId,
-      p_franchise_ids: body.franchise_ids.map(Number)
+      p_season_id: season.id, p_tier_id: requestedTierId, p_franchise_ids: body.franchise_ids.map(Number)
     });
-    if (saveError) {
-      const message = saveError.message || "No fue posible guardar el orden.";
-      return response.status(409).json({ ok: false, error: message });
-    }
+    if (saveError) return response.status(409).json({ ok: false, error: saveError.message || "No fue posible guardar el orden." });
     return response.status(200).json({ ok: true, result, message: "Orden del Draft guardado correctamente." });
   } catch (error) {
     console.error("FHR draft order error:", error);
-    return response.status(500).json({ ok: false, error: "No fue posible consultar o guardar el orden del Draft." });
+    return response.status(500).json({ ok: false, error: "No fue posible consultar o guardar el Draft." });
   }
 }

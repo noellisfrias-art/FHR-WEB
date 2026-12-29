@@ -163,7 +163,7 @@ async function loadPlayoffs() {
     } else if (currentSeason?.phase !== "playoffs") {
       message("La temporada debe estar en fase Playoffs para generar las llaves. Fase actual: " + (currentSeason?.phase || "desconocida") + ".");
     } else {
-      message("Listo para generar: se requieren 8 equipos por Tier y todos los resultados de temporada regular confirmados. Orden: victorias, diferencia de goles y goles a favor.");
+      message("Listo para generar: se requieren 8 equipos por Tier y todos los resultados de temporada regular confirmados. Orden: porcentaje de victorias, diferencia de goles, goles a favor y enfrentamiento directo entre los empatados.");
     }
   } catch (error) {
     message(error.message);

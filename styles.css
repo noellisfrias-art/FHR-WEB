@@ -941,3 +941,20 @@ main[data-competition-view="playoffs"] #competicion > #clasificacion {
 main[data-competition-view="playoffs"] #competicion > #playoffs-view {
   display: block !important;
 }
+
+
+/* Directorio, ficha de franquicia y ficha de equipo/jugador son vistas independientes. */
+#franquicias.is-franchise-profile-open > .section-heading,
+#franquicias.is-franchise-profile-open .franchise-directory-head,
+#franquicias.is-franchise-profile-open .franchise-grid {
+  display: none !important;
+}
+#franquicias.is-franchise-profile-open .franchise-profiles {
+  display: block !important;
+}
+#franquicias.is-entity-profile-open .franchise-profiles {
+  display: none !important;
+}
+#franquicias .fhr-entity-profile:not([hidden]) {
+  display: block !important;
+}

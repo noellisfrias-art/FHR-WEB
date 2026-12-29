@@ -671,3 +671,16 @@ body{background:#0b0e13;color:#e5e7eb}
 .calendar-round-heading{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:10px 13px;color:#d7c293;background:rgba(194,177,139,.08);border-left:3px solid #b49b68;font:900 13px/1.2 var(--display);letter-spacing:1.2px}
 .calendar-round-matches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 @media(max-width:720px){.calendar-round-matches{grid-template-columns:1fr}.calendar-round-section{margin-top:8px}}
+
+/* Zonas de clasificación a playoffs: corte visual después del octavo lugar */
+.standings-table th:last-child,.standings-table td:last-child{white-space:nowrap}
+.standings-table tr.playoff-qualified{background:rgba(43,132,82,.09)}
+.standings-table tr.playoff-qualified .standings-position{border-left:3px solid #278653}
+.standings-table tr.playoff-eliminated{background:rgba(165,61,53,.055)}
+.standings-table tr.playoff-eliminated .standings-position{border-left:3px solid #a53d35}
+.standings-table .playoff-status span{display:inline-flex;align-items:center;padding:5px 8px;border-radius:3px;font-size:8px;font-weight:800;letter-spacing:.45px}
+.standings-table tr.playoff-qualified .playoff-status span{color:#17653b;background:rgba(43,132,82,.14)}
+.standings-table tr.playoff-eliminated .playoff-status span{color:#96352f;background:rgba(165,61,53,.12)}
+.standings-playoff-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:8px;font-weight:800;letter-spacing:.45px}
+.legend-qualified{color:#70c18c}.legend-eliminated{color:#d17b73}
+@media(max-width:720px){.standings-table .playoff-status span{font-size:7px;padding:4px 5px}.standings-playoff-legend{font-size:7px}}

@@ -1036,3 +1036,11 @@ main[data-competition-view="matches"] #competicion > #calendario{display:block!i
 .gm-dashboard .admin-module-heading h3{font-size:23px}
 @media(max-width:760px){.admin-quick-menu{grid-template-columns:repeat(2,minmax(0,1fr))}.gm-task-menu{grid-template-columns:1fr}.gm-task-menu a{min-height:125px}}
 @media(max-width:420px){.admin-quick-menu{grid-template-columns:1fr 1fr;gap:7px}.admin-quick-menu a{padding:13px}.admin-quick-menu strong{font-size:16px}}
+
+
+/* Vistas individuales de GM/AGM y administración */
+.guided-single-view>.guided-menu-back{display:inline-flex;align-self:flex-start;margin:0 0 18px;padding:10px 15px}
+.guided-single-view>[hidden]{display:none!important}
+.guided-menu-back{border-color:rgba(255,215,0,.45)!important;color:#FFD700!important}
+#franchise-management.guided-single-view>.admin-module-heading{margin-top:0}
+@media(max-width:600px){.guided-menu-back{width:100%;justify-content:center}}

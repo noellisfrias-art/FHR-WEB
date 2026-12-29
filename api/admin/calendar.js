@@ -89,6 +89,46 @@ export default async function handler(req, res) {
       return res.status(403).json({ ok: false, error: "Solo Super Admin puede administrar el calendario." });
     }
 
+    if (String(req.query?.handler || "") === "playoffs") {
+      const seasonId = req.method === "GET" ? req.query?.seasonId : req.body?.seasonId;
+      if (!validId(seasonId)) return res.status(400).json({ ok: false, error: "Selecciona una temporada válida." });
+      if (req.method === "GET") {
+        const [{ data: series, error: seriesError }, { data: matches, error: matchesError }, { data: season, error: seasonError }] = await Promise.all([
+          db.from("playoff_series")
+            .select("id,season_id,tier_id,round,series_number,home_team_id,away_team_id,best_of,status,home_wins,away_wins,winner_team_id,next_series_id,home:teams!playoff_series_home_team_id_fkey(id,name,franchise:franchises(name,short_name)),away:teams!playoff_series_away_team_id_fkey(id,name,franchise:franchises(name,short_name)),tier:tiers(name,level)")
+            .eq("season_id", seasonId).order("tier_id").order("round").order("series_number"),
+          db.from("matches")
+            .select("id,season_id,tier_id,playoff_series_id,game_number,home_team_id,away_team_id,status,scheduled_at,result:match_results(home_score,away_score,winner_team_id,confirmed_at)")
+            .eq("season_id", seasonId).eq("match_type", "playoffs").order("tier_id").order("playoff_series_id").order("game_number"),
+          db.from("seasons").select("id,name,status,phase").eq("id", seasonId).maybeSingle()
+        ]);
+        if (seriesError) throw seriesError;
+        if (matchesError) throw matchesError;
+        if (seasonError) throw seasonError;
+        return res.status(200).json({ ok: true, season, series: series || [], matches: matches || [] });
+      }
+      const body = req.body || {};
+      if (body.action === "generate") {
+        const { data, error } = await db.rpc("fhr_generate_playoffs", {
+          p_season_id: String(seasonId), p_actor_id: String(auth.user.id)
+        });
+        if (error) return res.status(409).json({ ok: false, error: error.message || "No fue posible generar las llaves." });
+        return res.status(201).json({ ok: true, generated: data });
+      }
+      if (body.action === "record_game") {
+        if (!validId(body.matchId) || !Number.isInteger(body.homeScore) || !Number.isInteger(body.awayScore)) {
+          return res.status(400).json({ ok: false, error: "Partido o marcador no válido." });
+        }
+        const { data, error } = await db.rpc("fhr_record_playoff_game", {
+          p_match_id: String(body.matchId), p_home_score: body.homeScore,
+          p_away_score: body.awayScore, p_actor_id: String(auth.user.id)
+        });
+        if (error) return res.status(409).json({ ok: false, error: error.message || "No fue posible registrar el resultado." });
+        return res.status(200).json({ ok: true, result: data });
+      }
+      return res.status(400).json({ ok: false, error: "Acción de Playoffs no reconocida." });
+    }
+
     if (req.method === "GET") {
       const seasonId = req.query?.seasonId;
       if (!validId(seasonId)) return res.status(400).json({ ok: false, error: "Selecciona una temporada válida." });

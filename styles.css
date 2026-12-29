@@ -1093,3 +1093,35 @@ main[data-competition-view="matches"] #competicion > #calendario{display:block!i
 .draft-order-actions>span{color:#aeb5c0;font-size:11px;line-height:1.5;flex:1;min-width:220px}
 #admin-draft-order-save:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:650px){.draft-order-panel{padding:14px}.draft-order-toolbar{align-items:stretch;flex-direction:column}.draft-order-toolbar .admin-registration-field{max-width:none}.draft-order-progress{min-width:0}.draft-order-actions{align-items:stretch;flex-direction:column}.draft-order-actions .button{width:100%}}
+
+
+/* Draft público — tablero de selecciones estilo LiveDraftx */
+.draft-public-section{min-height:calc(100vh - 82px);padding:44px clamp(16px,4vw,56px) 70px;background:radial-gradient(circle at 85% 0%,rgba(255,215,0,.09),transparent 28%),#090d14;color:#f2f3f5}
+.draft-public-inner{max-width:1440px;margin:0 auto}
+.draft-public-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.draft-public-heading .eyebrow{color:#ffd700;font-size:9px;font-weight:900;letter-spacing:1.5px}
+.draft-public-heading h2{margin:0;color:#f5f5f3;font:900 clamp(38px,6vw,62px)/.95 var(--display)}
+.draft-public-heading h2 em{color:#ffd700;font-style:normal}
+.draft-public-heading p:last-child{margin:12px 0 0;color:#9ba4b0;font-size:12px;line-height:1.6}
+.draft-public-season{min-width:180px;padding:14px 17px;background:#141b25;border:1px solid rgba(255,215,0,.24);border-radius:9px}
+.draft-public-season span,.draft-public-tier-field label{display:block;color:#a5adb8;font-size:8px;font-weight:900;letter-spacing:1.2px}
+.draft-public-season strong{display:block;margin-top:6px;color:#ffd700;font:800 17px var(--display)}
+.draft-public-toolbar{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:15px;background:#121923;border:1px solid rgba(255,255,255,.08);border-radius:10px}
+.draft-public-tier-field{min-width:180px}
+.draft-public-tier-field select{width:100%;margin-top:7px;padding:11px 34px 11px 12px;background:#0a1018;border:1px solid #394453;border-radius:6px;color:#f2f3f5;font:700 12px var(--body)}
+.draft-public-progress{flex:1;min-width:220px;padding:12px 14px;color:#ffd700;background:#0d141e;border:1px solid rgba(255,215,0,.16);border-radius:7px;font-size:11px;font-weight:800}
+.draft-public-toolbar .button{min-height:40px}
+.draft-public-status{margin:0 0 12px;padding:12px 14px;background:#111a24;border-left:3px solid #ffd700;color:#c1c8d1;font-size:11px;line-height:1.5}
+.draft-board-wrap{max-height:calc(100vh - 330px);min-height:420px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#101720}
+.draft-board-table{width:100%;border-collapse:separate;border-spacing:0}
+.draft-board-table th{position:sticky;top:0;z-index:1;padding:13px 16px;background:#1b2430;color:#ffd700;text-align:left;font-size:8px;font-weight:900;letter-spacing:1.2px}
+.draft-board-table td{padding:10px 16px;border-top:1px solid rgba(255,255,255,.055);color:#e9ebee;font-size:11px}
+.draft-board-table tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+.draft-board-pick{width:82px;color:#ffd700!important;font:900 16px var(--display)!important;font-variant-numeric:tabular-nums}
+.draft-board-franchise{display:flex;align-items:center;gap:10px;font-weight:800}
+.draft-board-franchise img{width:29px;height:29px;object-fit:contain}
+.draft-board-unassigned,.draft-board-player-pending{color:#828d9b!important}
+.draft-board-state{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid rgba(255,215,0,.22);border-radius:30px;color:#d8c77e;font-size:8px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
+.draft-board-state.is-waiting{border-color:rgba(255,255,255,.12);color:#87919e}
+.draft-public-footnote{margin:13px 0 0;color:#858f9c;font-size:9px;line-height:1.6}
+@media(max-width:720px){.draft-public-section{padding:28px 12px 45px}.draft-public-heading{align-items:flex-start;flex-direction:column}.draft-public-season{width:100%}.draft-public-toolbar{align-items:stretch;flex-direction:column}.draft-public-tier-field{width:100%}.draft-public-progress{min-width:0}.draft-public-toolbar .button{width:100%}.draft-board-wrap{max-height:none;min-height:360px}.draft-board-table{min-width:640px}.draft-board-table th,.draft-board-table td{padding:10px 11px}}

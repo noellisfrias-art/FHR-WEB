@@ -717,7 +717,7 @@ adminDraftOrderSave?.addEventListener("click", async () => {
   adminDraftOrderSave.disabled = true;
   if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = "Guardando orden…";
   try {
-    const response = await fetch("/api/admin/draft-order", {
+    const response = await fetch("/api/admin/draft-order?tier_id=" + encodeURIComponent(adminDraftOrderTier.value), {
       method: "POST",
       headers: { Authorization: "Bearer " + adminDraftSession.access_token, "Content-Type": "application/json" },
       body: JSON.stringify({ tier_id: Number(adminDraftOrderTier.value), franchise_ids: franchiseIds })

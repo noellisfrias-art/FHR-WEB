@@ -70,6 +70,16 @@ const adminDraftExcluded = document.querySelector("#admin-draft-excluded");
 const adminDraftTotal = document.querySelector("#admin-draft-total");
 const adminDraftTierSummary = document.querySelector("#admin-draft-tier-summary");
 let adminDraftSession = null;
+const adminDraftOrderTier = document.querySelector("#admin-draft-order-tier");
+const adminDraftOrderBody = document.querySelector("#admin-draft-order-body");
+const adminDraftOrderFeedback = document.querySelector("#admin-draft-order-feedback");
+const adminDraftOrderProgress = document.querySelector("#admin-draft-order-progress");
+const adminDraftOrderValidation = document.querySelector("#admin-draft-order-validation");
+const adminDraftOrderSave = document.querySelector("#admin-draft-order-save");
+const adminDraftOrderRefresh = document.querySelector("#admin-draft-order-refresh");
+let adminDraftOrderCanEdit = false;
+let adminDraftOrderFranchises = [];
+
 
 
 
@@ -548,6 +558,178 @@ async function loadDraftEligibility(session) {
   }
 }
 adminDraftRefresh?.addEventListener("click", () => loadDraftEligibility(adminDraftSession));
+
+function validateDraftOrderInputs() {
+  const rows = [...(adminDraftOrderBody?.querySelectorAll("[data-draft-franchise-id]") || [])];
+  const positions = new Map();
+  const counts = new Map();
+  let filled = 0;
+  let invalid = false;
+  rows.forEach(row => {
+    const franchiseId = Number(row.dataset.draftFranchiseId);
+    const inputs = [...row.querySelectorAll("input[data-draft-pick]")];
+    let franchiseCount = 0;
+    inputs.forEach(input => {
+      if (input.value === "") return;
+      const value = Number(input.value);
+      filled++;
+      franchiseCount++;
+      if (!Number.isInteger(value) || value < 1 || value > 84 || positions.has(value)) {
+        invalid = true;
+        input.setCustomValidity(positions.has(value) ? "Esta selección ya está asignada." : "Escribe un número del 1 al 84.");
+      } else {
+        input.setCustomValidity("");
+        positions.set(value, franchiseId);
+      }
+    });
+    counts.set(franchiseId, franchiseCount);
+    if (franchiseCount > 7) invalid = true;
+  });
+  const missing = [];
+  for (let pick = 1; pick <= 84; pick++) if (!positions.has(pick)) missing.push(pick);
+  const wrongCounts = [...counts.values()].filter(count => count !== 7).length;
+  const valid = rows.length === 12 && filled === 84 && missing.length === 0 && wrongCounts === 0 && !invalid;
+  if (adminDraftOrderProgress) adminDraftOrderProgress.textContent = filled + " / 84 selecciones asignadas · " + (12 - wrongCounts) + " / 12 franquicias completas";
+  if (adminDraftOrderValidation) {
+    adminDraftOrderValidation.textContent = valid
+      ? "Orden completo: 84 posiciones únicas y siete selecciones por franquicia."
+      : invalid
+        ? "Hay números repetidos o fuera del rango permitido. Corrige las posiciones marcadas."
+        : "Faltan " + missing.length + " posiciones y " + wrongCounts + " franquicia(s) por completar.";
+  }
+  if (adminDraftOrderSave) adminDraftOrderSave.disabled = !valid || !adminDraftOrderCanEdit;
+  return { valid, positions };
+}
+
+function renderDraftOrderFranchises(franchises, picks) {
+  if (!adminDraftOrderBody) return;
+  adminDraftOrderBody.replaceChildren();
+  const savedByFranchise = new Map();
+  (picks || []).forEach(item => {
+    if (!savedByFranchise.has(Number(item.franchise_id))) savedByFranchise.set(Number(item.franchise_id), []);
+    savedByFranchise.get(Number(item.franchise_id)).push(Number(item.pick_number));
+  });
+  franchises.forEach(franchise => {
+    const row = document.createElement("tr");
+    row.dataset.draftFranchiseId = String(franchise.id);
+    const nameCell = document.createElement("td");
+    const nameWrap = document.createElement("div");
+    nameWrap.className = "draft-order-franchise";
+    if (franchise.logo_url) {
+      const logo = document.createElement("img");
+      logo.src = franchise.logo_url;
+      logo.alt = "";
+      logo.loading = "lazy";
+      nameWrap.append(logo);
+    }
+    const name = document.createElement("strong");
+    name.textContent = franchise.name;
+    nameWrap.append(name);
+    nameCell.append(nameWrap);
+    row.append(nameCell);
+    const saved = (savedByFranchise.get(Number(franchise.id)) || []).sort((a, b) => a - b);
+    for (let index = 0; index < 7; index++) {
+      const cell = document.createElement("td");
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "1";
+      input.max = "84";
+      input.step = "1";
+      input.inputMode = "numeric";
+      input.placeholder = String(index + 1);
+      input.value = saved[index] == null ? "" : String(saved[index]);
+      input.dataset.draftPick = "true";
+      input.setAttribute("aria-label", "Selección " + (index + 1) + " de " + franchise.name);
+      input.disabled = !adminDraftOrderCanEdit;
+      input.addEventListener("input", validateDraftOrderInputs);
+      cell.append(input);
+      row.append(cell);
+    }
+    adminDraftOrderBody.append(row);
+  });
+  validateDraftOrderInputs();
+}
+
+async function loadDraftOrder(session = adminDraftSession) {
+  if (!session?.access_token || !adminDraftOrderBody) return;
+  if (adminDraftOrderRefresh) adminDraftOrderRefresh.disabled = true;
+  if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = "Consultando franquicias inscritas y orden guardado…";
+  try {
+    const query = adminDraftOrderTier?.value ? "?tier_id=" + encodeURIComponent(adminDraftOrderTier.value) : "";
+    const response = await fetch("/api/admin/draft-order" + query, {
+      headers: { Authorization: "Bearer " + session.access_token },
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar el orden del Draft.");
+    if (adminDraftOrderTier && result.tiers?.length) {
+      const previous = String(result.selectedTierId || "");
+      adminDraftOrderTier.replaceChildren();
+      result.tiers.forEach(tier => adminDraftOrderTier.add(new Option(tier.name, String(tier.id))));
+      if (result.tiers.some(tier => String(tier.id) === previous)) adminDraftOrderTier.value = previous;
+    } else if (adminDraftOrderTier && !result.tiers?.length) {
+      adminDraftOrderTier.replaceChildren(new Option("Sin Tiers activos", ""));
+    }
+    adminDraftOrderCanEdit = Boolean(result.canEdit);
+    adminDraftOrderFranchises = result.franchises || [];
+    if (!result.season) {
+      adminDraftOrderBody.innerHTML = '<tr><td colspan="8">No hay temporada actual configurada.</td></tr>';
+      adminDraftOrderFeedback.textContent = "No hay una temporada actual.";
+      if (adminDraftOrderSave) adminDraftOrderSave.disabled = true;
+      return;
+    }
+    if (adminDraftOrderFranchises.length !== 12) {
+      adminDraftOrderBody.innerHTML = '<tr><td colspan="8">Este Tier necesita exactamente 12 franquicias inscritas para configurar sus 84 selecciones.</td></tr>';
+      adminDraftOrderFeedback.textContent = "Franquicias inscritas: " + adminDraftOrderFranchises.length + " de 12.";
+      if (adminDraftOrderSave) adminDraftOrderSave.disabled = true;
+      if (adminDraftOrderProgress) adminDraftOrderProgress.textContent = "No se puede configurar el Draft todavía.";
+      return;
+    }
+    renderDraftOrderFranchises(adminDraftOrderFranchises, result.picks || []);
+    const statusText = adminDraftOrderCanEdit
+      ? "Puedes editar el orden. Los cambios se aplicarán únicamente al Tier seleccionado."
+      : "El orden está bloqueado porque el Draft ya inició, terminó o la temporada no está en pretemporada.";
+    if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = result.picks?.length
+      ? "Orden guardado: " + result.picks.length + " de 84 selecciones. " + statusText
+      : "Todavía no hay un orden guardado para este Tier. " + statusText;
+  } catch (error) {
+    if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = error.message || "No fue posible cargar el orden del Draft.";
+    adminDraftOrderBody.innerHTML = '<tr><td colspan="8">No se pudo cargar la configuración. Intenta actualizar.</td></tr>';
+    if (adminDraftOrderSave) adminDraftOrderSave.disabled = true;
+  } finally {
+    if (adminDraftOrderRefresh) adminDraftOrderRefresh.disabled = false;
+  }
+}
+
+adminDraftOrderTier?.addEventListener("change", () => loadDraftOrder());
+adminDraftOrderRefresh?.addEventListener("click", () => loadDraftOrder());
+adminDraftOrderSave?.addEventListener("click", async () => {
+  if (!adminDraftSession?.access_token) return;
+  const validation = validateDraftOrderInputs();
+  if (!validation.valid) {
+    if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = "Completa las 84 selecciones y corrige los números repetidos antes de guardar.";
+    return;
+  }
+  const franchiseIds = Array(84);
+  validation.positions.forEach((franchiseId, pickNumber) => { franchiseIds[pickNumber - 1] = franchiseId; });
+  if (!window.confirm("¿Guardar el orden de 84 selecciones para este Tier? El orden anterior de este Tier será reemplazado.")) return;
+  adminDraftOrderSave.disabled = true;
+  if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = "Guardando orden…";
+  try {
+    const response = await fetch("/api/admin/draft-order", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + adminDraftSession.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ tier_id: Number(adminDraftOrderTier.value), franchise_ids: franchiseIds })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible guardar el orden.");
+    if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = "Orden guardado correctamente: 84 selecciones y siete turnos por franquicia.";
+    await loadDraftOrder();
+  } catch (error) {
+    if (adminDraftOrderFeedback) adminDraftOrderFeedback.textContent = error.message || "No fue posible guardar el orden.";
+    validateDraftOrderInputs();
+  }
+});
 
 const seasonPhaseLabels = {
   preseason: "Pretemporada",
@@ -1651,7 +1833,7 @@ async function checkAdminAccess(session) {
     }
     if (adminDraftSection) {
       adminDraftSection.hidden = result.role !== "super_admin";
-      if (result.role === "super_admin") void loadDraftEligibility(session);
+      if (result.role === "super_admin") { void loadDraftEligibility(session); void loadDraftOrder(session); }
     }
     if (adminSeasonsSection) {
       adminSeasonsSection.hidden = result.role !== "super_admin";

@@ -913,3 +913,19 @@ main>section{background:#0b1018;color:#edf1f6}
 .tier-team-card[role=button]{cursor:pointer}
 .tier-team-card[role=button]:focus-visible{outline:2px solid #d2b77b;outline-offset:3px}
 @media(max-width:700px){.fhr-entity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fhr-entity-roster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Navegación por vistas: cada pestaña muestra únicamente su contenido. */
+main[data-competition-view="positions"] #competicion > .competition-inner,
+main[data-competition-view="positions"] #competicion > #calendario,
+main[data-competition-view="matches"] #competicion > .competition-inner,
+main[data-competition-view="matches"] #competicion > #clasificacion,
+main[data-competition-view="playoffs"] #competicion > .competition-inner,
+main[data-competition-view="playoffs"] #competicion > #calendario,
+main[data-competition-view="playoffs"] #competicion > #clasificacion {
+  display: none !important;
+}
+main[data-competition-view="positions"] #competicion > #clasificacion,
+main[data-competition-view="matches"] #competicion > #calendario {
+  display: block !important;
+}

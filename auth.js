@@ -1533,10 +1533,29 @@ async function loadSeasonFranchiseRegistrations(session, access) {
         const tr=document.createElement("tr");
         [item.season_name,item.franchise_name,item.tier_name,({registered:"Inscrita",withdrawn:"Retirada"}[item.status]||item.status)].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});
         const action=document.createElement("td");
-        action.textContent="Registro informativo";
+        if(item.status==="registered" && result.season?.phase==="preseason" && result.season?.status==="active"){
+          const remove=document.createElement("button");
+          remove.type="button";remove.className="button button-outline";remove.textContent="Retirar inscripción";
+          remove.setAttribute("aria-label","Retirar inscripción de "+item.franchise_name+" en "+item.tier_name);
+          remove.addEventListener("click",async()=>{
+            if(!window.confirm("¿Retirar únicamente a "+item.franchise_name+" del "+item.tier_name+"? Los demás Tiers no se modificarán."))return;
+            remove.disabled=true;remove.textContent="Retirando…";
+            try{
+              const latest=await supabase.auth.getSession();const active=latest.data?.session;
+              if(!active)throw new Error("Sesión expirada.");
+              const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"withdraw_registration",registrationId:item.id}),cache:"no-store"});
+              const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible retirar la inscripción.");
+              if(adminFeedback)adminFeedback.textContent=item.franchise_name+" fue retirada del "+item.tier_name+". Los demás Tiers permanecen sin cambios.";
+              await loadSeasonFranchiseRegistrations(active,access);
+            }catch(error){if(adminFeedback)adminFeedback.textContent=error.message||"No fue posible retirar la inscripción.";remove.disabled=false;remove.textContent="Reintentar";}
+          });
+          action.append(remove);
+        }else{
+          action.textContent=item.status==="registered"?"Solo editable en pretemporada":"Sin acciones";
+        }
         tr.append(action);adminBody.append(tr);
       });
-      if(adminFeedback)adminFeedback.textContent=rows.length+" inscripciones registradas. GM/AGM administran directamente su participación durante pretemporada.";
+      if(adminFeedback)adminFeedback.textContent=rows.length+" registros de inscripción. Puedes retirar una inscripción por Tier durante la pretemporada.";
     }
     if (createForm) {
       createForm.hidden=access?.role!=="super_admin";

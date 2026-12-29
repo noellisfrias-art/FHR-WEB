@@ -115,10 +115,16 @@ function buildMatchIdentifiers(matches) {
       const homeCode = teamCodes.get(homeName) || "LOC";
       const awayCode = teamCodes.get(awayName) || "VIS";
       const number = String(index+1).padStart(2,"0");
-      const roomWords = ["OCTANE BOOST","AERIAL RESET","FLIP KICKOFF","FENNEC DASH","DOMINUS DRIFT","MUSTY FLICK","CEILING SHOT","WAVE DASH","AIR DRIBBLE","DOUBLE TAP","SUPERSONIC","BACKBOARD","TURBO FLIP","POWER SHOT","BOOST RUSH","PINCH SHOT","RESET RALLY","ROCKET RUSH","NEO TOKYO","STAR BASE"];
+      const roomWords = ["OCTANE","FENNEC","MUSTY","FLIP","DOMINUS","CEILING","WAVEDASH","AERIAL","BOOST","PINCH","RESET","SUPersonic".toUpperCase(),"BACKBOARD","KICKOFF","TURBO","DRIBBLE","CHAMPION","ROCKET","NEOTOKYO","STARBASE"];
       const seed = String(match.id || (homeCode + awayCode)).split("").reduce((value, char) => ((value * 31) + char.charCodeAt(0)) >>> 0, 7);
+      const tier = Array.isArray(match.tier) ? match.tier[0] : match.tier;
+      const tierLetter = String(tier?.name || "").match(/(?:TIER\s*)?([A-Z])\b/i)?.[1]?.toUpperCase() || "";
+      const awayTeamName = String(match.away?.name || match.away?.franchise?.name || "EQUIPO").trim();
+      const awayFirstName = awayTeamName.split(/\s+/)[0].replace(/[^\p{L}\p{N}-]/gu, "");
+      const password = match.room_password || match.password || (awayFirstName + tierLetter + String(match.matchday ?? ""));
       matchIdentifiers.set(String(match.id), {
         roomName: match.room_name || match.roomName || roomWords[seed % roomWords.length],
+        password,
         ballchasingName: match.ballchasing_group_name || (homeCode + "-" + awayCode + "-" + number)
       });
     });
@@ -171,7 +177,7 @@ function renderMatchDetail(match) {
     detailRow("FECHA Y HORA", scheduled),
     detailRow("ESTADO", match.result ? "Resultado registrado" : "Programado"),
     detailRow("MARCADOR", match.result ? match.result.home_score + " – " + match.result.away_score : "Pendiente"),
-    detailRow("CONTRASEÑA", match.room_password || match.password || "Pendiente de asignar"),
+    detailRow("CONTRASEÑA", identifiers.password || "Pendiente de asignar"),
     detailRow("GRUPO BALLCHASING", match.ballchasing_group_name || identifiers.ballchasingName || "Pendiente de crear")
   );
   const replayUrl = match.ballchasing_url || match.ballchasing_group_url || match.replay_url || "";

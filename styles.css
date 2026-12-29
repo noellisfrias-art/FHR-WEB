@@ -739,3 +739,40 @@ main>section{background:#0b1018;color:#edf1f6}
  .fhr-calendar,.standings-section{padding:17px 13px;margin-top:16px}
  .section-heading{gap:18px}
 }
+
+
+/* FHR platform shell — navegación lateral inspirada en RSC */
+@media(min-width:901px){
+  body{min-height:100vh}
+  .site-header{
+    position:fixed;inset:0 auto 0 0;z-index:1000;width:252px;height:100vh;
+    padding:24px 17px 18px;display:flex;flex-direction:column;align-items:stretch;gap:28px;
+    background:#090e16;border-right:1px solid rgba(210,173,104,.18);border-bottom:0;
+  }
+  .site-header .brand{width:100%;padding:0 9px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .site-header .brand-logo{width:42px;height:46px}
+  .site-header .brand-copy strong{font-size:24px}
+  .site-header .brand-copy small{font-size:7px;letter-spacing:1px}
+  .site-header .menu-toggle{display:none}
+  .site-header .main-nav{display:flex;flex:1;flex-direction:column;align-items:stretch;gap:22px;width:100%;padding:0}
+  .sidebar-group{display:grid;gap:5px}
+  .sidebar-label{padding:0 11px 7px;color:#758194;font-size:9px;font-weight:900;letter-spacing:1.4px}
+  .main-nav a{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 11px;border-radius:6px;color:#aeb8c6;font-size:11px;font-weight:700;letter-spacing:.25px;text-transform:none}
+  .main-nav a:after{display:none!important}
+  .main-nav a:hover,.main-nav a[aria-current="page"]{background:rgba(210,173,104,.12);color:#f0d28b}
+  .nav-icon{display:inline-grid;place-items:center;width:20px;color:#c6a96c;font-size:17px}
+  .sidebar-account-link{margin-top:auto}
+  .site-header .account-menu{width:100%;padding-top:15px;border-top:1px solid rgba(255,255,255,.08)}
+  .site-header .account-trigger{width:100%;justify-content:flex-start;padding:9px;background:#111925;border:1px solid rgba(255,255,255,.08);border-radius:7px}
+  .site-header .account-dropdown{top:auto;right:auto;bottom:58px;left:0;width:100%}
+  main{margin-left:252px}
+  .topline{display:none}
+  .hero{min-height:420px}
+}
+@media(max-width:900px){
+  .site-header{position:sticky;top:0;z-index:1000}
+  .main-nav{z-index:1001}
+  .sidebar-group{display:contents}
+  .sidebar-label{display:none}
+  .nav-icon{display:none}
+}

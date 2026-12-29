@@ -31,7 +31,9 @@ async function loadPublicDraftBoard() {
     }else tierSelect.replaceChildren(new Option("Sin Tiers activos",""));
     const franchises=new Map((result.franchises||[]).map(franchise=>[Number(franchise.id),franchise]));
     const picks=new Map((result.picks||[]).map(pick=>[Number(pick.pick_number),Number(pick.franchise_id)]));
+    const selectedPicks=new Map((result.draftPicks||[]).map(pick=>[Number(pick.pick_number),pick]));
     const configured=result.picks?.length||0;
+    const completed=selectedPicks.size;
     const progress=document.querySelector("#public-draft-progress");
     const remaining=document.querySelector("#public-draft-remaining");
     const state=document.querySelector("#public-draft-state");
@@ -41,11 +43,11 @@ async function loadPublicDraftBoard() {
     const progressLabel=document.querySelector("#public-draft-progress-label");
     if(progress)progress.textContent=configured===84?"Orden completo · 84 turnos asignados":configured+" de 84 turnos asignados";
     if(remaining)remaining.textContent="84";
-    if(state)state.textContent="Pendiente de iniciar";
-    if(last)last.textContent="Todavía no hay selecciones";
-    if(lastNote)lastNote.textContent="El Draft no ha comenzado";
-    if(fill)fill.style.width="0%";
-    if(progressLabel)progressLabel.textContent="0 de 84 selecciones realizadas";
+    if(state)state.textContent=result.season?.draft_status==="completed"?"Finalizado":result.draftReady?"En curso":"Pendiente de iniciar";
+    if(last){const latest=[...(result.draftPicks||[])].sort((a,b)=>b.pick_number-a.pick_number)[0];last.textContent=latest?"#"+latest.pick_number+" · "+latest.gamertag:"Todavía no hay selecciones";}
+    if(lastNote)lastNote.textContent=completed+" de 84 selecciones realizadas";
+    if(fill)fill.style.width=(completed/84*100)+"%";
+    if(progressLabel)progressLabel.textContent=completed+" de 84 selecciones realizadas";
     const fragment=document.createDocumentFragment();
     for(let round=1;round<=7;round++){
       const section=document.createElement("section");section.className="draft-round";
@@ -70,18 +72,18 @@ async function loadPublicDraftBoard() {
         }
         const divider=document.createElement("div");divider.className="draft-pick-divider";
         const player=document.createElement("div");player.className="draft-pick-player";
-        const playerName=document.createElement("strong");playerName.textContent="Por seleccionar";
-        const playerState=document.createElement("small");playerState.textContent="Esperando elección";
+        const selected=selectedPicks.get(pickNumber);
+        const playerName=document.createElement("strong");playerName.textContent=selected?.gamertag||"Por seleccionar";
+        const playerState=document.createElement("small");playerState.textContent=selected?"Selección realizada":"Esperando elección";
         player.append(playerName,playerState);
+        if(selected)badge.textContent="SELECCIONADO";
         card.append(top,org,divider,player);grid.append(card);
       }
       section.append(heading,grid);fragment.append(section);
     }
     board.replaceChildren(fragment);
     const tierName=(result.tiers||[]).find(tier=>String(tier.id)===String(tierSelect.value))?.name||"este Tier";
-    status.textContent=configured===84
-      ?"Orden de selección completo para "+tierName+". El registro de jugadores aún no ha comenzado."
-      :"El orden de selección está en preparación. Administración ha configurado "+configured+" de 84 turnos.";
+    status.textContent=completed+" de 84 jugadores seleccionados en "+tierName+". "+(configured===84?"Orden de selección completo.":"Administración ha configurado "+configured+" de 84 turnos.") ;
   }catch(error){
     if(requestId!==publicDraftBoardRequest)return;
     board.replaceChildren();const message=document.createElement("p");message.className="draft-round-empty";message.textContent="No se pudo cargar el Draft. Intenta actualizar el tablero.";board.append(message);

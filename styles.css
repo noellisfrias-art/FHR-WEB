@@ -958,3 +958,32 @@ main[data-competition-view="playoffs"] #competicion > #playoffs-view {
 #franquicias .fhr-entity-profile:not([hidden]) {
   display: block !important;
 }
+
+
+/* Vista de partidos: listado compacto y ficha individual */
+.calendar-match-card{
+  width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:9px;
+  padding:17px 18px;text-align:left;cursor:pointer;color:#edf1f6;
+  background:#111925;border:1px solid rgba(220,231,244,.1);border-radius:8px;
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.calendar-match-card:hover,.calendar-match-card:focus-visible{
+  border-color:rgba(210,173,104,.65);background:#151f2d;transform:translateY(-1px);outline:none;
+}
+.calendar-match-card strong{font-size:16px;color:#f2e5c7}
+.calendar-match-card small{font-size:11px;color:#aeb8c6}
+.calendar-match-open{margin-top:3px;color:#d2ad68;font-size:9px;font-weight:900;letter-spacing:1px}
+.calendar-match-detail{width:100%;padding:clamp(18px,3vw,30px);background:#101722;border:1px solid rgba(210,173,104,.24);border-radius:9px}
+.calendar-detail-back{padding:8px 0;margin-bottom:24px;border:0;background:transparent;color:#d2ad68;font-size:10px;font-weight:900;letter-spacing:.8px;cursor:pointer}
+.calendar-detail-heading{padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.09)}
+.calendar-detail-heading>span,.calendar-detail-heading>p{color:#9aa6b5;font-size:9px;font-weight:800;letter-spacing:1px}
+.calendar-detail-heading h4{margin:9px 0;font-size:clamp(21px,3vw,30px);color:#f2e5c7}
+.calendar-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:12px}
+.calendar-detail-row{display:flex;flex-direction:column;gap:7px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}
+.calendar-detail-row span{color:#8793a3;font-size:9px;font-weight:800;letter-spacing:.8px}
+.calendar-detail-row strong{color:#edf1f6;font-size:13px;overflow-wrap:anywhere}
+.calendar-detail-replays{margin-top:22px;padding:17px;background:rgba(210,173,104,.055);border:1px solid rgba(210,173,104,.16);border-radius:6px}
+.calendar-detail-replays>strong{color:#d2ad68;font-size:10px;letter-spacing:.9px}
+.calendar-detail-replays p{color:#aeb8c6;font-size:12px}
+.calendar-detail-replays a{display:inline-block;margin-top:8px;color:#f0d28b;font-size:10px;font-weight:900;letter-spacing:.7px}
+@media(max-width:600px){.calendar-detail-grid{grid-template-columns:1fr}.calendar-match-card{padding:15px}}

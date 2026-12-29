@@ -23,11 +23,14 @@ function showPanel(key, updateHistory = true) {
   const selected = franchiseSlug ? 'franquicias' : (aliases[key] || 'inicio');
   main.querySelectorAll(':scope > section').forEach(section => { section.classList.remove('tab-panel-active'); section.setAttribute('aria-hidden','true'); });
   panels[selected].forEach(selector => { const section = main.querySelector(selector); if (section) { section.classList.add('tab-panel-active'); section.setAttribute('aria-hidden','false'); } });
-  nav?.querySelectorAll('a[href^="#"]').forEach(link => { const linkKey = aliases[link.getAttribute('href').slice(1)]; if (linkKey === selected) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current'); });
+  const competitionView = key === 'posiciones' || key === 'clasificacion' ? 'positions' : (key === 'partidos' || key === 'calendario' ? 'matches' : (key === 'playoffs' ? 'playoffs' : 'overview'));
+  main.dataset.competitionView = competitionView;
+  nav?.querySelectorAll('a[href^="#"]').forEach(link => { const linkKey = link.getAttribute('href').slice(1); if (linkKey === key || (franchiseSlug && linkKey === 'franquicias')) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current'); });
   renderFranchise(franchiseSlug);
   if (updateHistory) history.replaceState(null,'',franchiseSlug ? '#franquicia/' + franchiseSlug : '#' + selected);
   window.scrollTo({top:0,behavior:'auto'});
   if (key === 'clasificacion' || key === 'posiciones') document.querySelector('#clasificacion')?.scrollIntoView({block:'start',behavior:'auto'});
+  if (key === 'partidos' || key === 'calendario') document.querySelector('#calendario')?.scrollIntoView({block:'start',behavior:'auto'});
   if (nav && toggle) { nav.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-label','Abrir menú'); }
 }
 document.addEventListener('click', event => {

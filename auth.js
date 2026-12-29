@@ -1711,6 +1711,130 @@ function setFranchiseManagerView(enabled) {
   }
 }
 
+
+/* Navegación guiada: GM/AGM y Administración muestran una tarea a la vez. */
+function initGuidedManagementMenus() {
+  const adminInner = document.querySelector("#admin .admin-panel-inner");
+  const gm = document.querySelector("#franchise-management");
+  if (!adminInner || !gm) return;
+
+  const directRange = (root, start, end) => {
+    const children = [...root.children];
+    const a = children.indexOf(start), b = end ? children.indexOf(end) : children.length;
+    return a >= 0 ? children.slice(a, b >= 0 ? b : children.length) : [];
+  };
+  const precedingHeading = (root, target) => {
+    const children = [...root.children];
+    let node = target;
+    while (node && node.parentElement !== root) node = node.parentElement;
+    const index = children.indexOf(node);
+    for (let i = index; i >= 0; i--) {
+      if (children[i].matches(".admin-module-heading")) return children[i];
+    }
+    return node;
+  };
+  const createBack = (text, callback) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button button-outline guided-menu-back";
+    button.textContent = "← Volver al menú";
+    button.addEventListener("click", callback);
+    return button;
+  };
+  const makeController = (root, nav, keep, className) => {
+    const original = new Map();
+    const back = createBack("← Volver al menú", () => {
+      [...root.children].forEach(node => {
+        if (original.has(node)) node.hidden = original.get(node);
+      });
+      original.clear();
+      back.remove();
+      root.classList.remove(className);
+      nav.hidden = false;
+    });
+    return nodes => {
+      if (!original.size) [...root.children].forEach(node => original.set(node, node.hidden));
+      [...root.children].forEach(node => {
+        if (!keep.includes(node)) node.hidden = !nodes.includes(node);
+      });
+      nav.hidden = true;
+      root.classList.add(className);
+      root.insertBefore(back, root.firstChild);
+    };
+  };
+
+  const gmNav = gm.querySelector(".gm-task-menu");
+  if (gmNav && !gmNav.dataset.guidedReady) {
+    gmNav.dataset.guidedReady = "true";
+    const gmControl = makeController(gm, gmNav, [], "guided-single-view");
+    const children = [...gm.children];
+    const nameHeading = [...gm.querySelectorAll(":scope > .admin-module-heading")][0];
+    const rosterHeading = [...gm.querySelectorAll(":scope > .admin-module-heading")][1];
+    const registrationHeading = [...gm.querySelectorAll(":scope > .admin-module-heading")][2];
+    const nameForm = gm.querySelector("#franchise-team-name-form");
+    const signingForm = gm.querySelector("#franchise-signing-form");
+    const registrationForm = gm.querySelector("#season-tier-registration-form");
+    const taskNodes = [
+      directRange(gm, nameHeading, signingForm),
+      directRange(gm, signingForm, rosterHeading),
+      directRange(gm, rosterHeading, registrationHeading),
+      directRange(gm, registrationHeading, null)
+    ];
+    gmNav.querySelectorAll("a").forEach((link, index) => {
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        const nodes = taskNodes[index] || [];
+        if (nodes.length) gmControl(nodes);
+      });
+    });
+  }
+
+  const adminNav = adminInner.querySelector(".admin-quick-menu");
+  if (adminNav && !adminNav.dataset.guidedReady) {
+    adminNav.dataset.guidedReady = "true";
+    const header = adminInner.querySelector(":scope > .admin-panel-heading");
+    const help = adminInner.querySelector(":scope > .admin-help-note");
+    const adminControl = makeController(adminInner, adminNav, [header], "guided-single-view");
+    adminNav.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        const selector = link.getAttribute("href");
+        const target = selector ? adminInner.querySelector(selector) : null;
+        if (!target) return;
+        let nodes = [];
+        const direct = [...adminInner.children];
+        let directTarget = target;
+        while (directTarget && directTarget.parentElement !== adminInner) directTarget = directTarget.parentElement;
+        if (!directTarget) return;
+        if (directTarget.matches(".admin-module-heading")) {
+          const index = direct.indexOf(directTarget);
+          let end = direct.length;
+          for (let i = index + 1; i < direct.length; i++) {
+            if (direct[i].matches(".admin-module-heading") || direct[i].matches("section.admin-module")) { end = i; break; }
+          }
+          nodes = direct.slice(index, end);
+        } else if (directTarget.matches("section.admin-module")) {
+          nodes = [directTarget];
+        } else {
+          const heading = precedingHeading(adminInner, directTarget);
+          if (heading && heading !== directTarget) {
+            const start = direct.indexOf(heading);
+            const end = direct.indexOf(directTarget);
+            let stop = direct.length;
+            for (let i = Math.max(start + 1, end + 1); i < direct.length; i++) {
+              if (direct[i].matches(".admin-module-heading") || direct[i].matches("section.admin-module")) { stop = i; break; }
+            }
+            nodes = direct.slice(start, stop);
+          } else nodes = [directTarget];
+        }
+        if (help) nodes = nodes.filter(node => node !== help);
+        if (nodes.length) adminControl(nodes);
+      });
+    });
+  }
+}
+initGuidedManagementMenus();
+
 franchiseManagerLink?.addEventListener("click", async event => {
   event.preventDefault();
   const current = await supabase.auth.getSession();

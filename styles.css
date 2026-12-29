@@ -891,3 +891,25 @@ main>section{background:#0b1018;color:#edf1f6}
 .tier-budget-warning{display:block;margin-top:6px;color:#d4a76e;font-size:8px}
 @media(max-width:1050px){.franchise-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.franchise-directory-head{align-items:stretch;flex-direction:column}.directory-tools{justify-content:space-between;flex-wrap:wrap}.franchise-search{flex:1;min-width:160px}.franchise-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.franchise-card{min-height:156px;padding:11px 7px}.franchise-card-crest{width:56px;height:56px}.franchise-card-name{font-size:10px}.franchise-tier-grid{grid-template-columns:1fr}.tier-section-heading{align-items:flex-start;flex-direction:column}.management-roles{grid-template-columns:1fr}.roster-list{grid-template-columns:1fr 1fr}}
+
+
+/* Team and player detail panels */
+.fhr-entity-profile{margin-top:14px;padding:clamp(18px,3vw,34px);background:#101925;border:1px solid #334457;scroll-margin-top:20px}
+.fhr-entity-profile[hidden]{display:none}
+.fhr-entity-profile-inner{max-width:1000px;margin:auto}
+.fhr-entity-back{padding:9px 13px;background:#1b2939;border:1px solid #3a4b5e;color:#d6bd88;font-size:8px;font-weight:900;letter-spacing:.8px}
+.fhr-entity-eyebrow{margin:25px 0 8px;color:#c6a96d;font-size:8px;font-weight:900;letter-spacing:1.4px}
+.fhr-entity-content h2{margin:0;color:#f2f4f6;font:900 clamp(34px,6vw,64px)/1.05 var(--display)}
+.fhr-entity-meta{margin:10px 0 24px;color:#a2adba;font-size:11px}
+.fhr-entity-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:20px 0}
+.fhr-entity-stats article{min-height:76px;padding:13px;background:#192636;border:1px solid #2e4053}
+.fhr-entity-stats span{display:block;color:#91a0b0;font-size:7px;font-weight:900;letter-spacing:1px}
+.fhr-entity-stats strong{display:block;margin-top:8px;color:#f0e4c9;font-size:15px}
+.fhr-entity-content h3{margin:25px 0 12px;color:#d6bd88;font:800 20px var(--display)}
+.fhr-entity-roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fhr-player-link{padding:13px;text-align:left;background:#192636;border:1px solid #304052;color:#edf0f4;font-size:10px;font-weight:700}
+.fhr-player-link:hover{border-color:#c5a66d;color:#e2c98f}
+.fhr-entity-note{padding:15px;background:#192636;border-left:2px solid #c5a66d;color:#aab4c0;font-size:10px;line-height:1.7}
+.tier-team-card[role=button]{cursor:pointer}
+.tier-team-card[role=button]:focus-visible{outline:2px solid #d2b77b;outline-offset:3px}
+@media(max-width:700px){.fhr-entity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fhr-entity-roster{grid-template-columns:repeat(2,minmax(0,1fr))}}

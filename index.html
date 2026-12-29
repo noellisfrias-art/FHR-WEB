@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=rsc-sidebar-20261229-2">
+  <link rel="stylesheet" href="styles.css?v=rsc-dashboard-20261229-3">
 </head>
 <body>
   <div class="topline"></div>
@@ -52,30 +52,30 @@
   </header>
 
   <main>
-    <section class="hero" id="inicio">
-      <div class="hero-noise"></div><div class="hero-grid"></div>
-      <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
-      <div class="hero-content">
-        <p class="eyebrow"><span class="eyebrow-line"></span> COMPETICIÓN · DESARROLLO · COMUNIDAD</p>
-        <p class="hero-kicker">FEDERACIÓN HISPANA DE ROCKET</p>
-        <h1>EL CAMPO<br>ES DE <em>TODOS.</em></h1>
-        <p class="hero-lead">Una comunidad competitiva de Rocket League en español, donde jugadores y franquicias construyen una misma liga con organización, respeto y pasión por competir.</p>
-        <div class="hero-actions">
-          <a class="button button-gold" href="#liga">Conoce la FHR <b>↗</b></a>
-          <a class="button button-outline" href="#franquicias">Ver franquicias</a>
-        </div>
-        <div class="hero-proof"><span class="proof-dot"></span> PLATAFORMA OFICIAL FHR <i></i> <span>WEB 1.1</span></div>
+    <section class="hero fhr-dashboard" id="inicio" aria-labelledby="dashboard-title">
+      <div class="dashboard-topbar">
+        <div><p class="eyebrow"><span class="eyebrow-line"></span> FEDERACIÓN HISPANA DE ROCKET</p><h1 id="dashboard-title">CENTRO DE <em>COMPETICIÓN.</em></h1><p class="dashboard-subtitle">Resumen general de la liga y sus organizaciones.</p></div>
+        <div class="dashboard-season-chip"><span>TEMPORADA VIGENTE</span><strong id="dashboard-season">Cargando…</strong><small id="dashboard-season-note">Consultando temporada oficial</small></div>
       </div>
-      <div class="hero-visual" aria-hidden="true">
-        <div class="visual-cross cross-a"></div><div class="visual-cross cross-b"></div>
-        <div class="emblem-aura"></div>
-        <div class="emblem-ring ring-a"></div><div class="emblem-ring ring-b"></div>
-        <img class="emblem-core official-emblem" src="file_00000000c4c081f587e40ec987f6a430.png" alt="Escudo oficial FHR">
-        <div class="visual-label label-top">FEDERACIÓN<br>HISPANA</div>
-        <div class="visual-label label-bottom">COMPETITIVE<br>ROCKET LEAGUE</div>
+      <div class="dashboard-stat-grid" aria-label="Indicadores de la liga">
+        <article class="dashboard-stat"><span class="dashboard-stat-icon">♜</span><div><strong id="dashboard-franchises">—</strong><span>FRANQUICIAS</span></div><small>Organizaciones</small></article>
+        <article class="dashboard-stat"><span class="dashboard-stat-icon">▣</span><div><strong id="dashboard-teams">—</strong><span>EQUIPOS</span></div><small>Por Tier</small></article>
+        <article class="dashboard-stat"><span class="dashboard-stat-icon">◎</span><div><strong id="dashboard-players">—</strong><span>JUGADORES</span></div><small>En plantillas activas</small></article>
+        <article class="dashboard-stat"><span class="dashboard-stat-icon">▤</span><div><strong id="dashboard-tiers">—</strong><span>TIERS</span></div><small>Divisiones activas</small></article>
       </div>
-      <div class="hero-index"><span>01</span><i></i><span>03</span></div>
-      <div class="hero-bottom"><span>RESPETO EN CADA PARTIDO. IDENTIDAD EN CADA FRANQUICIA.</span><span>NA · COMUNIDAD HISPANOHABLANTE</span></div>
+      <div class="dashboard-lower-grid">
+        <section class="dashboard-panel dashboard-franchises-panel">
+          <div class="dashboard-panel-heading"><div><span>DIRECTORIO</span><h2>FRANQUICIAS</h2></div><a href="#franquicias">VER TODAS ↗</a></div>
+          <div class="dashboard-franchise-list" id="dashboard-franchise-list"><p class="dashboard-loading">Cargando organizaciones…</p></div>
+        </section>
+        <section class="dashboard-panel dashboard-activity-panel">
+          <div class="dashboard-panel-heading"><div><span>ACTIVIDAD DE LIGA</span><h2>COMPETICIÓN</h2></div><span class="dashboard-live-indicator">FHR</span></div>
+          <div class="dashboard-activity-row"><span class="activity-symbol">◷</span><div><strong>Partidos en calendario</strong><small>Encuentros registrados en la temporada vigente</small></div><b id="dashboard-matches">—</b></div>
+          <div class="dashboard-activity-row"><span class="activity-symbol">▤</span><div><strong>Jornadas programadas</strong><small>Jornadas distintas en el calendario</small></div><b id="dashboard-matchdays">—</b></div>
+          <div class="dashboard-shortcuts"><a href="#posiciones">CONSULTAR POSICIONES <span>↗</span></a><a href="#partidos">VER PARTIDOS <span>↗</span></a><a href="#playoffs">PLAYOFFS <span>↗</span></a></div>
+          <p class="dashboard-data-note" id="dashboard-data-status" role="status">Conectando con los datos oficiales de FHR…</p>
+        </section>
+      </div>
     </section>
 
     <section class="ticker" aria-label="Valores de FHR">

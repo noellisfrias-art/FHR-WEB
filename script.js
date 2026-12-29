@@ -3,9 +3,64 @@ const nav = document.querySelector('.main-nav');
 const main = document.querySelector('main');
 const panels = {
   inicio: ['.hero', '.ticker'], liga: ['#liga'], franquicias: ['#franquicias'],
-  competicion: ['#competicion'], reglamentos: ['#reglamentos'], acceso: ['#acceso'], registro: ['#player-registration'], admin: ['#admin']
+  competicion: ['#competicion'], draft: ['#draft'], reglamentos: ['#reglamentos'], acceso: ['#acceso'], registro: ['#player-registration'], admin: ['#admin']
 };
-const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', partidos:'competicion', clasificacion:'competicion', posiciones:'competicion', playoffs:'competicion', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin', 'franchise-management':'admin' };
+const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', partidos:'competicion', clasificacion:'competicion', posiciones:'competicion', playoffs:'competicion', draft:'draft', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin', 'franchise-management':'admin' };
+
+let publicDraftBoardRequest = 0;
+async function loadPublicDraftBoard() {
+  const body=document.querySelector("#public-draft-body"), tierSelect=document.querySelector("#public-draft-tier");
+  const status=document.querySelector("#public-draft-status"), seasonLabel=document.querySelector("#public-draft-season");
+  const progress=document.querySelector("#public-draft-progress"), refresh=document.querySelector("#public-draft-refresh");
+  if(!body||!tierSelect||!status)return;
+  const requestId=++publicDraftBoardRequest;
+  if(refresh)refresh.disabled=true;
+  status.textContent="Consultando el orden oficial de selección…";
+  try{
+    const query=tierSelect.value?"?tier_id="+encodeURIComponent(tierSelect.value):"";
+    const response=await fetch("/api/admin/draft-order"+query,{cache:"no-store"});
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.error||"No fue posible cargar el tablero.");
+    if(requestId!==publicDraftBoardRequest)return;
+    if(seasonLabel)seasonLabel.textContent=result.season?.name||"Sin temporada activa";
+    const selectedTier=String(result.selectedTierId||"");
+    if(Array.isArray(result.tiers)&&result.tiers.length){
+      tierSelect.replaceChildren(...result.tiers.map(tier=>new Option(tier.name,String(tier.id))));
+      if(result.tiers.some(tier=>String(tier.id)===selectedTier))tierSelect.value=selectedTier;
+    }else tierSelect.replaceChildren(new Option("Sin Tiers activos",""));
+    const franchises=new Map((result.franchises||[]).map(franchise=>[Number(franchise.id),franchise]));
+    const picks=new Map((result.picks||[]).map(pick=>[Number(pick.pick_number),Number(pick.franchise_id)]));
+    const fragment=document.createDocumentFragment();
+    for(let pickNumber=1;pickNumber<=84;pickNumber++){
+      const row=document.createElement("tr"),pickCell=document.createElement("td");
+      pickCell.className="draft-board-pick";pickCell.textContent=String(pickNumber).padStart(2,"0");
+      const franchiseCell=document.createElement("td"),franchise=franchises.get(picks.get(pickNumber));
+      if(franchise){
+        const team=document.createElement("span");team.className="draft-board-franchise";
+        if(franchise.logo_url){const logo=document.createElement("img");logo.src=franchise.logo_url;logo.alt="";logo.loading="lazy";team.append(logo);}
+        const name=document.createElement("strong");name.textContent=franchise.name;team.append(name);franchiseCell.append(team);
+      }else{franchiseCell.textContent="Por asignar";franchiseCell.className="draft-board-unassigned";}
+      const playerCell=document.createElement("td");playerCell.textContent="Por seleccionar";playerCell.className="draft-board-player-pending";
+      const stateCell=document.createElement("td"),state=document.createElement("span");
+      state.className="draft-board-state"+(franchise?"":" is-waiting");state.textContent=franchise?"Pendiente":"Sin configurar";
+      stateCell.append(state);row.append(pickCell,franchiseCell,playerCell,stateCell);fragment.append(row);
+    }
+    body.replaceChildren(fragment);
+    const configured=result.picks?.length||0;
+    if(progress)progress.textContent=configured+" / 84 turnos configurados · "+franchises.size+" franquicias inscritas";
+    const tierName=(result.tiers||[]).find(tier=>String(tier.id)===selectedTier)?.name||"este Tier";
+    status.textContent=configured===84
+      ?"Orden de selección publicado para "+tierName+". Los jugadores aparecerán cuando se registren las elecciones."
+      :"El orden de selección todavía está en preparación. Las franquicias aparecerán cuando Administración guarde los 84 turnos.";
+  }catch(error){
+    if(requestId!==publicDraftBoardRequest)return;
+    body.replaceChildren();const row=document.createElement("tr"),cell=document.createElement("td");
+    cell.colSpan=4;cell.textContent="No se pudo cargar el Draft. Intenta actualizar el tablero.";row.append(cell);body.append(row);
+    status.textContent=error.message||"No fue posible consultar el Draft.";
+  }finally{if(requestId===publicDraftBoardRequest&&refresh)refresh.disabled=false;}
+}
+document.querySelector("#public-draft-tier")?.addEventListener("change",()=>loadPublicDraftBoard());
+document.querySelector("#public-draft-refresh")?.addEventListener("click",()=>loadPublicDraftBoard());
 
 function renderFranchise(slug) {
   const section = document.querySelector('#franquicias');
@@ -32,6 +87,7 @@ function showPanel(key, updateHistory = true) {
   window.scrollTo({top:0,behavior:'auto'});
   if (key === 'clasificacion' || key === 'posiciones') document.querySelector('#clasificacion')?.scrollIntoView({block:'start',behavior:'auto'});
   if (key === 'partidos' || key === 'calendario') document.querySelector('#calendario')?.scrollIntoView({block:'start',behavior:'auto'});
+  if (key === 'draft') void loadPublicDraftBoard();
   if (nav && toggle) { nav.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-label','Abrir menú'); }
 }
 document.addEventListener('click', event => {

@@ -717,6 +717,20 @@
             <tbody id="admin-draft-body"><tr><td colspan="5">Esperando consulta…</td></tr></tbody>
           </table></div>
           <p class="admin-feedback" id="admin-draft-tier-summary">La distribución por Tier aparecerá cuando exista una temporada.</p>
+          <div class="draft-order-panel">
+            <div class="admin-module-heading"><div><span>ORDEN DE SELECCIÓN</span><h4>CONFIGURAR LOS 84 TURNOS</h4><p>Asigna a cada franquicia sus siete posiciones de selección. El orden se guarda por separado en cada Tier.</p></div></div>
+            <div class="draft-order-toolbar">
+              <div class="admin-registration-field"><label for="admin-draft-order-tier">TIER</label><select id="admin-draft-order-tier"><option value="">Cargando Tiers…</option></select></div>
+              <div class="draft-order-progress" id="admin-draft-order-progress">Selecciona un Tier para comenzar.</div>
+              <button class="button button-outline" id="admin-draft-order-refresh" type="button">Actualizar orden ↻</button>
+            </div>
+            <p class="admin-feedback" id="admin-draft-order-feedback" role="status" aria-live="polite">Cargando franquicias inscritas…</p>
+            <div class="draft-order-table-wrap"><table class="admin-players-table draft-order-table">
+              <thead><tr><th>FRANQUICIA</th><th colspan="7">SUS SIETE SELECCIONES (1–84)</th></tr></thead>
+              <tbody id="admin-draft-order-body"><tr><td colspan="8">Esperando configuración…</td></tr></tbody>
+            </table></div>
+            <div class="draft-order-actions"><span id="admin-draft-order-validation">Cada franquicia debe tener siete turnos y las posiciones deben ir del 1 al 84 sin repetirse.</span><button class="button button-gold" id="admin-draft-order-save" type="button" disabled>Guardar orden del Draft</button></div>
+          </div>
         </section>
         <section class="admin-module gm-dashboard" id="franchise-management" hidden aria-labelledby="franchise-management-title">
           <div class="admin-module-heading"><div><span>MENÚ DE FRANQUICIA</span><h3 id="franchise-management-title">GESTIONA TU FRANQUICIA</h3><p>Desde aquí puedes administrar los equipos, incorporar jugadores y revisar las plantillas. Selecciona la tarea que necesitas realizar.</p></div></div>

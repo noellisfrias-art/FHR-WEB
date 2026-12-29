@@ -929,3 +929,15 @@ main[data-competition-view="positions"] #competicion > #clasificacion,
 main[data-competition-view="matches"] #competicion > #calendario {
   display: block !important;
 }
+
+main[data-competition-view="positions"] #competicion > #playoffs-view,
+main[data-competition-view="matches"] #competicion > #playoffs-view,
+main[data-competition-view="overview"] #competicion > #playoffs-view,
+main[data-competition-view="playoffs"] #competicion > .competition-inner,
+main[data-competition-view="playoffs"] #competicion > #calendario,
+main[data-competition-view="playoffs"] #competicion > #clasificacion {
+  display: none !important;
+}
+main[data-competition-view="playoffs"] #competicion > #playoffs-view {
+  display: block !important;
+}

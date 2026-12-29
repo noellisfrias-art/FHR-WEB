@@ -1015,3 +1015,24 @@ main[data-competition-view="matches"] #competicion > #calendario{display:block!i
 .calendar-detail-row strong{font-size:14px}
 .calendar-detail-replays{margin-top:22px;padding:20px;border-radius:9px}
 @media(max-width:600px){.calendar-round-matches{grid-template-columns:1fr}.calendar-match-card{min-height:130px;padding:16px}.calendar-match-open{margin-left:auto}.calendar-detail-grid{padding:4px 14px}}
+
+/* Menús guiados para GM/AGM y administración */
+.admin-quick-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0 14px}
+.admin-quick-menu a,.gm-task-menu a{display:flex;flex-direction:column;gap:7px;min-width:0;padding:17px;background:#151e29;border:1px solid rgba(255,215,0,.2);color:#edf0f4;text-decoration:none;transition:border-color .18s ease,transform .18s ease}
+.admin-quick-menu a:hover,.gm-task-menu a:hover{border-color:#FFD700;transform:translateY(-2px)}
+.admin-quick-menu a>span,.gm-task-menu a>span{color:#FFD700;font:800 12px var(--display)}
+.admin-quick-menu strong,.gm-task-menu strong{font:800 19px var(--display);color:#fff}
+.admin-quick-menu small,.gm-task-menu small{color:#aeb5c0;font-size:11px;line-height:1.5}
+.admin-help-note,.gm-welcome-note{display:flex;align-items:flex-start;gap:13px;margin:14px 0 26px;padding:16px 18px;background:rgba(255,215,0,.07);border-left:3px solid #FFD700}
+.admin-help-note{display:block}
+.admin-help-note strong,.gm-welcome-note strong{color:#FFD700;font-size:13px}
+.admin-help-note p,.gm-welcome-note p{margin:5px 0 0;color:#c0c6d0;font-size:11px;line-height:1.65}
+.gm-dashboard{margin-top:0}
+.gm-dashboard>.admin-module-heading{margin-top:0;padding-bottom:18px;border-bottom:1px solid rgba(255,215,0,.2)}
+.gm-welcome-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;background:rgba(255,215,0,.12);color:#FFD700;font-size:20px}
+.gm-task-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 30px}
+.gm-task-menu a{padding:19px;min-height:150px}
+.gm-task-menu a>b{margin-top:auto;color:#FFD700;font-size:10px;letter-spacing:.4px}
+.gm-dashboard .admin-module-heading h3{font-size:23px}
+@media(max-width:760px){.admin-quick-menu{grid-template-columns:repeat(2,minmax(0,1fr))}.gm-task-menu{grid-template-columns:1fr}.gm-task-menu a{min-height:125px}}
+@media(max-width:420px){.admin-quick-menu{grid-template-columns:1fr 1fr;gap:7px}.admin-quick-menu a{padding:13px}.admin-quick-menu strong{font-size:16px}}

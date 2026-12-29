@@ -49,7 +49,9 @@ async function handleManagementPost(request, response, supabase) {
       return response.status(400).json({ ok: false, error: "Selecciona un jugador y un equipo válidos." });
     }
     const season = currentSeason;
-    if (!season || season.status !== "active" || season.phase !== "preseason") return response.status(409).json({ ok: false, error: "Los fichajes solo están disponibles durante la pretemporada." });
+    if (!season || season.status !== "active" || !["preseason", "regular_season", "playoffs"].includes(season.phase)) {
+      return response.status(409).json({ ok: false, error: "La inscripción de jugadores no está disponible en esta fase de la temporada." });
+    }
 
     const { data, error } = await supabase.rpc("fhr_assign_player", {
       p_actor_auth_user_id: auth.user.id,

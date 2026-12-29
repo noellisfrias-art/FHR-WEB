@@ -65,7 +65,7 @@ export default async function handler(request,response){
           .select("id,season_id,franchise_id,tier_id,status,submitted_at,franchises(name)")
           .eq("season_id",season.id).order("submitted_at",{ascending:true});
         if(error)throw error;
-        allRegistrations=(data||[]).map(r=>({id:r.id,status:r.status,submitted_at:r.submitted_at,season_name:season.name,franchise_name:r.franchises?.name||"Franquicia",tier_name:tierNames.get(Number(r.tier_id))||"Tier"}));
+        allRegistrations=(data||[]).map(r=>({id:r.id,season_id:r.season_id,franchise_id:r.franchise_id,tier_id:r.tier_id,status:r.status,submitted_at:r.submitted_at,season_name:season.name,franchise_name:r.franchises?.name||"Franquicia",tier_name:tierNames.get(Number(r.tier_id))||"Tier"}));
       }
       return response.status(200).json({ok:true,season:season||null,tiers:tiers||[],myFranchises,registrations,allRegistrations});
     }
@@ -97,6 +97,26 @@ export default async function handler(request,response){
       const {data,error}=await supabase.from("season_franchise_tier_registrations").upsert(rows,{onConflict:"season_id,franchise_id,tier_id"}).select("id,tier_id,status");
       if(error)throw error;
       return response.status(200).json({ok:true,registrations:data||[]});
+    }
+    if(body.action==="withdraw_registration"){
+      if(!isAdmin)return response.status(403).json({error:"Solo administración puede retirar una inscripción."});
+      const registrationId=body.registrationId;
+      if(!validId(registrationId))return response.status(400).json({error:"Inscripción no válida."});
+      const {data:season,error:seasonError}=await supabase.from("seasons").select("id,status,phase,is_current").eq("is_current",true).maybeSingle();
+      if(seasonError)throw seasonError;
+      if(!season||season.status!=="active"||season.phase!=="preseason")return response.status(409).json({error:"Las inscripciones solo se pueden corregir durante la pretemporada."});
+      const {data:registration,error:registrationError}=await supabase.from("season_franchise_tier_registrations")
+        .select("id,status,season_id").eq("id",registrationId).eq("season_id",season.id).maybeSingle();
+      if(registrationError)throw registrationError;
+      if(!registration)return response.status(404).json({error:"No se encontró esa inscripción en la temporada vigente."});
+      if(registration.status!=="registered")return response.status(409).json({error:"Esta inscripción ya no está activa."});
+      const now=new Date().toISOString();
+      const {data:updated,error:updateError}=await supabase.from("season_franchise_tier_registrations")
+        .update({status:"withdrawn",reviewed_by:auth.user.id,reviewed_at:now,review_note:"Retirada por administración: inscripción registrada por error.",updated_at:now})
+        .eq("id",registrationId).eq("status","registered").select("id,status").maybeSingle();
+      if(updateError)throw updateError;
+      if(!updated)return response.status(409).json({error:"La inscripción cambió mientras se procesaba. Actualiza la lista."});
+      return response.status(200).json({ok:true,registration:updated});
     }
     if(body.action==="review"){
       return response.status(410).json({error:"Las inscripciones ordinarias las realizan directamente los GM/AGM; no requieren aprobación administrativa."});

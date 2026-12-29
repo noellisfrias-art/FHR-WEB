@@ -685,6 +685,23 @@
             </div>
             <p class="admin-feedback" id="admin-calendar-feedback" role="status" aria-live="polite">El calendario se guardará en Supabase y se publicará automáticamente.</p>
           </div>
+          <div class="admin-calendar-tools" id="admin-playoffs-management">
+            <div class="admin-module-heading"><div><span>08 / FASE ELIMINATORIA</span><h3>ADMINISTRACIÓN DE PLAYOFFS</h3><p>Playoffs independientes por Tier: 8 clasificados, cuartos y semifinales BO5, gran final BO7. La clasificación se calcula con victorias, diferencia de goles y goles a favor.</p></div><button class="button button-outline" id="admin-playoffs-refresh" type="button">Actualizar Playoffs ↻</button></div>
+            <div class="admin-registration-form">
+              <div class="admin-registration-field"><label for="admin-playoffs-season">TEMPORADA</label><select id="admin-playoffs-season"><option value="">Cargando temporadas…</option></select></div>
+              <button class="button button-gold" id="admin-playoffs-generate" type="button" disabled>Generar llaves por Tier</button>
+            </div>
+            <p class="admin-feedback" id="admin-playoffs-feedback" role="status" aria-live="polite">Las llaves solo se generan cuando la temporada está en Playoffs y todos los partidos regulares tienen resultados confirmados.</p>
+            <div class="admin-table-wrap"><table class="admin-players-table">
+              <thead><tr><th>TIER</th><th>RONDA</th><th>ENFRENTAMIENTO</th><th>FORMATO</th><th>SERIE</th><th>ESTADO</th></tr></thead>
+              <tbody id="admin-playoffs-series-body"><tr><td colspan="6">Selecciona una temporada.</td></tr></tbody>
+            </table></div>
+            <div class="admin-module-heading"><div><span>RESULTADOS DE SERIES</span><h3>REGISTRO DE PARTIDAS</h3><p>Captura el marcador de cada partida. El sistema suma victorias, crea el siguiente juego y avanza automáticamente al ganador.</p></div></div>
+            <div class="admin-table-wrap"><table class="admin-players-table">
+              <thead><tr><th>TIER / RONDA</th><th>PARTIDA</th><th>MARCADOR</th><th>ACCIÓN</th></tr></thead>
+              <tbody id="admin-playoffs-games-body"><tr><td colspan="4">No hay partidas pendientes.</td></tr></tbody>
+            </table></div>
+          </div>
           <div class="admin-table-wrap"><table class="admin-players-table admin-seasons-table">
             <thead><tr><th>TEMPORADA</th><th>FASE</th><th>CALENDARIO</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead>
             <tbody id="admin-seasons-body"><tr><td colspan="5">Cargando temporadas…</td></tr></tbody>
@@ -763,5 +780,6 @@
   <script src="script.js?v=remove-csv-calendar-20261227-1"></script>
   <script type="module" src="auth.js?v=manual-season-phases-20261227-1"></script>
   <script type="module" src="/calendar.js?v=round-grouping-20261227-1"></script>
+  <script type="module" src="/playoffs.js?v=playoffs-workflow-20261228-1"></script>
 </body>
 </html>

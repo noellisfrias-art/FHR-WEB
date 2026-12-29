@@ -1070,3 +1070,26 @@ main[data-competition-view="matches"] #competicion > #calendario{display:block!i
   .franchise-profile .profile-title-row .profile-mark,
   .franchise-profile .profile-title-row .profile-mark-logo{flex-basis:64px;width:64px;height:64px;min-width:64px;min-height:64px}
 }
+
+
+/* Draft order configuration */
+.draft-order-panel{margin-top:28px;padding:22px;background:#0e141e;border:1px solid rgba(255,215,0,.22);border-radius:14px}
+.draft-order-panel>.admin-module-heading{margin:0 0 16px}
+.draft-order-panel .admin-module-heading h4{margin:7px 0;color:#f3f3f2;font:800 21px var(--display)}
+.draft-order-toolbar{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:16px 0}
+.draft-order-toolbar .admin-registration-field{min-width:180px;max-width:240px;flex:1}
+.draft-order-progress{color:#ffd700;font-size:12px;font-weight:800;flex:2;min-width:220px;padding:12px 14px;background:#151e2a;border:1px solid rgba(255,215,0,.18);border-radius:8px}
+.draft-order-table-wrap{width:100%;overflow-x:auto;border:1px solid rgba(255,255,255,.08);border-radius:10px}
+.draft-order-table{min-width:760px;width:100%}
+.draft-order-table th,.draft-order-table td{padding:10px 8px;text-align:center}
+.draft-order-table th:first-child,.draft-order-table td:first-child{text-align:left;min-width:190px}
+.draft-order-table td input{width:100%;min-width:54px;max-width:74px;padding:10px 5px;text-align:center;color:#f3f3f2;background:#111a26;border:1px solid rgba(255,215,0,.25);border-radius:7px;font:700 14px var(--body)}
+.draft-order-table td input:focus{outline:2px solid #ffd700;outline-offset:1px}
+.draft-order-table td input:disabled{opacity:.55;cursor:not-allowed}
+.draft-order-franchise{display:flex;align-items:center;gap:9px;min-width:0}
+.draft-order-franchise img{width:30px;height:30px;object-fit:contain;flex:0 0 auto}
+.draft-order-franchise strong{color:#f3f3f2;font-size:12px;line-height:1.25}
+.draft-order-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px}
+.draft-order-actions>span{color:#aeb5c0;font-size:11px;line-height:1.5;flex:1;min-width:220px}
+#admin-draft-order-save:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:650px){.draft-order-panel{padding:14px}.draft-order-toolbar{align-items:stretch;flex-direction:column}.draft-order-toolbar .admin-registration-field{max-width:none}.draft-order-progress{min-width:0}.draft-order-actions{align-items:stretch;flex-direction:column}.draft-order-actions .button{width:100%}}

@@ -580,6 +580,15 @@
           <div><p class="eyebrow">FHR / CONTROL INSTITUCIONAL</p><h2 id="admin-title">PANEL DE <em>ADMINISTRACIÓN.</em></h2><p>Herramientas internas de la Federación Hispana de Rocket.</p></div>
           <span class="admin-panel-role">ACCESO ADMINISTRATIVO</span>
         </div>
+        <nav class="admin-quick-menu" aria-label="Accesos rápidos de administración">
+          <a href="#admin-registration-form"><span>01</span><strong>Jugadores</strong><small>Registrar nuevos</small></a>
+          <a href="#admin-pending-feedback"><span>02</span><strong>Solicitudes</strong><small>Revisar registros</small></a>
+          <a href="#admin-players-feedback"><span>03</span><strong>Padrón</strong><small>MMR y elegibilidad</small></a>
+          <a href="#admin-franchise-staff"><span>04</span><strong>Franquicias</strong><small>GM y AGM</small></a>
+          <a href="#admin-season-management"><span>05</span><strong>Temporadas</strong><small>Fases y fechas</small></a>
+          <a href="#admin-draft-preparation"><span>06</span><strong>Draft</strong><small>Preparar jugadores</small></a>
+        </nav>
+        <div class="admin-help-note"><strong>¿Por dónde empezar?</strong><p>Usa los accesos de arriba para ir directamente a cada tarea. Los cambios importantes se guardan al confirmar cada formulario.</p></div>
         <div class="admin-module-heading"><div><span>01 / REGISTRO</span><h3>ALTA DE JUGADORES</h3><p>Registra los datos básicos. El jugador quedará pendiente hasta que la administración revise la solicitud.</p></div></div>
         <form class="admin-registration-form" id="admin-registration-form">
           <div class="admin-registration-field"><label for="admin-registration-gamertag">GAMERTAG</label><input id="admin-registration-gamertag" name="gamertag" type="text" minlength="2" maxlength="64" autocomplete="off" placeholder="Nombre dentro de Rocket League" required></div>
@@ -709,8 +718,16 @@
           </table></div>
           <p class="admin-feedback" id="admin-draft-tier-summary">La distribución por Tier aparecerá cuando exista una temporada.</p>
         </section>
-        <section class="admin-module" id="franchise-management" hidden aria-labelledby="franchise-management-title">
-          <div class="admin-module-heading"><div><span>07 / OPERACIÓN DE FRANQUICIA</span><h3 id="franchise-management-title">EQUIPOS Y FICHAJES</h3><p>Administra los nombres de los equipos y ficha jugadores DE y FA en las franquicias autorizadas, respetando Tier y Salary Cap.</p></div></div>
+        <section class="admin-module gm-dashboard" id="franchise-management" hidden aria-labelledby="franchise-management-title">
+          <div class="admin-module-heading"><div><span>MENÚ DE FRANQUICIA</span><h3 id="franchise-management-title">GESTIONA TU FRANQUICIA</h3><p>Desde aquí puedes administrar los equipos, incorporar jugadores y revisar las plantillas. Selecciona la tarea que necesitas realizar.</p></div></div>
+          <div class="gm-welcome-note"><span class="gm-welcome-icon">♜</span><div><strong>¡Bienvenido, General Manager!</strong><p>Realiza los cambios de tu franquicia desde este espacio. Antes de confirmar un fichaje o una baja, revisa el equipo y su presupuesto disponible.</p></div></div>
+          <nav class="gm-task-menu" aria-label="Tareas de GM y AGM">
+            <a href="#franchise-team-name-form"><span>01</span><strong>Nombre de equipos</strong><small>Actualiza el nombre oficial cuando esté permitido.</small><b>Ir a la tarea ↗</b></a>
+            <a href="#franchise-signing-form"><span>02</span><strong>Fichar jugador</strong><small>Incorpora un jugador DE o FA y revisa el Salary Cap.</small><b>Ir a la tarea ↗</b></a>
+            <a href="#franchise-roster-feedback"><span>03</span><strong>Plantilla actual</strong><small>Consulta los jugadores inscritos y gestiona sus bajas.</small><b>Ir a la tarea ↗</b></a>
+            <a href="#season-tier-registration-form"><span>04</span><strong>Inscripción por Tier</strong><small>Solicita la participación de tu franquicia en la temporada.</small><b>Ir a la tarea ↗</b></a>
+          </nav>
+          <div class="admin-module-heading"><div><span>01 / IDENTIDAD DEL EQUIPO</span><h3>NOMBRE DE LOS EQUIPOS</h3><p>Selecciona un equipo y guarda el nombre oficial. Esta opción puede estar limitada según la fase de temporada.</p></div></div>
           <form class="admin-registration-form" id="franchise-team-name-form">
             <div class="admin-registration-field"><label for="franchise-team-name-select">EQUIPO</label><select id="franchise-team-name-select" required><option value="">Seleccionar equipo</option></select></div>
             <div class="admin-registration-field"><label for="franchise-team-name-input">NOMBRE OFICIAL DEL EQUIPO</label><input id="franchise-team-name-input" type="text" minlength="2" maxlength="48" placeholder="Nombre del equipo" required></div>
@@ -724,14 +741,14 @@
           </form>
           <p class="admin-feedback" id="franchise-signing-budget" role="status" aria-live="polite">El presupuesto disponible aparecerá al seleccionar un equipo.</p>
           <p class="admin-feedback" id="franchise-signing-feedback" role="status" aria-live="polite">Los fichajes se registran como agente libre y se validan en el servidor.</p>
-          <div class="admin-module-heading"><div><span>ROSTER ACTUAL</span><h3>LIBERACIÓN DE JUGADORES (RELEASE)</h3><p>Libera jugadores de los equipos de tu franquicia. El jugador conserva su registro DE y el Salary Cap se actualiza.</p></div></div>
+          <div class="admin-module-heading"><div><span>03 / PLANTILLA</span><h3>JUGADORES DE TU FRANQUICIA</h3><p>Consulta quién integra cada equipo y libera jugadores cuando las reglas de la temporada lo permitan. El Salary Cap se actualizará automáticamente.</p></div></div>
           <p class="admin-feedback" id="franchise-roster-feedback" role="status" aria-live="polite">Cargando plantillas…</p>
           <div class="admin-table-wrap"><table class="admin-players-table">
             <thead><tr><th>EQUIPO</th><th>JUGADOR</th><th>TIER</th><th>MMR / COSTO</th><th>ACCIÓN</th></tr></thead>
             <tbody id="franchise-roster-body"><tr><td colspan="5">Cargando plantillas…</td></tr></tbody>
           </table></div>
 
-          <div class="admin-module-heading"><div><span>08 / PARTICIPACIÓN DE TEMPORADA</span><h3>INSCRIPCIÓN DE FRANQUICIA POR TIER</h3><p>Solicita la participación de tu franquicia en los Tiers disponibles de la temporada vigente. La inscripción requiere aprobación administrativa.</p></div></div>
+          <div class="admin-module-heading"><div><span>04 / PARTICIPACIÓN</span><h3>INSCRIBIR FRANQUICIA EN UN TIER</h3><p>Elige la franquicia y los Tiers en los que deseas participar durante la temporada vigente.</p></div></div>
           <div class="admin-registration-field"><label for="season-tier-registration-season">TEMPORADA VIGENTE</label><input id="season-tier-registration-season" type="text" readonly value="Consultando temporada…"></div>
           <form class="admin-registration-form" id="season-tier-registration-form">
             <div class="admin-registration-field"><label for="season-tier-registration-franchise">FRANQUICIA</label><select id="season-tier-registration-franchise" required><option value="">Seleccionar franquicia</option></select></div>
@@ -739,7 +756,6 @@
             <button class="button button-gold" id="season-tier-registration-submit" type="submit">Enviar solicitud de inscripción</button>
           </form>
           <p class="admin-feedback" id="season-tier-registration-feedback" role="status" aria-live="polite">Las solicitudes aprobadas formarán parte de la participación oficial de la temporada.</p>
-          <div class="admin-table-wrap"><table class="admin-players-table"><thead><tr><th>TIER</th><th>ESTADO</th><th>FECHA</th></tr></thead><tbody id="season-tier-registration-body"><tr><td colspan="3">Cargando inscripciones…</td></tr></tbody></table></div>
         </section>
 
         <section class="admin-module" id="admin-season-franchise-registrations" hidden>

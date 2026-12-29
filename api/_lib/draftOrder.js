@@ -30,9 +30,15 @@ export default async function handler(request, response) {
   }
 
   try {
-    const access = await requireSuperAdmin(request, response);
-    if (!access) return;
-    const { supabase } = access;
+    // El tablero público solo consulta el orden. Guardar sigue requiriendo Super Admin.
+    let supabase;
+    if (request.method === "GET") {
+      supabase = getSupabaseAdmin();
+    } else {
+      const access = await requireSuperAdmin(request, response);
+      if (!access) return;
+      supabase = access.supabase;
+    }
 
     const { data: season, error: seasonError } = await supabase.from("seasons")
       .select("id,name,season_number,status,is_current,phase,draft_status")

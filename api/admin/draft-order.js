@@ -2,7 +2,7 @@ import { getSupabaseAdmin } from "../_lib/supabaseAdmin.js";
 import { getAuthenticatedUser } from "../_lib/auth.js";
 
 function validId(value) {
-  return /^\\d{1,18}$/.test(String(value ?? "")) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+  return /^\d{1,18}$/.test(String(value ?? "")) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 }
 
 async function requireSuperAdmin(request, response) {

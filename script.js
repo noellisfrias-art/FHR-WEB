@@ -241,3 +241,58 @@ loadFranchiseLeadership();
     if (list) list.innerHTML = '<p class="dashboard-loading">No fue posible cargar el directorio.</p>';
   }
 })();
+
+
+/* Directory search and live metadata. */
+(async function enhanceFranchiseDirectory() {
+  const root = document.querySelector("#franquicias");
+  if (!root) return;
+  const cards = [...root.querySelectorAll(".franchise-card[data-franchise]")];
+  const search = document.getElementById("franchise-search");
+  const count = document.getElementById("franchise-visible-count");
+  const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
+  const filterCards = () => {
+    const query = normalize(search?.value);
+    let visible = 0;
+    cards.forEach(card => {
+      const match = normalize(card.textContent).includes(query);
+      card.hidden = !match;
+      if (match) visible++;
+    });
+    if (count) count.textContent = String(visible);
+  };
+  search?.addEventListener("input", filterCards);
+  try {
+    const response = await fetch("/api/franchises", { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cargar el directorio.");
+    const franchises = Array.isArray(result.franchises) ? result.franchises : [];
+    const bySlug = new Map(franchises.map(franchise => [normalize(franchise.short_name), franchise]));
+    cards.forEach(card => {
+      const franchise = bySlug.get(normalize(card.dataset.franchise));
+      if (!franchise) return;
+      const name = card.querySelector(".franchise-card-name");
+      if (name && franchise.name) name.textContent = franchise.name;
+      const image = card.querySelector(".franchise-card-crest img");
+      if (image && franchise.logo_url) image.src = franchise.logo_url;
+      let meta = card.querySelector(".franchise-card-meta");
+      if (!meta) {
+        meta = document.createElement("span");
+        meta.className = "franchise-card-meta";
+        card.append(meta);
+      }
+      const gm = document.createElement("span");
+      gm.textContent = "GM ";
+      const gmName = document.createElement("b");
+      gmName.textContent = franchise.gm?.gamertag || "Por asignar";
+      gm.append(gmName);
+      const team = document.createElement("span");
+      team.textContent = (franchise.teams || []).length + " equipos";
+      meta.replaceChildren(gm, team);
+    });
+    if (count) count.textContent = String(cards.filter(card => !card.hidden).length);
+    filterCards();
+  } catch (error) {
+    console.error("FHR franchise directory error:", error);
+  }
+})();

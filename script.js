@@ -14,6 +14,7 @@ function renderFranchise(slug) {
   const profiles = section.querySelector('.franchise-profiles');
   const profileList = section.querySelectorAll('[data-profile]');
   const activeProfile = slug ? section.querySelector('[data-profile="' + slug + '"]') : null;
+  section.classList.toggle('is-franchise-profile-open', Boolean(activeProfile));
   if (grid) grid.hidden = Boolean(activeProfile);
   if (profiles) profiles.hidden = !activeProfile;
   profileList.forEach(profile => { const active = profile === activeProfile; profile.hidden = !active; profile.classList.toggle('is-active', active); });
@@ -322,7 +323,7 @@ loadFranchiseLeadership();
   modal.innerHTML = '<div class="fhr-entity-profile-inner"><button type="button" class="fhr-entity-back">← VOLVER A LA FRANQUICIA</button><div class="fhr-entity-content"></div></div>';
   section.append(modal);
   const content = modal.querySelector(".fhr-entity-content");
-  const back = () => { modal.hidden = true; };
+  const back = () => { modal.hidden = true; section.classList.remove("is-entity-profile-open"); };
   modal.querySelector(".fhr-entity-back").addEventListener("click", back);
   const findContext = node => {
     const profile = node.closest("[data-profile]");
@@ -348,7 +349,7 @@ loadFranchiseLeadership();
     if(!players.length){const empty=document.createElement("p");empty.textContent="Sin jugadores inscritos en esta plantilla.";list.append(empty);}
     content.append(eyebrow,title,meta,stats,heading,list);
     modal.querySelector(".fhr-entity-back").textContent="← VOLVER A "+franchise.name.toLocaleUpperCase("es");
-    modal.hidden=false;modal.scrollIntoView({behavior:"smooth",block:"start"});
+    section.classList.add("is-entity-profile-open");modal.hidden=false;modal.scrollIntoView({behavior:"smooth",block:"start"});
   };
   const openPlayer = (franchise,team,player) => {
     content.replaceChildren();
@@ -360,7 +361,7 @@ loadFranchiseLeadership();
     const note=document.createElement("p");note.className="fhr-entity-note";note.textContent="Las estadísticas competitivas se mostrarán cuando estén disponibles los resultados oficiales y la integración de Ballchasing.";
     content.append(eyebrow,title,meta,stats,note);
     modal.querySelector(".fhr-entity-back").textContent="← VOLVER AL EQUIPO";
-    modal.hidden=false;modal.scrollIntoView({behavior:"smooth",block:"start"});
+    section.classList.add("is-entity-profile-open");modal.hidden=false;modal.scrollIntoView({behavior:"smooth",block:"start"});
   };
   section.addEventListener("click",event=>{
     const rosterItem=event.target.closest(".roster-list li");

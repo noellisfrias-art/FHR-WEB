@@ -825,3 +825,69 @@ main>section{background:#0b1018;color:#edf1f6}
 .dashboard-data-note{margin:12px 0 0;color:#778596;font-size:8px;line-height:1.5}
 @media(max-width:1100px){.dashboard-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-lower-grid{grid-template-columns:1fr}}
 @media(max-width:720px){.fhr-dashboard{padding:27px 14px 32px}.dashboard-topbar{display:block;margin-bottom:20px}.dashboard-season-chip{margin-top:18px;min-width:0}.dashboard-stat-grid{gap:8px}.dashboard-stat{min-height:96px;padding:12px;grid-template-columns:30px 1fr;gap:4px 8px}.dashboard-stat-icon{width:30px;height:30px;font-size:15px}.dashboard-stat div strong{font-size:25px}.dashboard-stat div span{font-size:7px}.dashboard-stat>small{font-size:8px}.dashboard-panel{padding:14px}.dashboard-franchise-list{grid-template-columns:1fr}.dashboard-shortcuts{grid-template-columns:1fr}.dashboard-shortcuts a{text-align:left;padding:12px}.dashboard-topbar h1{font-size:36px}}
+
+
+/* Franchise directory and profile refresh — RSC-inspired */
+.franchise-directory{background:#101925;border:1px solid #293747;padding:clamp(15px,2.4vw,28px)}
+.franchise-directory-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.franchise-directory-head h3{margin:5px 0 0;color:#f0f2f5;font:800 clamp(24px,3vw,34px) var(--display)}
+.directory-description{margin:7px 0 0;color:#8f9bab;font-size:10px;line-height:1.6}
+.directory-tools{display:flex;align-items:center;gap:14px}
+.franchise-search{display:flex;align-items:center;gap:9px;min-width:220px;padding:0 12px;height:38px;background:#0b121c;border:1px solid #304052;color:#c9b17d}
+.franchise-search>span{font-size:20px}
+.franchise-search input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:#f0f2f5;font:500 10px var(--body)}
+.franchise-search input::placeholder{color:#778496}
+.directory-count{display:flex;align-items:baseline;gap:5px;color:#e9d3a0;font:800 22px var(--display);white-space:nowrap}
+.directory-count small{font:800 7px var(--body);letter-spacing:1px;color:#8793a2}
+.franchise-directory-layout{padding-top:20px}
+.franchise-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.franchise-card{position:relative;min-height:178px;overflow:hidden;background:linear-gradient(145deg,#1a2736,#111a26);border:1px solid #2b3b4d;padding:15px 12px;transition:transform .2s,border-color .2s,background .2s}
+.franchise-card:before{content:"";position:absolute;inset:auto -15% -60% -15%;height:100%;background:radial-gradient(ellipse,rgba(198,170,114,.12),transparent 68%);pointer-events:none}
+.franchise-card:hover{transform:translateY(-3px);border-color:#b99d66;background:linear-gradient(145deg,#223247,#121d2b)}
+.franchise-card-crest{width:65px;height:65px;margin:10px auto 9px;display:grid;place-items:center;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:50%;position:relative}
+.franchise-card-crest img{max-width:82%;max-height:82%;object-fit:contain}
+.franchise-card-name{position:relative;color:#edf0f4;font-size:12px;font-weight:800}
+.franchise-card-action{position:relative;color:#c7ad78;font-size:7px;letter-spacing:1px}
+.franchise-card-number{color:#778496;font:800 10px var(--display)}
+.franchise-card-meta{position:relative;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px;color:#8290a1;font-size:8px}
+.franchise-card-meta b{color:#d2bd8e;font-weight:700}
+.franchise-card[hidden]{display:none!important}
+.franchise-profiles{margin-top:14px}
+.franchise-profile{position:relative;overflow:hidden;background:#101925;border:1px solid #2a394a;padding:clamp(16px,3vw,30px)}
+.franchise-profile:before{content:"";position:absolute;inset:0 0 auto;height:190px;background:radial-gradient(ellipse at 82% 10%,rgba(192,160,100,.14),transparent 56%);pointer-events:none}
+.franchise-back,.profile-index,.profile-main,.profile-management,.franchise-tier-section,.profile-mark{position:relative;z-index:1}
+.franchise-back{border:1px solid #344456;background:#172332;color:#c9b27f;padding:9px 12px;font-size:8px;font-weight:900;letter-spacing:.7px}
+.profile-index{margin-top:22px;color:#8794a4;font-size:8px;letter-spacing:1.2px}
+.profile-index strong{color:#d6bd88;margin-left:8px}
+.profile-main h3{font:900 clamp(34px,5vw,58px)/1 var(--display);letter-spacing:-.5px;color:#f2f3f5}
+.profile-founded{color:#c5a96f;font-size:8px;font-weight:900;letter-spacing:1.3px}
+.profile-management{max-width:760px;margin:22px 0;padding:15px;background:#172332;border:1px solid #304052}
+.management-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.management-heading>strong{color:#c8ad76;font-size:8px;letter-spacing:1px}
+.management-roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.management-role{padding:11px;background:#101925;border:1px solid rgba(255,255,255,.06)}
+.management-role span{display:block;color:#8592a2;font-size:7px;font-weight:900;letter-spacing:1px}
+.management-role strong{display:block;margin-top:5px;color:#eef0f3;font-size:12px}
+.tier-section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:24px 0 13px}
+.tier-section-heading h4{margin:3px 0 0;color:#f0f2f5;font:800 24px var(--display)}
+.tier-section-heading h4 em{color:#c7ad78;font-style:normal}
+.tier-section-heading>span{color:#8995a4;font-size:7px;font-weight:800;letter-spacing:.8px}
+.franchise-tier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tier-team-card{background:#172332!important;border:1px solid #304052!important;padding:15px!important}
+.tier-team-top{display:flex;align-items:center;gap:9px}
+.tier-letter{width:28px;height:28px;display:grid;place-items:center;background:rgba(198,170,114,.12);border:1px solid rgba(198,170,114,.25);color:#e0c68e;font:900 15px var(--display)}
+.tier-label{color:#c9b27f!important;font-size:8px!important;font-weight:900;letter-spacing:1px}
+.tier-team-card h5{margin:10px 0;color:#f1f3f5;font:800 20px var(--display)}
+.roster-group{margin-top:11px}
+.roster-label{color:#8d9aaa!important;font-size:7px!important;font-weight:900;letter-spacing:1px}
+.roster-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:6px;padding:0;list-style:none}
+.roster-list li{padding:7px 8px;background:#101925;color:#d8dde4;font-size:9px}
+.tier-budget-summary{margin:12px 0;padding:10px;background:#101925;border:1px solid rgba(198,170,114,.17)}
+.tier-budget-heading{display:flex;justify-content:space-between;color:#c8b17c;font-size:8px;font-weight:900;letter-spacing:.7px}
+.tier-budget-heading strong{font-size:11px}
+.tier-budget-used,.tier-budget-summary>div:nth-child(4){margin-top:5px;color:#9aa5b2;font-size:8px}
+.tier-budget-track{height:5px;margin:8px 0;background:#2b3948;overflow:hidden}
+.tier-budget-track span{display:block;height:100%;background:linear-gradient(90deg,#8c774e,#d2b77b)}
+.tier-budget-warning{display:block;margin-top:6px;color:#d4a76e;font-size:8px}
+@media(max-width:1050px){.franchise-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.franchise-directory-head{align-items:stretch;flex-direction:column}.directory-tools{justify-content:space-between;flex-wrap:wrap}.franchise-search{flex:1;min-width:160px}.franchise-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.franchise-card{min-height:156px;padding:11px 7px}.franchise-card-crest{width:56px;height:56px}.franchise-card-name{font-size:10px}.franchise-tier-grid{grid-template-columns:1fr}.tier-section-heading{align-items:flex-start;flex-direction:column}.management-roles{grid-template-columns:1fr}.roster-list{grid-template-columns:1fr 1fr}}

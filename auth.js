@@ -570,6 +570,7 @@ function validateDraftOrderInputs() {
     const inputs = [...row.querySelectorAll("input[data-draft-pick]")];
     let franchiseCount = 0;
     inputs.forEach(input => {
+      input.setCustomValidity("");
       if (input.value === "") return;
       const value = Number(input.value);
       filled++;

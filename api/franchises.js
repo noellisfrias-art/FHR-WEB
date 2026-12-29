@@ -32,6 +32,9 @@ async function handleManagementPost(request, response, supabase) {
   const { data: currentSeason, error: currentSeasonError } = await supabase
     .from("seasons").select("id,status,phase").eq("is_current", true).maybeSingle();
   if (currentSeasonError) throw currentSeasonError;
+  if (["assign_player", "release_player"].includes(action) && currentSeason?.phase === "playoffs") {
+    return response.status(409).json({ ok: false, error: "Los fichajes y las bajas están bloqueados durante los playoffs. La plantilla queda congelada." });
+  }
   if (action === "rename_team" && (!currentSeason || currentSeason.status !== "active" || currentSeason.phase !== "preseason")) {
     return response.status(409).json({ ok: false, error: "Los nombres de los equipos solo pueden modificarse durante la pretemporada." });
   }
@@ -49,7 +52,7 @@ async function handleManagementPost(request, response, supabase) {
       return response.status(400).json({ ok: false, error: "Selecciona un jugador y un equipo válidos." });
     }
     const season = currentSeason;
-    if (!season || season.status !== "active" || !["preseason", "regular_season", "playoffs"].includes(season.phase)) {
+    if (!season || season.status !== "active" || !["preseason", "regular_season"].includes(season.phase)) {
       return response.status(409).json({ ok: false, error: "La inscripción de jugadores no está disponible en esta fase de la temporada." });
     }
 

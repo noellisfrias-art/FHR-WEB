@@ -115,9 +115,11 @@ function buildMatchIdentifiers(matches) {
       const homeCode = teamCodes.get(homeName) || "LOC";
       const awayCode = teamCodes.get(awayName) || "VIS";
       const number = String(index+1).padStart(2,"0");
+      const roomWords = ["OCTANE BOOST","AERIAL RESET","FLIP KICKOFF","FENNEC DASH","DOMINUS DRIFT","MUSTY FLICK","CEILING SHOT","WAVE DASH","AIR DRIBBLE","DOUBLE TAP","SUPERSONIC","BACKBOARD","TURBO FLIP","POWER SHOT","BOOST RUSH","PINCH SHOT","RESET RALLY","ROCKET RUSH","NEO TOKYO","STAR BASE"];
+      const seed = String(match.id || (homeCode + awayCode)).split("").reduce((value, char) => ((value * 31) + char.charCodeAt(0)) >>> 0, 7);
       matchIdentifiers.set(String(match.id), {
-        roomName: homeCode + " vs " + awayCode,
-        ballchasingName: homeCode + "-" + awayCode + "-" + number
+        roomName: match.room_name || match.roomName || roomWords[seed % roomWords.length],
+        ballchasingName: match.ballchasing_group_name || (homeCode + "-" + awayCode + "-" + number)
       });
     });
   });
@@ -149,8 +151,16 @@ function renderMatchDetail(match) {
   const title = document.createElement("h4");
   title.textContent = teamName(match.home) + "  vs  " + teamName(match.away);
   const statusText = document.createElement("p");
+  statusText.className = "calendar-detail-status";
   statusText.textContent = match.result ? "RESULTADO REGISTRADO" : "PARTIDO PROGRAMADO";
-  heading.append(eyebrow, title, statusText);
+  const room = document.createElement("div");
+  room.className = "calendar-room-banner";
+  const roomLabel = document.createElement("span");
+  roomLabel.textContent = "NOMBRE DE SALA";
+  const roomName = document.createElement("strong");
+  roomName.textContent = identifiers.roomName || "Pendiente";
+  room.append(roomLabel, roomName);
+  heading.append(eyebrow, title, statusText, room);
   const grid = document.createElement("div");
   grid.className = "calendar-detail-grid";
   const tier = Array.isArray(match.tier) ? match.tier[0] : match.tier;
@@ -161,7 +171,6 @@ function renderMatchDetail(match) {
     detailRow("FECHA Y HORA", scheduled),
     detailRow("ESTADO", match.result ? "Resultado registrado" : "Programado"),
     detailRow("MARCADOR", match.result ? match.result.home_score + " – " + match.result.away_score : "Pendiente"),
-    detailRow("SALA ROCKET LEAGUE", identifiers.roomName || "Pendiente de asignar"),
     detailRow("CONTRASEÑA", match.room_password || match.password || "Pendiente de asignar"),
     detailRow("GRUPO BALLCHASING", match.ballchasing_group_name || identifiers.ballchasingName || "Pendiente de crear")
   );
@@ -251,18 +260,27 @@ function render() {
       card.type = "button";
       card.className = "calendar-match-card";
       card.setAttribute("aria-label", "Ver detalles de " + teamName(m.home) + " contra " + teamName(m.away));
+      const identifiers = matchIdentifiers.get(String(m.id)) || {};
       const meta = document.createElement("span");
+      meta.className = "calendar-match-date";
       meta.textContent = m.scheduled_at
         ? new Date(m.scheduled_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })
         : "HORARIO POR DEFINIR";
       const matchup = document.createElement("strong");
+      matchup.className = "calendar-match-title";
       matchup.textContent = teamName(m.home) + "  vs  " + teamName(m.away);
+      const footer = document.createElement("div");
+      footer.className = "calendar-match-card-footer";
       const result = document.createElement("small");
-      result.textContent = m.result ? (m.result.home_score + " – " + m.result.away_score) : "PARTIDO PROGRAMADO";
+      result.textContent = m.result ? (m.result.home_score + " – " + m.result.away_score) : "POR JUGAR";
+      const room = document.createElement("span");
+      room.className = "calendar-match-room";
+      room.textContent = identifiers.roomName || "SALA POR ASIGNAR";
       const action = document.createElement("span");
       action.className = "calendar-match-open";
-      action.textContent = "VER PARTIDO  →";
-      card.append(meta, matchup, result, action);
+      action.textContent = "VER FICHA  →";
+      footer.append(result, room, action);
+      card.append(meta, matchup, footer);
       card.addEventListener("click", () => renderMatchDetail(m));
       cards.append(card);
     });

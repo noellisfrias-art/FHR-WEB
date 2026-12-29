@@ -689,3 +689,53 @@ body{background:#0b0e13;color:#e5e7eb}
 .calendar-match-identifiers{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .calendar-match-identifiers span{display:inline-flex;align-items:center;padding:5px 7px;border:1px solid rgba(201,164,93,.2);background:rgba(201,164,93,.055);color:#cbb98f;font-size:7px;font-weight:800;letter-spacing:.55px;overflow-wrap:anywhere}
 @media(max-width:720px){.calendar-match-identifiers{gap:5px}.calendar-match-identifiers span{font-size:6px;padding:5px 6px}}
+
+
+/* FHR UI refresh — navegación tipo plataforma competitiva */
+:root{--bg:#080b11;--bg2:#0d121b;--panel:#121925;--paper:#0b1018;--gold:#d2ad68;--gold2:#f0d28b;--muted:#9aa6b5;--line:rgba(220,231,244,.1)}
+html,body{background:#080b11;color:#edf1f6}
+.site-header{height:76px;padding:0 clamp(16px,4vw,64px);background:rgba(8,11,17,.96);backdrop-filter:blur(16px);border-bottom:1px solid rgba(210,173,104,.18)}
+.brand-logo{width:42px;height:46px;object-fit:contain}
+.brand-copy strong{font-size:25px}
+.main-nav{gap:clamp(12px,2vw,28px)}
+.main-nav a{font-size:10px;font-weight:800;letter-spacing:1px}
+.main-nav a[aria-current="page"]:after{bottom:-29px;height:3px}
+main>section{background:#0b1018;color:#edf1f6}
+.hero{min-height:520px;padding:76px clamp(22px,7vw,104px) 70px;background:radial-gradient(ellipse at 78% 45%,#292631 0,#151b27 34%,#080b11 75%)}
+.hero h1{font-size:clamp(58px,7vw,92px)}
+.ticker{background:#111925;color:#d9c28f;border-color:rgba(210,173,104,.18)}
+.section,.competition-inner,.rules-inner{width:min(1240px,92%);margin-inline:auto}
+.overview,.franchises,.rules-section{background:#0b1018;color:#edf1f6;padding-top:64px;padding-bottom:64px}
+.section-heading h2,.section-heading .section-intro,.section-intro{color:#e7ebf1}
+.section-heading h2 em{color:var(--gold2)}
+.feature-card,.info-panel,.season-card,.franchise-directory,.franchise-card,.franchise-profile,.calendar-match-card,.admin-module,.portal-card{background:#121925;color:#edf1f6;border:1px solid rgba(220,231,244,.1);box-shadow:0 14px 36px rgba(0,0,0,.16)}
+.feature-card p,.season-card-copy p,.panel-empty p,.directory-footnote{color:#aab5c3}
+.competition-section{background:#0a0f17;padding:52px 0 64px}
+.competition-inner{padding:0}
+.season-card{background:linear-gradient(145deg,#172131,#101722)}
+.info-panel{position:relative}
+.fhr-calendar,.standings-section{background:#101722;color:#edf1f6;border:1px solid rgba(210,173,104,.17);border-radius:10px;padding:clamp(18px,3vw,32px);margin-top:24px}
+.calendar-heading,.standings-section-top{border-bottom-color:rgba(220,231,244,.12)}
+.calendar-heading h3,.standings-section h3,.calendar-round-heading{color:#f3f5f8}
+.calendar-heading p,.standings-section-top p{color:#aab5c3}
+.calendar-tier-tab,.standings-tab{background:#0c131e;color:#aeb8c5;border:1px solid rgba(220,231,244,.12);border-radius:5px}
+.calendar-tier-tab.is-active,.standings-tab.is-active{background:rgba(210,173,104,.16);color:#f0d28b;border-color:rgba(210,173,104,.5)}
+.calendar-toolbar select,.admin-registration-field input,.admin-registration-field select{background:#0b111b;color:#edf1f6;border-color:rgba(220,231,244,.16)}
+.calendar-match-card{border-radius:7px}
+.standings-table,.admin-players-table{background:#101722;color:#e9edf3}
+.standings-table th,.admin-players-table th{background:#0b111a;color:#cbb98f}
+.standings-table td,.admin-players-table td{border-color:rgba(220,231,244,.1)}
+.standings-table tr:nth-child(even),.admin-players-table tr:nth-child(even){background:rgba(255,255,255,.025)}
+.rules-section{background:#101722;color:#edf1f6}
+.rules-copy p,.rules-copy li{color:#bac4d0}
+.site-footer{background:#070a10;color:#aeb8c5;border-top:1px solid rgba(210,173,104,.18)}
+.site-footer small{color:#7f8a99}
+.menu-toggle{border-color:rgba(210,173,104,.4)}
+@media(max-width:720px){
+ .site-header{height:68px;padding:0 16px}
+ .main-nav{top:68px;background:#0b111a;border-bottom:1px solid rgba(210,173,104,.2);padding:14px 18px}
+ .main-nav a{padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
+ .hero{min-height:480px;padding:64px 22px 60px}
+ .fhr-calendar,.standings-section{padding:17px 13px;margin-top:16px}
+ .section-heading{gap:18px}
+}

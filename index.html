@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=draft-order-config-20261229-1">
+  <link rel="stylesheet" href="styles.css?v=public-draft-board-20261229-1">
 </head>
 <body>
   <div class="topline"></div>
@@ -24,6 +24,7 @@
         <a class="active" href="#inicio"><span class="nav-icon">⌂</span>Inicio</a>
         <a href="#posiciones"><span class="nav-icon">▤</span>Posiciones</a>
         <a href="#playoffs"><span class="nav-icon">⌘</span>Playoffs</a>
+        <a href="#draft"><span class="nav-icon">▦</span>Draft</a>
         <a href="#partidos"><span class="nav-icon">◷</span>Partidos</a>
       </div>
       <div class="sidebar-group"><span class="sidebar-label">ORGANIZACIÓN</span>
@@ -199,6 +200,28 @@
         <div class="standings-legend"><span><b>PJ</b> Partidos jugados</span><span><b>PG</b> Partidos ganados</span><span><b>PP</b> Partidos perdidos</span><span><b>JG / JP</b> Juegos ganados / perdidos</span><span><b>DIF</b> Diferencia de juegos</span><span><b>PTS</b> Puntos</span></div>
       </section>
 
+    </section>
+
+    <section class="draft-public-section" id="draft" aria-labelledby="public-draft-title">
+      <div class="draft-public-inner">
+        <div class="draft-public-heading">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> FHR / SELECCIÓN DE JUGADORES</p><h2 id="public-draft-title">DRAFT <em>BOARD.</em></h2><p>Consulta el orden de selección de cada Tier y sigue las elecciones de las franquicias.</p></div>
+          <div class="draft-public-season"><span>TEMPORADA VIGENTE</span><strong id="public-draft-season">Consultando…</strong></div>
+        </div>
+        <div class="draft-public-toolbar">
+          <div class="draft-public-tier-field"><label for="public-draft-tier">DIVISIÓN</label><select id="public-draft-tier"><option value="">Cargando Tiers…</option></select></div>
+          <div class="draft-public-progress" id="public-draft-progress">84 selecciones por Tier · 12 franquicias · 7 turnos por franquicia</div>
+          <button class="button button-outline" id="public-draft-refresh" type="button">Actualizar tablero ↻</button>
+        </div>
+        <p class="draft-public-status" id="public-draft-status" role="status" aria-live="polite">Cargando orden de selección…</p>
+        <div class="draft-board-wrap">
+          <table class="draft-board-table" aria-label="Tablero de selecciones del Draft">
+            <thead><tr><th>PICK</th><th>FRANQUICIA</th><th>JUGADOR SELECCIONADO</th><th>ESTADO</th></tr></thead>
+            <tbody id="public-draft-body"><tr><td colspan="4">Cargando tablero…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="draft-public-footnote">El orden de franquicias se publica desde la configuración oficial. Los jugadores aparecerán cuando se registren las selecciones del Draft.</p>
+      </div>
     </section>
 
     <section class="section franchises" id="franquicias">
@@ -794,7 +817,7 @@
     <p>Competencia con identidad. Comunidad con propósito.</p>
     <small>© 2026 Federación Hispana de Rocket. Sitio en desarrollo.</small>
   </footer>
-  <script src="script.js?v=franchise-views-20261229-1"></script>
+  <script src="script.js?v=public-draft-board-20261229-1"></script>
   <script type="module" src="auth.js?v=draft-order-config-20261229-1"></script>
   <script type="module" src="/calendar.js?v=match-room-ui-20261229-2"></script>
   <script type="module" src="/playoffs.js?v=ranking-criteria-20261228-1"></script>

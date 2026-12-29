@@ -1177,3 +1177,25 @@ main[data-competition-view="matches"] #competicion > #calendario{display:block!i
 @media(max-width:900px){.draft-round-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.draft-public-section{padding:27px 12px 45px}.draft-live-summary{grid-template-columns:1fr}.draft-live-stat{min-height:70px}.draft-live-progress{grid-column:auto;align-items:flex-start;flex-direction:column;gap:8px}.draft-live-progress>div{width:100%;flex:auto}.draft-round-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.draft-pick-card{min-height:118px;padding:9px}.draft-pick-franchise strong{font-size:10px}.draft-pick-status{font-size:6px}.draft-public-toolbar{align-items:stretch;flex-direction:column}.draft-public-tier-field,.draft-public-toolbar .button{width:100%}}
 @media(max-width:360px){.draft-round-grid{grid-template-columns:1fr}}
+
+/* Administración: tablero de selecciones con controles de jugadores */
+.admin-draft-live-panel{margin-top:28px;padding:20px;background:#141a23;border:1px solid rgba(255,215,0,.2);border-radius:12px}
+.admin-draft-live-panel .admin-module-heading{align-items:center}
+.draft-live-admin-state{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid rgba(255,215,0,.25);border-radius:6px;color:#ffd700;font-size:10px;font-weight:900;letter-spacing:.7px;white-space:nowrap}
+.admin-draft-live-panel .draft-live-progress{display:flex;align-items:center;gap:14px;margin:14px 0;padding:12px;background:#202833;border-radius:8px}
+.admin-draft-live-panel .draft-live-progress>strong{min-width:190px;color:#f1f3f6;font-size:12px}
+.admin-draft-live-panel .draft-live-progress>div{height:8px;flex:1;overflow:hidden;background:#10151c;border-radius:99px}
+.admin-draft-live-panel .draft-live-progress>div span{display:block;width:0;height:100%;background:#ffd700;transition:width .2s ease}
+.draft-admin-rounds{display:grid;gap:18px}
+.draft-admin-player-control{display:grid;gap:5px;min-width:0}
+.draft-admin-player-select{width:100%;min-width:0;padding:8px 24px 8px 9px;background:#151c26;border:1px solid rgba(255,255,255,.16);border-radius:6px;color:#eef1f5;font-size:10px}
+.draft-admin-player-select:disabled{opacity:.65;cursor:not-allowed}
+.draft-admin-player-select option{background:#151c26;color:#fff}
+.draft-admin-player-control small{color:#aab3c0;font-size:9px;line-height:1.35}
+.draft-admin-picked-player{display:block;overflow-wrap:anywhere;color:#ffd700;font-size:11px;line-height:1.35}
+.draft-pick-card.is-picked{border-left-color:#ffd700;background:#2a2a24}
+.draft-pick-card.is-picked .draft-pick-status{border-color:rgba(255,215,0,.35);color:#ffd700}
+.admin-draft-live-panel .draft-round-heading{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+.admin-draft-live-panel .draft-round-heading h4{margin:0;color:#ffd700;font-size:17px}
+.admin-draft-live-panel .draft-round-heading span{color:#aab3c0;font-size:10px}
+@media(max-width:650px){.admin-draft-live-panel{padding:12px}.admin-draft-live-panel .draft-live-progress{align-items:stretch;flex-direction:column;gap:8px}.admin-draft-live-panel .draft-live-progress>div{width:100%;flex:none}.draft-live-admin-state{font-size:8px}.draft-admin-player-select{font-size:9px;padding:7px 4px}}

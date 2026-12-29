@@ -9,10 +9,10 @@ const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', compe
 
 let publicDraftBoardRequest = 0;
 async function loadPublicDraftBoard() {
-  const body=document.querySelector("#public-draft-body"), tierSelect=document.querySelector("#public-draft-tier");
+  const board=document.querySelector("#public-draft-rounds"), tierSelect=document.querySelector("#public-draft-tier");
   const status=document.querySelector("#public-draft-status"), seasonLabel=document.querySelector("#public-draft-season");
-  const progress=document.querySelector("#public-draft-progress"), refresh=document.querySelector("#public-draft-refresh");
-  if(!body||!tierSelect||!status)return;
+  const refresh=document.querySelector("#public-draft-refresh");
+  if(!board||!tierSelect||!status)return;
   const requestId=++publicDraftBoardRequest;
   if(refresh)refresh.disabled=true;
   status.textContent="Consultando el orden oficial de selección…";
@@ -25,37 +25,66 @@ async function loadPublicDraftBoard() {
     if(seasonLabel)seasonLabel.textContent=result.season?.name||"Sin temporada activa";
     const selectedTier=String(result.selectedTierId||"");
     if(Array.isArray(result.tiers)&&result.tiers.length){
+      const current=tierSelect.value;
       tierSelect.replaceChildren(...result.tiers.map(tier=>new Option(tier.name,String(tier.id))));
-      if(result.tiers.some(tier=>String(tier.id)===selectedTier))tierSelect.value=selectedTier;
+      tierSelect.value=result.tiers.some(tier=>String(tier.id)===selectedTier)?selectedTier:current;
     }else tierSelect.replaceChildren(new Option("Sin Tiers activos",""));
     const franchises=new Map((result.franchises||[]).map(franchise=>[Number(franchise.id),franchise]));
     const picks=new Map((result.picks||[]).map(pick=>[Number(pick.pick_number),Number(pick.franchise_id)]));
-    const fragment=document.createDocumentFragment();
-    for(let pickNumber=1;pickNumber<=84;pickNumber++){
-      const row=document.createElement("tr"),pickCell=document.createElement("td");
-      pickCell.className="draft-board-pick";pickCell.textContent=String(pickNumber).padStart(2,"0");
-      const franchiseCell=document.createElement("td"),franchise=franchises.get(picks.get(pickNumber));
-      if(franchise){
-        const team=document.createElement("span");team.className="draft-board-franchise";
-        if(franchise.logo_url){const logo=document.createElement("img");logo.src=franchise.logo_url;logo.alt="";logo.loading="lazy";team.append(logo);}
-        const name=document.createElement("strong");name.textContent=franchise.name;team.append(name);franchiseCell.append(team);
-      }else{franchiseCell.textContent="Por asignar";franchiseCell.className="draft-board-unassigned";}
-      const playerCell=document.createElement("td");playerCell.textContent="Por seleccionar";playerCell.className="draft-board-player-pending";
-      const stateCell=document.createElement("td"),state=document.createElement("span");
-      state.className="draft-board-state"+(franchise?"":" is-waiting");state.textContent=franchise?"Pendiente":"Sin configurar";
-      stateCell.append(state);row.append(pickCell,franchiseCell,playerCell,stateCell);fragment.append(row);
-    }
-    body.replaceChildren(fragment);
     const configured=result.picks?.length||0;
-    if(progress)progress.textContent=configured+" / 84 turnos configurados · "+franchises.size+" franquicias inscritas";
-    const tierName=(result.tiers||[]).find(tier=>String(tier.id)===selectedTier)?.name||"este Tier";
+    const progress=document.querySelector("#public-draft-progress");
+    const remaining=document.querySelector("#public-draft-remaining");
+    const state=document.querySelector("#public-draft-state");
+    const last=document.querySelector("#public-draft-last");
+    const lastNote=document.querySelector("#public-draft-last-note");
+    const fill=document.querySelector("#public-draft-progress-fill");
+    const progressLabel=document.querySelector("#public-draft-progress-label");
+    if(progress)progress.textContent=configured===84?"Orden completo · 84 turnos asignados":configured+" de 84 turnos asignados";
+    if(remaining)remaining.textContent="84";
+    if(state)state.textContent="Pendiente de iniciar";
+    if(last)last.textContent="Todavía no hay selecciones";
+    if(lastNote)lastNote.textContent="El Draft no ha comenzado";
+    if(fill)fill.style.width="0%";
+    if(progressLabel)progressLabel.textContent="0 de 84 selecciones realizadas";
+    const fragment=document.createDocumentFragment();
+    for(let round=1;round<=7;round++){
+      const section=document.createElement("section");section.className="draft-round";
+      const heading=document.createElement("div");heading.className="draft-round-heading";
+      const title=document.createElement("h3");title.textContent="RONDA "+round;
+      const count=document.createElement("span");count.textContent="12 selecciones";
+      heading.append(title,count);
+      const grid=document.createElement("div");grid.className="draft-round-grid";
+      for(let slot=1;slot<=12;slot++){
+        const pickNumber=(round-1)*12+slot, franchise=franchises.get(picks.get(pickNumber));
+        const card=document.createElement("article");card.className="draft-pick-card"+(franchise?" is-configured":" is-unassigned");
+        const top=document.createElement("div");top.className="draft-pick-top";
+        const number=document.createElement("strong");number.textContent="R"+round+" · #"+pickNumber;
+        const badge=document.createElement("span");badge.className="draft-pick-status";badge.textContent=franchise?"PENDIENTE":"SIN ASIGNAR";
+        top.append(number,badge);
+        const org=document.createElement("div");org.className="draft-pick-franchise";
+        if(franchise){
+          if(franchise.logo_url){const logo=document.createElement("img");logo.src=franchise.logo_url;logo.alt="";logo.loading="lazy";org.append(logo);}
+          const name=document.createElement("strong");name.textContent=franchise.name;org.append(name);
+        }else{
+          const unknown=document.createElement("strong");unknown.textContent="Franquicia por asignar";org.append(unknown);
+        }
+        const divider=document.createElement("div");divider.className="draft-pick-divider";
+        const player=document.createElement("div");player.className="draft-pick-player";
+        const playerName=document.createElement("strong");playerName.textContent="Por seleccionar";
+        const playerState=document.createElement("small");playerState.textContent="Esperando elección";
+        player.append(playerName,playerState);
+        card.append(top,org,divider,player);grid.append(card);
+      }
+      section.append(heading,grid);fragment.append(section);
+    }
+    board.replaceChildren(fragment);
+    const tierName=(result.tiers||[]).find(tier=>String(tier.id)===String(tierSelect.value))?.name||"este Tier";
     status.textContent=configured===84
-      ?"Orden de selección publicado para "+tierName+". Los jugadores aparecerán cuando se registren las elecciones."
-      :"El orden de selección todavía está en preparación. Las franquicias aparecerán cuando Administración guarde los 84 turnos.";
+      ?"Orden de selección completo para "+tierName+". El registro de jugadores aún no ha comenzado."
+      :"El orden de selección está en preparación. Administración ha configurado "+configured+" de 84 turnos.";
   }catch(error){
     if(requestId!==publicDraftBoardRequest)return;
-    body.replaceChildren();const row=document.createElement("tr"),cell=document.createElement("td");
-    cell.colSpan=4;cell.textContent="No se pudo cargar el Draft. Intenta actualizar el tablero.";row.append(cell);body.append(row);
+    board.replaceChildren();const message=document.createElement("p");message.className="draft-round-empty";message.textContent="No se pudo cargar el Draft. Intenta actualizar el tablero.";board.append(message);
     status.textContent=error.message||"No fue posible consultar el Draft.";
   }finally{if(requestId===publicDraftBoardRequest&&refresh)refresh.disabled=false;}
 }

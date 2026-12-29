@@ -79,6 +79,12 @@ const adminDraftOrderSave = document.querySelector("#admin-draft-order-save");
 const adminDraftOrderRefresh = document.querySelector("#admin-draft-order-refresh");
 let adminDraftOrderCanEdit = false;
 let adminDraftOrderFranchises = [];
+let adminDraftCurrentData = null;
+const adminDraftRounds = document.querySelector("#admin-draft-rounds");
+const adminDraftLiveFeedback = document.querySelector("#admin-draft-live-feedback");
+const adminDraftLiveState = document.querySelector("#admin-draft-live-state");
+const adminDraftLiveProgress = document.querySelector("#admin-draft-live-progress");
+const adminDraftLiveProgressFill = document.querySelector("#admin-draft-live-progress-fill");
 
 
 
@@ -651,6 +657,103 @@ function renderDraftOrderFranchises(franchises, picks) {
   validateDraftOrderInputs();
 }
 
+function renderAdminDraftBoard(result) {
+  if (!adminDraftRounds) return;
+  adminDraftRounds.replaceChildren();
+  const order = new Map((result.picks || []).map(item => [Number(item.pick_number), Number(item.franchise_id)]));
+  const franchises = new Map((result.franchises || []).map(item => [Number(item.id), item]));
+  const selected = new Map((result.draftPicks || []).map(item => [Number(item.pick_number), item]));
+  const players = result.eligiblePlayers || [];
+  const completed = selected.size;
+  if (adminDraftLiveState) adminDraftLiveState.textContent = result.draftReady ? "DRAFT EN CURSO" : result.season?.draft_status === "completed" ? "DRAFT FINALIZADO" : "DRAFT PENDIENTE";
+  if (adminDraftLiveProgress) adminDraftLiveProgress.firstElementChild.textContent = completed + " de 84 selecciones realizadas";
+  if (adminDraftLiveProgressFill) adminDraftLiveProgressFill.style.width = (completed / 84 * 100) + "%";
+  if (adminDraftLiveFeedback) {
+    adminDraftLiveFeedback.textContent = result.draftReady
+      ? "Selecciona un jugador en el pick correspondiente. La selección se guarda y asigna al equipo automáticamente."
+      : "Para habilitar las listas, configura las 84 posiciones y cambia el estado del Draft a «En curso» desde la administración de temporada.";
+  }
+  if (result.picks?.length !== 84 || result.franchises?.length !== 12) {
+    const empty = document.createElement("p");
+    empty.className = "draft-round-empty";
+    empty.textContent = "Este Tier necesita las 84 posiciones configuradas y 12 franquicias inscritas antes de mostrar las selecciones.";
+    adminDraftRounds.append(empty);
+    return;
+  }
+  for (let round = 1; round <= 7; round++) {
+    const section = document.createElement("section"); section.className = "draft-round";
+    const heading = document.createElement("div"); heading.className = "draft-round-heading";
+    const title = document.createElement("h4"); title.textContent = "RONDA " + round;
+    const count = document.createElement("span"); count.textContent = "12 selecciones";
+    heading.append(title, count);
+    const grid = document.createElement("div"); grid.className = "draft-round-grid";
+    for (let slot = 1; slot <= 12; slot++) {
+      const pickNumber = (round - 1) * 12 + slot;
+      const franchise = franchises.get(order.get(pickNumber));
+      const chosen = selected.get(pickNumber);
+      const card = document.createElement("article");
+      card.className = "draft-pick-card " + (chosen ? "is-picked" : franchise ? "is-configured" : "is-unassigned");
+      const top = document.createElement("div"); top.className = "draft-pick-top";
+      const number = document.createElement("strong"); number.textContent = "R" + round + " · #" + pickNumber;
+      const badge = document.createElement("span"); badge.className = "draft-pick-status";
+      badge.textContent = chosen ? "SELECCIONADO" : franchise ? "PENDIENTE" : "SIN ASIGNAR";
+      top.append(number, badge);
+      const org = document.createElement("div"); org.className = "draft-pick-franchise";
+      if (franchise?.logo_url) { const logo = document.createElement("img"); logo.src = franchise.logo_url; logo.alt = ""; logo.loading = "lazy"; org.append(logo); }
+      const orgName = document.createElement("strong"); orgName.textContent = franchise?.name || "Franquicia por asignar"; org.append(orgName);
+      const divider = document.createElement("div"); divider.className = "draft-pick-divider";
+      const control = document.createElement("div"); control.className = "draft-admin-player-control";
+      if (chosen) {
+        const picked = document.createElement("strong"); picked.className = "draft-admin-picked-player";
+        picked.textContent = chosen.gamertag + (chosen.player_code ? " · " + chosen.player_code : "");
+        const sub = document.createElement("small"); sub.textContent = "Asignado a la franquicia";
+        control.append(picked, sub);
+      } else {
+        const select = document.createElement("select");
+        select.className = "draft-admin-player-select";
+        select.setAttribute("aria-label", "Jugador para pick " + pickNumber + " de " + (franchise?.name || "franquicia"));
+        select.add(new Option(result.draftReady ? "Seleccionar jugador…" : "Draft aún no iniciado", ""));
+        players.forEach(player => {
+          const label = player.gamertag + (player.player_code ? " · " + player.player_code : "") + (player.mmr != null ? " · " + player.mmr + " MMR" : "");
+          select.add(new Option(label, String(player.id)));
+        });
+        select.disabled = !result.draftReady || !franchise || players.length === 0;
+        select.addEventListener("change", async () => {
+          if (!select.value || !adminDraftSession?.access_token) return;
+          const player = players.find(item => String(item.id) === select.value);
+          if (!player || !window.confirm("¿Confirmas seleccionar a " + player.gamertag + " para " + franchise.name + " en el pick #" + pickNumber + "? Se asignará automáticamente a su equipo de este Tier.")) {
+            select.value = "";
+            return;
+          }
+          select.disabled = true;
+          if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = "Guardando selección #" + pickNumber + "…";
+          try {
+            const response = await fetch("/api/admin/draft-order?tier_id=" + encodeURIComponent(adminDraftOrderTier.value), {
+              method: "POST",
+              headers: { Authorization: "Bearer " + adminDraftSession.access_token, "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "save_pick", tier_id: Number(adminDraftOrderTier.value), pick_number: pickNumber, person_id: Number(player.id) })
+            });
+            const saved = await response.json();
+            if (!response.ok || !saved.ok) throw new Error(saved.error || "No fue posible guardar la selección.");
+            if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = "Pick #" + pickNumber + " guardado. " + player.gamertag + " fue asignado a " + franchise.name + ".";
+            await loadDraftOrder();
+          } catch (error) {
+            if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = error.message || "No fue posible guardar la selección.";
+            select.disabled = false;
+            select.value = "";
+          }
+        });
+        control.append(select);
+        if (result.draftReady && !players.length) {
+          const note = document.createElement("small"); note.textContent = "No hay jugadores elegibles disponibles para este Tier."; control.append(note);
+        }
+      }
+      card.append(top, org, divider, control); grid.append(card);
+    }
+    section.append(heading, grid); adminDraftRounds.append(section);
+  }
+}
+
 async function loadDraftOrder(session = adminDraftSession) {
   if (!session?.access_token || !adminDraftOrderBody) return;
   if (adminDraftOrderRefresh) adminDraftOrderRefresh.disabled = true;
@@ -673,6 +776,8 @@ async function loadDraftOrder(session = adminDraftSession) {
     }
     adminDraftOrderCanEdit = Boolean(result.canEdit);
     adminDraftOrderFranchises = result.franchises || [];
+    adminDraftCurrentData = result;
+    renderAdminDraftBoard(result);
     if (!result.season) {
       adminDraftOrderBody.innerHTML = '<tr><td colspan="8">No hay temporada actual configurada.</td></tr>';
       adminDraftOrderFeedback.textContent = "No hay una temporada actual.";

@@ -1264,15 +1264,19 @@ async function loadFranchiseManagement(session, access) {
       const latestSession = await supabase.auth.getSession();
       const accessToken = latestSession.data?.session?.access_token || session.access_token;
       const headers = { Authorization: "Bearer " + accessToken };
-      const [franchiseResponse, eligibilityResponse] = await Promise.all([
-        fetch("/api/franchises", { cache: "no-store" }),
-        fetch("/api/admin/draft-eligibility", { headers, cache: "no-store" })
-      ]);
-      const [franchiseResult, eligibilityResult] = await Promise.all([
-        franchiseResponse.json(), eligibilityResponse.json()
-      ]);
+      const franchiseResponse = await fetch("/api/franchises", { cache: "no-store" });
+      const franchiseResult = await franchiseResponse.json();
       if (!franchiseResponse.ok || !franchiseResult.ok) throw new Error(franchiseResult.error || "No fue posible cargar las franquicias.");
-      if (!eligibilityResponse.ok || !eligibilityResult.ok) throw new Error(eligibilityResult.error || "No fue posible consultar los jugadores DE y FA.");
+      let eligibilityResult = { players: [] };
+      let eligibilityError = "";
+      try {
+        const eligibilityResponse = await fetch("/api/admin/draft-eligibility", { headers, cache: "no-store" });
+        const payload = await eligibilityResponse.json();
+        if (!eligibilityResponse.ok || !payload.ok) throw new Error(payload.error || "No fue posible consultar los jugadores DE y FA.");
+        eligibilityResult = payload;
+      } catch (error) {
+        eligibilityError = error.message || "No fue posible consultar los jugadores DE y FA.";
+      }
 
       const allowedIds = new Set((access.franchises || []).map(item => Number(item.id)));
       const franchises = canManageAllFranchises
@@ -1349,9 +1353,14 @@ async function loadFranchiseManagement(session, access) {
       playerSelect.replaceChildren(new Option("Selecciona primero un equipo", ""));
       nameInput.value = "";
       budgetFeedback.textContent = "Selecciona un equipo para consultar su Salary Cap.";
-      nameFeedback.textContent = teams.length + " equipos disponibles · " +
-        franchiseManagementState.players.length + " jugadores DE/FA elegibles con MMR verificado.";
+      nameFeedback.textContent = teams.length + " equipos disponibles para cambiar sus nombres.";
       if (!teams.length) nameFeedback.textContent = "No hay equipos disponibles para tu franquicia.";
+      if (eligibilityError && signingFeedback) {
+        signingFeedback.textContent = eligibilityError + " El registro de nombres sigue disponible.";
+      } else if (signingFeedback) {
+        signingFeedback.textContent = franchiseManagementState.players.length +
+          " jugadores DE/FA elegibles con MMR verificado.";
+      }
       franchiseManagementState.loaded = true;
     } catch (error) {
       nameFeedback.textContent = error.message || "No fue posible cargar la gestión de franquicia.";
@@ -1472,7 +1481,7 @@ async function loadSeasonFranchiseRegistrations(session, access) {
   const createForm = document.querySelector("#admin-new-franchise-form");
   const createFeedback = document.querySelector("#admin-new-franchise-feedback");
   try {
-    const response = await fetch("/api/season-franchise-registrations", {
+    const response = await fetch("/api/franchises?handler=season-franchise-registrations", {
       headers:{Authorization:"Bearer "+session.access_token}, cache:"no-store"
     });
     const result = await response.json();
@@ -1543,7 +1552,7 @@ async function loadSeasonFranchiseRegistrations(session, access) {
             try{
               const latest=await supabase.auth.getSession();const active=latest.data?.session;
               if(!active)throw new Error("Sesión expirada.");
-              const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"withdraw_registration",registrationId:item.id}),cache:"no-store"});
+              const res=await fetch("/api/franchises?handler=season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"withdraw_registration",registrationId:item.id}),cache:"no-store"});
               const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible retirar la inscripción.");
               if(adminFeedback)adminFeedback.textContent=item.franchise_name+" fue retirada del "+item.tier_name+". Los demás Tiers permanecen sin cambios.";
               await loadSeasonFranchiseRegistrations(active,access);
@@ -1565,7 +1574,7 @@ async function loadSeasonFranchiseRegistrations(session, access) {
           event.preventDefault();const name=document.querySelector("#admin-new-franchise-name").value.trim();const shortName=document.querySelector("#admin-new-franchise-short").value.trim();
           const submit=createForm.querySelector("button[type=submit]");submit.disabled=true;
           try {const latest=await supabase.auth.getSession();const active=latest.data?.session;if(!active)throw new Error("Sesión expirada.");
-            const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"create_franchise",name,shortName}),cache:"no-store"});
+            const res=await fetch("/api/franchises?handler=season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"create_franchise",name,shortName}),cache:"no-store"});
             const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible registrar la franquicia.");
             createForm.reset();if(createFeedback)createFeedback.textContent="Franquicia registrada y equipos creados para los Tiers activos.";await loadSeasonFranchiseRegistrations(active,access);
           }catch(error){if(createFeedback)createFeedback.textContent=error.message||"No fue posible registrar la franquicia.";}finally{submit.disabled=false;}
@@ -1579,7 +1588,7 @@ async function loadSeasonFranchiseRegistrations(session, access) {
         if(!franchiseId||!tierIds.length){if(feedback)feedback.textContent="Selecciona tu franquicia y al menos un Tier.";return;}
         const submit=form.querySelector("button[type=submit]");submit.disabled=true;
         try{const latest=await supabase.auth.getSession();const active=latest.data?.session;if(!active)throw new Error("Sesión expirada.");
-          const res=await fetch("/api/season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"submit",franchiseId,tierIds}),cache:"no-store"});
+          const res=await fetch("/api/franchises?handler=season-franchise-registrations",{method:"POST",headers:{Authorization:"Bearer "+active.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"submit",franchiseId,tierIds}),cache:"no-store"});
           const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"No fue posible enviar la inscripción.");
           if(feedback)feedback.textContent="Solicitud enviada. Los Tiers seleccionados quedaron pendientes de revisión.";
           await loadSeasonFranchiseRegistrations(active,access);

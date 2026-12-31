@@ -17,8 +17,9 @@ function render(data){
  if(note)note.textContent=data.openConvocation?"Convocatoria #"+data.openConvocation.id+" · Puedes confirmar tu participación.":"Administración aún no ha habilitado el registro.";
  const homeRegister=$("selectivo-register-home"),homeStatus=$("selectivo-register-status"),homeNote=$("selectivo-register-note");
  if(homeStatus)homeStatus.textContent=data.openConvocation?"Convocatoria #"+data.openConvocation.id+" · Registro abierto":"Registro cerrado";
- if(homeNote)homeNote.textContent=data.registration?"Ya estás inscrito en esta convocatoria.":data.openConvocation?"Regístrate con tu cuenta FHR para participar.":"El botón se habilitará cuando Administración abra una convocatoria.";
- if(homeRegister){homeRegister.disabled=!data.openConvocation||Boolean(data.registration);homeRegister.textContent=data.registration?"Ya estás registrado":data.openConvocation?"Registrarme":"Registro cerrado";}
+ const pendingSeries=Boolean(data.hasPendingSeries),disabledPlayer=Boolean(data.profile?.disabled_at);
+ if(homeNote)homeNote.textContent=disabledPlayer?"Tu participación está inhabilitada. Contacta a Administración.":pendingSeries?"Tienes una serie pendiente. Completa sus tres partidos antes de registrarte nuevamente.":data.registration?"Ya estás inscrito en esta convocatoria.":data.openConvocation?"Regístrate con tu cuenta FHR para participar.":"El botón se habilitará cuando Administración abra una convocatoria.";
+ if(homeRegister){homeRegister.disabled=!data.openConvocation||Boolean(data.registration)||pendingSeries||disabledPlayer;homeRegister.textContent=disabledPlayer?"Participación inhabilitada":pendingSeries?"Serie pendiente":data.registration?"Ya estás registrado":data.openConvocation?"Registrarme":"Registro cerrado";}
  const callView=views.find(v=>v.dataset.selectivoView==="calls");
  if(callView){const box=callView.querySelector(".selectivo-empty");const title=callView.querySelector(".selectivo-title-row span");
   title.textContent=data.openConvocation?"REGISTRO ABIERTO":"SIN CONVOCATORIAS";
@@ -57,7 +58,7 @@ function renderAdmin(data){
  const wrap=$("selectivo-admin-incidents");
  wrap.innerHTML=(data.admin.incidents||[]).filter(i=>i.status==="pending").map(i=>'<div class="selectivo-admin-row"><span>#'+i.id+' · '+esc(i.people?.gamertag)+' · '+esc(i.reason)+'</span><div><button data-incident="'+i.id+'" data-status="cleared">Cerrar sin sanción</button><button data-incident="'+i.id+'" data-status="upheld">Confirmar incidencia</button></div></div>').join("")||"No hay incidencias pendientes.";
  const active=data.admin.activeSeries||[];
- wrap.insertAdjacentHTML("beforeend",'<h4>Series pendientes</h4>'+active.map(s=>'<div class="selectivo-admin-row"><span>Serie #'+s.id+' · '+(s.selectivo_series_players||[]).map(p=>esc(p.people?.gamertag)).join(", ")+'</span><div><select data-responsible="'+s.id+'">'+(s.selectivo_series_players||[]).map(p=>'<option value="'+p.person_id+'">'+esc(p.people?.gamertag)+'</option>').join("")+'</select><button data-cancel-series="'+s.id+'">Cancelar serie</button></div></div>').join(""));
+ wrap.insertAdjacentHTML("beforeend",'<h4>Series pendientes</h4>'+active.map(s=>'<div class="selectivo-admin-row"><span>Serie #'+s.id+' · '+(s.selectivo_series_players||[]).map(p=>esc(p.people?.gamertag)).join(", ")+'</span><div><select data-responsible="'+s.id+'"><option value="" selected disabled>Selecciona responsable</option>'+(s.selectivo_series_players||[]).map(p=>'<option value="'+p.person_id+'">'+esc(p.people?.gamertag)+'</option>').join("")+'</select><button data-cancel-series="'+s.id+'">Cancelar serie</button></div></div>').join(""));
  const playerWrap=$("selectivo-admin-players"),search=$("selectivo-player-search"),tierFilter=$("selectivo-player-tier"),pagination=$("selectivo-admin-player-pagination");
  const profiles=data.admin.profiles||[];
  tierFilter.innerHTML='<option value="">Todos los Tiers</option>'+(data.tiers||[]).map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join("");
@@ -83,7 +84,7 @@ function renderAdmin(data){
  document.querySelectorAll("[data-reopen]").forEach(b=>b.onclick=()=>{if(confirm("¿Reabrir el registro de esta convocatoria para completar los grupos?"))action({action:"reopen_convocation",convocationId:Number(b.dataset.reopen)});});
  document.querySelectorAll("[data-generate]").forEach(b=>b.onclick=()=>{if(confirm("¿Generar series para todos los grupos completos de seis participantes?"))action({action:"generate_series",convocationId:Number(b.dataset.generate)});});
  document.querySelectorAll("[data-incident]").forEach(b=>b.onclick=()=>action({action:"review_incident",incidentId:Number(b.dataset.incident),status:b.dataset.status,notes:"Revisado por Administración."}));
- document.querySelectorAll("[data-cancel-series]").forEach(b=>b.onclick=()=>{const id=b.dataset.cancelSeries,select=wrap.querySelector('[data-responsible="'+id+'"]');const reason=prompt("Motivo de cancelación (abandono o inasistencia):");if(reason)action({action:"cancel_series",seriesId:Number(id),personId:Number(select.value),reason});});
+ document.querySelectorAll("[data-cancel-series]").forEach(b=>b.onclick=()=>{const id=b.dataset.cancelSeries,select=wrap.querySelector('[data-responsible="'+id+'"]');if(!select?.value){alert("Selecciona primero al jugador responsable.");return;}const reason=prompt("Motivo de cancelación (abandono o inasistencia):");if(reason?.trim())action({action:"cancel_series",seriesId:Number(id),personId:Number(select.value),reason:reason.trim()});});
  document.querySelectorAll("[data-reenable]").forEach(b=>b.onclick=()=>{if(confirm("¿Rehabilitar manualmente a este jugador?"))action({action:"reenable_player",personId:Number(b.dataset.reenable)});});
 }
 async function action(payload,feedbackId="selectivo-admin-feedback"){

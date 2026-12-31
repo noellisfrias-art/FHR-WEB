@@ -1199,3 +1199,9 @@ main[data-competition-view="matches"] #competicion > #calendario{display:block!i
 .admin-draft-live-panel .draft-round-heading h4{margin:0;color:#ffd700;font-size:17px}
 .admin-draft-live-panel .draft-round-heading span{color:#aab3c0;font-size:10px}
 @media(max-width:650px){.admin-draft-live-panel{padding:12px}.admin-draft-live-panel .draft-live-progress{align-items:stretch;flex-direction:column;gap:8px}.admin-draft-live-panel .draft-live-progress>div{width:100%;flex:none}.draft-live-admin-state{font-size:8px}.draft-admin-player-select{font-size:9px;padding:7px 4px}}
+
+/* El atributo hidden debe prevalecer sobre display:inline-flex de .button en los controles del Draft. */
+#admin-draft-start[hidden],
+#admin-draft-finish[hidden] {
+  display: none !important;
+}

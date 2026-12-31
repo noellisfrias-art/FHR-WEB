@@ -76,7 +76,7 @@ async function loadPublic(supabase,personId){
    ]);
    if(peopleError)throw peopleError;if(pointsError)throw pointsError;
    const totals=new Map();for(const row of points||[])totals.set(Number(row.person_id),(totals.get(Number(row.person_id))||0)+Number(row.points));
-   aspirantsLeaderboard.push(...(people||[]).map(p=>({person_id:p.id,gamertag:p.gamertag,points:totals.get(Number(p.id))||0,tier_id:(profiles||[]).find(x=>Number(x.person_id)===Number(p.id))?.current_tier_id||null})).sort((a,b)=>b.points-a.points||a.gamertag.localeCompare(b.gamertag,"es")).map((p,i)=>({...p,rank:i+1,finalist:i<6})));
+   aspirantsLeaderboard.push(...(people||[]).map(p=>({person_id:p.id,gamertag:p.gamertag,points:totals.get(Number(p.id))||0,tier_id:(profiles||[]).find(x=>Number(x.person_id)===Number(p.id))?.current_tier_id||null})).sort((a,b)=>b.points-a.points).map((p,i,all)=>{const rank=i>0&&p.points===all[i-1].points?all[i-1].rank:i+1;return {...p,rank,finalist:rank<=6};}));
   }
  }
  const hasPendingSeries=(series||[]).some(row=>row.selectivo_series?.status==="in_progress");

@@ -44,7 +44,7 @@ export default async function handler(request, response) {
       .select("id,name,season_number,status,is_current,phase,draft_status")
       .eq("is_current", true).maybeSingle();
     if (seasonError) throw seasonError;
-    if (!season) return response.status(200).json({ ok: true, season: null, tiers: [], franchises: [], picks: [], draftPicks: [], eligiblePlayers: [] });
+    if (!season) return response.status(200).json({ ok: true, season: null, tiers: [], franchises: [], picks: [], draftPicks: [], preDraftSignings: [], eligiblePlayers: [] });
 
     const [{ data: tiers, error: tiersError }, { data: settings, error: settingsError }] = await Promise.all([
       supabase.from("tiers").select("id,name,sort_order,is_active").eq("is_active", true).order("sort_order"),
@@ -64,7 +64,7 @@ export default async function handler(request, response) {
 
     const [
       registrationsResult, orderResult, draftPicksResult, peopleResult,
-      participationResult, assignmentsResult, reviewsResult
+      participationResult, assignmentsResult, reviewsResult, teamsResult, staffResult
     ] = await Promise.all([
       supabase.from("season_franchise_tier_registrations")
         .select("franchise_id,franchises!inner(id,name,short_name,logo_url)")
@@ -76,14 +76,16 @@ export default async function handler(request, response) {
       supabase.from("people").select("id,player_code,gamertag,platform,is_active,registration_status,discord_user_id,auth_user_id")
         .eq("is_active", true).eq("registration_status", "approved").order("gamertag"),
       supabase.from("season_player_participation").select("person_id,player_status").eq("season_id", season.id),
-      supabase.from("player_assignments").select("person_id").eq("season_id", season.id).eq("status", "active"),
+      supabase.from("player_assignments").select("id,person_id,team_id,assignment_type").eq("season_id", season.id).eq("status", "active"),
       supabase.from("player_season_tier_reviews").select("person_id,mmr,tier_id,reviewed_at,id")
         .eq("season_id", season.id).eq("tracker_status", "verified")
-        .order("reviewed_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false })
+        .order("reviewed_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }),
+      supabase.from("teams").select("id,name,tier_id,franchise_id").eq("tier_id", tierId).eq("is_active", true),
+      supabase.from("franchise_staff").select("person_id,franchise_id,role,start_date,end_date").eq("is_active", true).in("role", ["GM","AGM"])
     ]);
     for (const [label, result] of [
       ["inscripciones",registrationsResult],["orden",orderResult],["selecciones",draftPicksResult],
-      ["padrón",peopleResult],["participación",participationResult],["asignaciones",assignmentsResult],["MMR",reviewsResult]
+      ["padrón",peopleResult],["participación",participationResult],["asignaciones",assignmentsResult],["MMR",reviewsResult],["equipos",teamsResult],["dirección de franquicias",staffResult]
     ]) if (result.error) throw new Error("Error consultando " + label + ": " + result.error.message);
 
     const franchises = (registrationsResult.data || []).map(row => ({
@@ -99,7 +101,28 @@ export default async function handler(request, response) {
     });
 
     const participationById = new Map((participationResult.data || []).map(row => [Number(row.person_id), row.player_status]));
-    const assignedIds = new Set((assignmentsResult.data || []).map(row => Number(row.person_id)));
+    const assignments = assignmentsResult.data || [];
+    const assignedIds = new Set(assignments.map(row => Number(row.person_id)));
+    const teamsById = new Map((teamsResult.data || []).map(team => [Number(team.id), team]));
+    const activeStaff = staffResult.data || [];
+    const today = new Date().toISOString().slice(0, 10);
+    const preDraftSignings = assignments.flatMap(assignment => {
+      if (assignment.assignment_type !== "free_agent") return [];
+      const person = peopleById.get(Number(assignment.person_id));
+      const team = teamsById.get(Number(assignment.team_id));
+      const playerStatus = participationById.get(Number(assignment.person_id));
+      const franchise = franchises.find(item => Number(item.id) === Number(team?.franchise_id));
+      if (!person || !team || !franchise || !["FA","DE"].includes(playerStatus)) return [];
+      if (playerStatus === "DE") {
+        const sameFranchiseStaff = activeStaff.some(staff => Number(staff.person_id) === Number(person.id) &&
+          Number(staff.franchise_id) === Number(franchise.id) &&
+          (!staff.start_date || staff.start_date <= today) && (!staff.end_date || staff.end_date >= today));
+        if (!sameFranchiseStaff) return [];
+      }
+      return [{ assignment_id: assignment.id, person_id: person.id, gamertag: person.gamertag || "Jugador",
+        player_code: person.player_code || null, player_status: playerStatus, team_id: team.id,
+        team_name: team.name, franchise_id: franchise.id, franchise_name: franchise.name }];
+    });
     const latestReviews = new Map();
     for (const review of reviewsResult.data || []) if (!latestReviews.has(Number(review.person_id))) latestReviews.set(Number(review.person_id), review);
     const selectedIds = new Set((await supabase.from("season_tier_draft_picks").select("person_id").eq("season_id", season.id)).data?.map(row => Number(row.person_id)) || []);
@@ -116,7 +139,7 @@ export default async function handler(request, response) {
 
     if (request.method === "GET") {
       return response.status(200).json({
-        ok: true, season, tiers: availableTiers, selectedTierId: tierId, franchises, picks, draftPicks, eligiblePlayers,
+        ok: true, season, tiers: availableTiers, selectedTierId: tierId, franchises, picks, draftPicks, preDraftSignings, eligiblePlayers,
         canEdit: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "pending",
         draftReady: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "in_progress"
       });

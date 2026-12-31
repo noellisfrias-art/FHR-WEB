@@ -38,8 +38,19 @@ async function loadPublic(supabase,personId){
   profile=p;registration=r;series=sp||[];
   if(profile){const {data:ledger,error:ledgerError}=await supabase.from("selectivo_mmr_ledger").select("delta").eq("person_id",personId);if(ledgerError)throw ledgerError;profile.stats={wins:(ledger||[]).filter(x=>x.delta>0).length,losses:(ledger||[]).filter(x=>x.delta<0).length,net:(ledger||[]).reduce((sum,x)=>sum+Number(x.delta),0)};}
  }
- const {data:tiers,error:tiersError}=await supabase.from("tiers").select("id,name,sort_order").eq("is_active",true).order("sort_order");
- if(tiersError)throw tiersError;
+ const {data:currentSeason,error:currentSeasonError}=await supabase.from("seasons").select("id").eq("is_current",true).maybeSingle();
+ if(currentSeasonError)throw currentSeasonError;
+ let tiers=[];
+ if(currentSeason){
+  const {data:settings,error:settingsError}=await supabase.from("season_tier_settings").select("tier_id,mmr_min,mmr_max").eq("season_id",currentSeason.id).eq("is_active",true);
+  if(settingsError)throw settingsError;
+  const tierIds=(settings||[]).map(row=>row.tier_id);
+  if(tierIds.length){
+   const {data:tierRows,error:tierError}=await supabase.from("tiers").select("id,name,sort_order").in("id",tierIds).eq("is_active",true).order("sort_order");
+   if(tierError)throw tierError;
+   tiers=(tierRows||[]).map(t=>({...t,...(settings||[]).find(row=>Number(row.tier_id)===Number(t.id))}));
+  }
+ }
  const {data:profiles,error:profilesError}=await supabase.from("selectivo_player_profiles").select("person_id,current_tier_id");
  if(profilesError)throw profilesError;
  const tierById=new Map((tiers||[]).map(t=>[Number(t.id),t.name]));

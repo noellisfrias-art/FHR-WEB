@@ -72,7 +72,7 @@ export default async function handler(req,res){
      supabase.from("selectivo_matches").select("id,match_number,status,home_score,away_score,confirmed_at,selectivo_match_reports(team_side,home_score,away_score,submitted_at)").eq("series_id",series.id).order("match_number")
     ]);
     if(playersError)throw playersError;if(matchesError)throw matchesError;
-    if(currentActor?.person&&!((players||[]).some(p=>Number(p.person_id)===Number(currentActor.person.id)))&&!currentActor.isAdmin)return fail(res,403,"Solo los participantes pueden consultar esta serie.");
+    if(!currentActor.isAdmin&&(!currentActor.person||!((players||[]).some(p=>Number(p.person_id)===Number(currentActor.person.id)))))return fail(res,403,"Solo los participantes o Administración pueden consultar esta serie.");
     return res.status(200).json({ok:true,series,players:players||[],matches:matches||[]});
    }
    const result=await loadPublic(supabase,currentActor?.person?.id||null);

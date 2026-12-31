@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=rules-vertical-layout-20261231-1">
+  <link rel="stylesheet" href="selectivo.css?v=selectivo-shell-20261231-1">
 </head>
 <body>
   <div class="topline"></div>
@@ -25,6 +26,7 @@
         <a href="#posiciones"><span class="nav-icon">▤</span>Posiciones</a>
         <a href="#playoffs"><span class="nav-icon">⌘</span>Playoffs</a>
         <a href="#draft"><span class="nav-icon">▦</span>Draft</a>
+        <a href="#selectivo"><span class="nav-icon">◎</span>Selectivo FHR</a>
         <a href="#partidos"><span class="nav-icon">◷</span>Partidos</a>
       </div>
       <div class="sidebar-group"><span class="sidebar-label">ORGANIZACIÓN</span>
@@ -832,14 +834,36 @@
         <div class="admin-code-result" id="admin-code-result" hidden aria-live="polite"></div>
       </div>
     </section>
-  </main>
+  
+<section id="selectivo" class="selectivo-section" aria-labelledby="selectivo-title">
+ <div class="selectivo-inner">
+  <header class="selectivo-hero">
+   <div><p class="selectivo-kicker">FHR / DESARROLLO INDIVIDUAL</p><h2 id="selectivo-title">SELECTIVO <em>FHR.</em></h2><p>Evalúa tu rendimiento, compite en series y construye nuevas oportunidades dentro de la Federación.</p></div>
+   <div class="selectivo-status"><span></span><div><small>ESTADO DEL SELECTIVO</small><strong>En preparación</strong><p>Las convocatorias aún no están habilitadas.</p></div></div>
+  </header>
+  <nav class="selectivo-tabs" aria-label="Secciones del Selectivo">
+   <button class="active" type="button" data-selectivo-tab="overview">Resumen</button><button type="button" data-selectivo-tab="calls">Convocatorias</button><button type="button" data-selectivo-tab="series">Mis series</button><button type="button" data-selectivo-tab="mmr">MMR & TierMaker</button><button type="button" data-selectivo-tab="cup">Copa Combines</button>
+  </nav>
+  <section class="selectivo-view active" data-selectivo-view="overview">
+   <div class="selectivo-stats"><article><small>FORMATO</small><b>3 PARTIDOS</b><span>Por serie</span></article><article><small>JUGADORES</small><b>3 vs 3</b><span>Seis por serie</span></article><article><small>MMR SELECTIVO</small><b>±9</b><span>Por partido confirmado</span></article><article><small>COPA COMBINES</small><b>TOP 10</b><span>Por Tier</span></article></div>
+   <div class="selectivo-cards"><article><small>PARTICIPACIÓN</small><h3>Tu próxima evaluación comienza aquí.</h3><p>Cuando Administración abra una convocatoria, podrás confirmar tu participación desde tu cuenta FHR. No necesitas crear otra cuenta ni duplicar tu registro al padrón.</p><span class="selectivo-disabled">Registro no disponible</span></article><article><small>SISTEMA DE EVALUACIÓN</small><h3>Tu progreso, separado de la liga.</h3><p>El MMR efectivo pertenece exclusivamente al Selectivo. No modifica el MMR ni el Tier oficial. Cualquier actualización requiere decisión de Administración.</p><span class="selectivo-highlight">MMR independiente · Decisión administrativa</span></article></div>
+  </section>
+  <section class="selectivo-view" data-selectivo-view="calls" hidden><div class="selectivo-title-row"><div><small>PARTICIPACIÓN</small><h3>Convocatorias</h3><p>Administración podrá abrir y cerrar registros varias veces al día. Cada apertura será una convocatoria independiente.</p></div><span>SIN CONVOCATORIAS</span></div><div class="selectivo-empty"><b>Aún no hay convocatorias abiertas.</b><p>Cuando se habilite una, aparecerá aquí el botón para confirmar tu participación.</p></div></section>
+  <section class="selectivo-view" data-selectivo-view="series" hidden><div class="selectivo-title-row"><div><small>SEGUIMIENTO PERSONAL</small><h3>Mis series</h3><p>Consulta tus equipos, los tres partidos de cada serie, marcadores y confirmaciones.</p></div><span>SIN SERIES</span></div><div class="selectivo-empty"><b>Tus series aparecerán aquí.</b><p>Una serie se completa cuando sus tres partidos tienen resultados coincidentes y confirmados.</p></div></section>
+  <section class="selectivo-view" data-selectivo-view="mmr" hidden><div class="selectivo-title-row"><div><small>EVALUACIÓN INDIVIDUAL</small><h3>MMR & TierMaker</h3><p>MMR inicial, victorias, derrotas, variación neta y MMR efectivo del Selectivo.</p></div><span>PADRÓN PENDIENTE</span></div><div class="selectivo-rule"><b>MMR efectivo del Selectivo</b><p>+9 por victoria y −9 por derrota. Es independiente del MMR oficial FHR y no provoca cambios automáticos de Tier.</p></div></section>
+  <section class="selectivo-view" data-selectivo-view="cup" hidden><div class="selectivo-title-row"><div><small>CLASIFICACIÓN INDIVIDUAL</small><h3>Copa Combines</h3><p>Tabla acumulada con los diez mejores jugadores de cada Tier.</p></div><span>SIN RESULTADOS</span></div><div class="selectivo-empty"><b>La clasificación aparecerá cuando existan series completadas.</b><p>Los puntos se conservan aunque un jugador cambie de Tier y se muestra según su Tier vigente.</p></div></section>
+  <p class="selectivo-footnote">Módulo en preparación · Las acciones se habilitarán cuando Administración active el Selectivo.</p>
+ </div>
+</section>
+</main>
 
   <footer class="site-footer">
     <a class="footer-brand" href="#inicio">FHR <span>FEDERACIÓN HISPANA DE ROCKET</span></a>
     <p>Competencia con identidad. Comunidad con propósito.</p>
     <small>© 2026 Federación Hispana de Rocket. Sitio en desarrollo.</small>
   </footer>
-  <script src="script.js?v=draft-tier-state-20261231-1"></script>
+  <script src="script.js?v=selectivo-navigation-20261231-1"></script>
+  <script src="selectivo.js?v=selectivo-shell-20261231-1"></script>
   <script type="module" src="auth.js?v=draft-tier-state-20261231-1"></script>
   <script type="module" src="/calendar.js?v=match-room-ui-20261229-2"></script>
   <script type="module" src="/playoffs.js?v=ranking-criteria-20261228-1"></script>

@@ -48,7 +48,7 @@ export default async function handler(request, response) {
 
     const [{ data: tiers, error: tiersError }, { data: settings, error: settingsError }] = await Promise.all([
       supabase.from("tiers").select("id,name,sort_order,is_active").eq("is_active", true).order("sort_order"),
-      supabase.from("season_tier_settings").select("tier_id,tier_name,is_active,sort_order")
+      supabase.from("season_tier_settings").select("tier_id,tier_name,is_active,sort_order,draft_status")
         .eq("season_id", season.id).eq("is_active", true).order("sort_order")
     ]);
     if (tiersError) throw tiersError;
@@ -136,7 +136,7 @@ export default async function handler(request, response) {
           player_status: signing.player_status, team_name: signing.team_name });
         continue;
       }
-      if (season.draft_status !== "pending") continue;
+      if ((settings || []).find(item => Number(item.tier_id) === Number(tierId))?.draft_status !== "pending") continue;
       const availableSlot = picks.find(item => Number(item.franchise_id) === Number(signing.franchise_id) &&
         !occupiedPickNumbers.has(Number(item.pick_number)));
       if (!availableSlot) continue;
@@ -168,46 +168,54 @@ export default async function handler(request, response) {
       return response.status(200).json({
         ok: true, season, tiers: availableTiers, selectedTierId: tierId, franchises, picks, draftPicks, eligiblePlayers,
         canEdit: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "pending",
-        draftReady: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "in_progress"
+        tierDraftStatus: (settings || []).find(item => Number(item.tier_id) === Number(tierId))?.draft_status || "pending",
+        canStartTier: season.status === "active" && season.is_current && season.phase === "preseason" && ["pending","in_progress"].includes(season.draft_status) && (settings || []).find(item => Number(item.tier_id) === Number(tierId))?.draft_status === "pending",
+        draftReady: season.status === "active" && season.is_current && season.phase === "preseason" && (settings || []).find(item => Number(item.tier_id) === Number(tierId))?.draft_status === "in_progress",
+        tierDraftCompleted: (settings || []).find(item => Number(item.tier_id) === Number(tierId))?.draft_status === "completed"
       });
     }
 
     const body = request.body || {};
     if (body.action === "set_draft_status") {
       const requestedStatus = body.status;
+      const selectedTier = (settings || []).find(item => Number(item.tier_id) === Number(tierId));
+      if (!selectedTier) return response.status(404).json({ ok: false, error: "Tier no disponible." });
       if (!["in_progress", "completed"].includes(requestedStatus)) return response.status(400).json({ ok: false, error: "Estado de Draft no válido." });
-      if (season.status !== "active" || !season.is_current || season.phase !== "preseason") return response.status(409).json({ ok: false, error: "El Draft solo se puede controlar durante la pretemporada de la temporada activa." });
-      const expectedStatus = requestedStatus === "in_progress" ? "pending" : "in_progress";
-      if (season.draft_status !== expectedStatus) return response.status(409).json({ ok: false, error: requestedStatus === "in_progress" ? "El Draft ya fue iniciado o finalizado." : "El Draft no está en curso." });
+      if (season.status !== "active" || !season.is_current || season.phase !== "preseason") return response.status(409).json({ ok: false, error: "El Draft solo se puede controlar durante la pretemporada." });
       if (requestedStatus === "in_progress") {
+        if (selectedTier.draft_status !== "pending" || !["pending","in_progress"].includes(season.draft_status)) return response.status(409).json({ ok: false, error: "Este Tier ya fue iniciado o finalizado." });
         const { data: started, error: startError } = await supabase.rpc("fhr_start_season_tier_draft", {
-          p_season_id: season.id, p_actor_id: actorId
+          p_season_id: season.id, p_tier_id: tierId, p_actor_id: actorId
         });
-        if (startError) return response.status(409).json({ ok: false, error: startError.message || "No fue posible iniciar el Draft." });
-        return response.status(200).json({
-          ok: true, status: "in_progress", result: started,
-          message: "Draft iniciado. Los jugadores fichados previamente ya ocupan sus turnos."
-        });
+        if (startError) return response.status(409).json({ ok: false, error: startError.message || "No fue posible iniciar el Draft de este Tier." });
+        return response.status(200).json({ ok: true, status: "in_progress", tier_id: tierId, result: started,
+          message: "Draft iniciado para este Tier. Los fichajes previos ya ocupan sus turnos." });
       }
-      const { data: activeTiers, error: activeTiersError } = await supabase.from("season_tier_settings").select("tier_id").eq("season_id", season.id).eq("is_active", true);
-      if (activeTiersError) throw activeTiersError;
-      if (!activeTiers?.length) return response.status(409).json({ ok: false, error: "No hay Tiers activos configurados para esta temporada." });
-      for (const item of activeTiers) {
-        const currentTierId = Number(item.tier_id);
-        const [{ count: registrationCount, error: registrationError }, { count: orderCount, error: orderError }, { count: pickCount, error: pickError }] = await Promise.all([
-          supabase.from("season_franchise_tier_registrations").select("franchise_id", { count: "exact", head: true }).eq("season_id", season.id).eq("tier_id", currentTierId).eq("status", "registered"),
-          supabase.from("season_tier_draft_order").select("pick_number", { count: "exact", head: true }).eq("season_id", season.id).eq("tier_id", currentTierId),
-          supabase.from("season_tier_draft_picks").select("pick_number", { count: "exact", head: true }).eq("season_id", season.id).eq("tier_id", currentTierId)
-        ]);
-        if (registrationError || orderError || pickError) throw registrationError || orderError || pickError;
-        if (registrationCount !== 12 || orderCount !== 84) return response.status(409).json({ ok: false, error: "No se puede " + (requestedStatus === "in_progress" ? "iniciar" : "finalizar") + ": " + (item.tier_id) + " necesita 12 franquicias inscritas y 84 turnos configurados." });
-        if (requestedStatus === "completed" && pickCount !== 84) return response.status(409).json({ ok: false, error: "No se puede finalizar: cada Tier debe completar sus 84 selecciones. Un Tier tiene " + pickCount + " de 84." });
+      if (selectedTier.draft_status !== "in_progress") return response.status(409).json({ ok: false, error: "Este Tier no tiene un Draft en curso." });
+      const { count: pickCount, error: pickError } = await supabase.from("season_tier_draft_picks")
+        .select("pick_number", { count: "exact", head: true }).eq("season_id", season.id).eq("tier_id", tierId);
+      if (pickError) throw pickError;
+      if (pickCount !== 84) return response.status(409).json({ ok: false, error: "No se puede terminar este Tier: tiene " + pickCount + " de 84 selecciones." });
+      const { data: finished, error: finishError } = await supabase.from("season_tier_settings")
+        .update({ draft_status: "completed" }).eq("season_id", season.id).eq("tier_id", tierId)
+        .eq("draft_status", "in_progress").select("tier_id").maybeSingle();
+      if (finishError) throw finishError;
+      if (!finished) return response.status(409).json({ ok: false, error: "El estado del Tier cambió en otra sesión. Actualiza el tablero." });
+      const { data: activeTiers, error: activeError } = await supabase.from("season_tier_settings")
+        .select("tier_id,draft_status").eq("season_id", season.id).eq("is_active", true);
+      if (activeError) throw activeError;
+      const allCompleted = activeTiers?.length > 0 && activeTiers.every(item => item.draft_status === "completed");
+      if (allCompleted) {
+        const { error: seasonFinishError } = await supabase.from("seasons").update({ draft_status: "completed", updated_at: new Date().toISOString() })
+          .eq("id", season.id).in("draft_status", ["pending","in_progress"]);
+        if (seasonFinishError) throw seasonFinishError;
+      } else if (season.draft_status === "pending") {
+        const { error: seasonStartError } = await supabase.from("seasons").update({ draft_status: "in_progress", updated_at: new Date().toISOString() })
+          .eq("id", season.id).eq("draft_status", "pending");
+        if (seasonStartError) throw seasonStartError;
       }
-      const { data: changed, error: changeError } = await supabase.from("seasons").update({ draft_status: requestedStatus, updated_at: new Date().toISOString() })
-        .eq("id", season.id).eq("draft_status", expectedStatus).select("id,draft_status").maybeSingle();
-      if (changeError) throw changeError;
-      if (!changed) return response.status(409).json({ ok: false, error: "El estado del Draft cambió en otra sesión. Actualiza el tablero." });
-      return response.status(200).json({ ok: true, status: requestedStatus, message: requestedStatus === "in_progress" ? "Draft iniciado correctamente." : "Draft finalizado correctamente." });
+      return response.status(200).json({ ok: true, status: "completed", tier_id: tierId,
+        allTiersCompleted: allCompleted, message: allCompleted ? "Tier terminado. Los cuatro Tiers han completado el Draft." : "Draft de este Tier terminado. Puedes continuar con otro Tier." });
     }
     if (body.action === "save_pick") {
       if (!validId(body.tier_id) || Number(body.tier_id) !== tierId ||

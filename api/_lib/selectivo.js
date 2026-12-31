@@ -66,7 +66,8 @@ async function loadPublic(supabase,personId){
   const totals=new Map();for(const row of points||[])totals.set(Number(row.person_id),(totals.get(Number(row.person_id))||0)+Number(row.points));
   leaderboard.push({tier_id:tier.id,tier_name:tier.name,players:(people||[]).map(p=>({person_id:p.id,gamertag:p.gamertag,points:totals.get(Number(p.id))||0})).sort((a,b)=>b.points-a.points||a.gamertag.localeCompare(b.gamertag,"es")).slice(0,10)});
  }
- return {openConvocation:open||null,convocations:convocations||[],tiers:tiers||[],profile,registration,series,leaderboard};
+ const hasPendingSeries=(series||[]).some(row=>row.selectivo_series?.status==="in_progress");
+ return {openConvocation:open||null,convocations:convocations||[],tiers:tiers||[],profile,registration,series,hasPendingSeries,leaderboard};
 }
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");

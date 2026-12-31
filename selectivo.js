@@ -38,6 +38,9 @@ async function loadMatches(seriesId,players){
  node.querySelectorAll("form[data-match]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(form);await action({action:"submit_result",matchId:Number(form.dataset.match),homeScore:Number(f.get("home")),awayScore:Number(f.get("away"))});await refresh();}));
  node.querySelector(".selectivo-lobby-form")?.addEventListener("submit",async e=>{e.preventDefault();await action({action:"save_lobby",seriesId,details:new FormData(e.currentTarget).get("details")});});
  node.querySelector(".selectivo-replay-form")?.addEventListener("submit",async e=>{e.preventDefault();await action({action:"save_replay",seriesId,url:new FormData(e.currentTarget).get("url")});});
+ const reportButton=document.createElement("button");reportButton.type="button";reportButton.className="selectivo-action secondary";reportButton.textContent="Reportar incidencia";
+ reportButton.addEventListener("click",async()=>{const reason=prompt("Describe el abandono o la incidencia para Administración:");if(reason?.trim())await action({action:"report_incident",seriesId,reason:reason.trim()});});
+ node.append(reportButton);
 }
 function renderAdmin(data){
  const open=data.openConvocation;

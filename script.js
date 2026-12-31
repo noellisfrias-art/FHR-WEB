@@ -46,7 +46,7 @@ async function loadPublicDraftBoard() {
     const progressLabel=document.querySelector("#public-draft-progress-label");
     if(progress)progress.textContent=completed+" de 84 jugadores seleccionados · "+configured+" turnos configurados";
     if(remaining)remaining.textContent=String(84-completed);
-    if(state)state.textContent=result.season?.draft_status==="completed"?"Finalizado":result.draftReady?"En curso":"Pendiente de iniciar";
+    if(state)state.textContent=result.tierDraftCompleted?"Finalizado":result.draftReady?"En curso":"Pendiente de iniciar";
     if(last){const latest=[...(result.draftPicks||[])].sort((a,b)=>b.pick_number-a.pick_number)[0];last.textContent=latest?"#"+latest.pick_number+" · "+latest.gamertag:"Todavía no hay selecciones";}
     if(lastNote)lastNote.textContent=completed+" de 84 selecciones realizadas";
     if(fill)fill.style.width=(completed/84*100)+"%";

@@ -31,7 +31,7 @@ async function loadPublic(supabase,personId){
  if(personId){
   const [{data:p,error:pe},{data:r,error:re},{data:sp,error:spe}]=await Promise.all([
    supabase.from("selectivo_player_profiles").select("person_id,initial_mmr,effective_mmr,initial_tier_id,current_tier_id,disabled_at,disabled_reason").eq("person_id",personId).maybeSingle(),
-   open?.id?supabase.from("selectivo_registrations").select("id,status,registered_at").eq("convocation_id",open.id).eq("person_id",personId).maybeSingle():Promise.resolve({data:null,error:null}),
+   supabase.from("selectivo_registrations").select("id,status,registered_at,convocation_id").eq("person_id",personId).eq("status","registered").order("registered_at",{ascending:false}).limit(1).maybeSingle(),
    supabase.from("selectivo_series_players").select("series_id,team_side,team_order,creates_lobby,uploads_replays,selectivo_series!inner(id,convocation_id,status,created_at,completed_at,cancellation_reason)").eq("person_id",personId).order("id",{ascending:false}).limit(60)
   ]);
   if(pe)throw pe;if(re)throw re;if(spe)throw spe;
@@ -119,8 +119,8 @@ export default async function handler(req,res){
    const {data:pending,error:pendingError}=await supabase.from("selectivo_series_players").select("series_id,selectivo_series!inner(status)").eq("person_id",person.id).eq("selectivo_series.status","in_progress").limit(1);
    if(pendingError)throw pendingError;if(pending?.length)return fail(res,409,"Tienes una serie pendiente. Debes completar sus tres resultados antes de registrarte nuevamente.");
    const review=await currentTierReview(supabase,person.id);if(!review?.tier_id||review.mmr==null)return fail(res,409,"Tu MMR y Tier deben estar verificados en el padrón antes de participar.");
-   const {data:existing,error:existingError}=await supabase.from("selectivo_registrations").select("id").eq("convocation_id",open.id).eq("person_id",person.id).maybeSingle();
-   if(existingError)throw existingError;if(existing)return fail(res,409,"Ya estás registrado en esta convocatoria.");
+   const {data:existing,error:existingError}=await supabase.from("selectivo_registrations").select("id,convocation_id").eq("person_id",person.id).eq("status","registered").order("registered_at",{ascending:false}).limit(1).maybeSingle();
+   if(existingError)throw existingError;if(existing)return fail(res,409,"Ya tienes un registro pendiente en otra convocatoria. Debes esperar a que se generen tus series.");
    const {data:profileSaved,error:profileError}=await supabase.from("selectivo_player_profiles").upsert({person_id:person.id,initial_mmr:review.mmr,effective_mmr:review.mmr,initial_tier_id:review.tier_id,current_tier_id:review.tier_id,updated_at:new Date().toISOString()},{onConflict:"person_id",ignoreDuplicates:true}).select("person_id").maybeSingle();
    if(profileError)throw profileError;
    const {data:profileNow,error:profileNowError}=await supabase.from("selectivo_player_profiles").select("effective_mmr,current_tier_id,disabled_at").eq("person_id",person.id).single();

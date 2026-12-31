@@ -14,8 +14,11 @@ async function actor(request,supabase){
  return {user:auth.user,person,role:admin?.role||null,isAdmin:adminRoles.includes(admin?.role)};
 }
 async function currentTierReview(supabase,personId){
+ const {data:season,error:seasonError}=await supabase.from("seasons").select("id").eq("is_current",true).maybeSingle();
+ if(seasonError)throw seasonError;if(!season)return null;
  const {data,error}=await supabase.from("player_season_tier_reviews").select("tier_id,mmr,reviewed_at,id")
-  .eq("tracker_status","verified").eq("person_id",personId).order("reviewed_at",{ascending:false,nullsFirst:false}).order("id",{ascending:false}).limit(1).maybeSingle();
+  .eq("season_id",season.id).eq("tracker_status","verified").eq("person_id",personId)
+  .order("reviewed_at",{ascending:false,nullsFirst:false}).order("id",{ascending:false}).limit(1).maybeSingle();
  if(error)throw error;return data;
 }
 async function loadPublic(supabase,personId){

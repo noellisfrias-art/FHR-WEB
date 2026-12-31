@@ -38,7 +38,7 @@ async function loadPublic(supabase,personId){
   profile=p;registration=r;series=sp||[];
   if(profile){const {data:ledger,error:ledgerError}=await supabase.from("selectivo_mmr_ledger").select("delta").eq("person_id",personId);if(ledgerError)throw ledgerError;profile.stats={wins:(ledger||[]).filter(x=>x.delta>0).length,losses:(ledger||[]).filter(x=>x.delta<0).length,net:(ledger||[]).reduce((sum,x)=>sum+Number(x.delta),0)};}
  }
- const {data:currentSeason,error:currentSeasonError}=await supabase.from("seasons").select("id").eq("is_current",true).maybeSingle();
+ const {data:currentSeason,error:currentSeasonError}=await supabase.from("seasons").select("id,phase").eq("is_current",true).maybeSingle();
  if(currentSeasonError)throw currentSeasonError;
  let tiers=[];
  if(currentSeason){
@@ -66,8 +66,21 @@ async function loadPublic(supabase,personId){
   const totals=new Map();for(const row of points||[])totals.set(Number(row.person_id),(totals.get(Number(row.person_id))||0)+Number(row.points));
   leaderboard.push({tier_id:tier.id,tier_name:tier.name,players:(people||[]).map(p=>({person_id:p.id,gamertag:p.gamertag,points:totals.get(Number(p.id))||0})).sort((a,b)=>b.points-a.points||a.gamertag.localeCompare(b.gamertag,"es")).slice(0,10)});
  }
+ const aspirantsLeaderboard=[];
+ if(currentSeason?.phase==="regular_season"){
+  const ids=(profiles||[]).map(p=>p.person_id);
+  if(ids.length){
+   const [{data:people,error:peopleError},{data:points,error:pointsError}]=await Promise.all([
+    supabase.from("people").select("id,gamertag").in("id",ids),
+    supabase.from("selectivo_cup_ledger").select("person_id,points").in("person_id",ids)
+   ]);
+   if(peopleError)throw peopleError;if(pointsError)throw pointsError;
+   const totals=new Map();for(const row of points||[])totals.set(Number(row.person_id),(totals.get(Number(row.person_id))||0)+Number(row.points));
+   aspirantsLeaderboard.push(...(people||[]).map(p=>({person_id:p.id,gamertag:p.gamertag,points:totals.get(Number(p.id))||0,tier_id:(profiles||[]).find(x=>Number(x.person_id)===Number(p.id))?.current_tier_id||null})).sort((a,b)=>b.points-a.points||a.gamertag.localeCompare(b.gamertag,"es")).map((p,i)=>({...p,rank:i+1,finalist:i<6})));
+  }
+ }
  const hasPendingSeries=(series||[]).some(row=>row.selectivo_series?.status==="in_progress");
- return {openConvocation:open||null,convocations:convocations||[],tiers:tiers||[],profile,registration,series,hasPendingSeries,leaderboard};
+ return {seasonPhase:currentSeason?.phase||null,competitionName:currentSeason?.phase==="regular_season"?"Liga de Aspirantes":"Copa Combines",moduleName:currentSeason?.phase==="regular_season"?"Liga de Aspirantes":"Selectivo FHR",matchCount:currentSeason?.phase==="regular_season"?4:3,openConvocation:open||null,convocations:convocations||[],tiers:tiers||[],profile,registration,series,hasPendingSeries,leaderboard,aspirantsLeaderboard};
 }
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");
@@ -118,7 +131,7 @@ export default async function handler(req,res){
    const {data:profile,error:pe}=await supabase.from("selectivo_player_profiles").select("disabled_at").eq("person_id",person.id).maybeSingle();
    if(pe)throw pe;if(profile?.disabled_at)return fail(res,403,"Tu participación está inhabilitada. Contacta a Administración.");
    const {data:pending,error:pendingError}=await supabase.from("selectivo_series_players").select("series_id,selectivo_series!inner(status)").eq("person_id",person.id).eq("selectivo_series.status","in_progress").limit(1);
-   if(pendingError)throw pendingError;if(pending?.length)return fail(res,409,"Tienes una serie pendiente. Debes completar sus tres resultados antes de registrarte nuevamente.");
+   if(pendingError)throw pendingError;if(pending?.length)return fail(res,409,"Tienes una serie pendiente. Debes completar todos los partidos de tu serie antes de registrarte nuevamente.");
    const review=await currentTierReview(supabase,person.id);if(!review?.tier_id||review.mmr==null)return fail(res,409,"Tu MMR y Tier deben estar verificados en el padrón antes de participar.");
    const {data:existing,error:existingError}=await supabase.from("selectivo_registrations").select("id,convocation_id").eq("person_id",person.id).eq("status","registered").order("registered_at",{ascending:false}).limit(1).maybeSingle();
    if(existingError)throw existingError;if(existing)return fail(res,409,"Ya tienes un registro pendiente en otra convocatoria. Debes esperar a que se generen tus series.");
@@ -223,7 +236,7 @@ export default async function handler(req,res){
    const {error:reportError}=await supabase.from("selectivo_match_reports").upsert(reports,{onConflict:"match_id,team_side"});if(reportError)throw reportError;
    const {data:result,error:rpcError}=await supabase.rpc("fhr_selectivo_submit_result",{p_match_id:match.id,p_person_id:home.person_id,p_home_score:body.homeScore,p_away_score:body.awayScore});
    if(rpcError)throw rpcError;
-   return res.status(200).json({ok:true,result,message:"Marcador resuelto por Administración y aplicado al MMR y a Copa Combines."});
+   return res.status(200).json({ok:true,result,message:"Marcador resuelto por Administración y aplicado al MMR y a la clasificación vigente."});
   }
   if(action==="review_incident"){
    if(!validId(body.incidentId)||!["upheld","cleared"].includes(body.status))return fail(res,400,"Resolución no válida.");

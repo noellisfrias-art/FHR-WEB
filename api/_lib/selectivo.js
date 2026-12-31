@@ -159,6 +159,12 @@ export default async function handler(req,res){
    if(error)throw error;if(!data)return fail(res,409,"La convocatoria ya está cerrada o no existe.");
    return res.status(200).json({ok:true,convocation:data});
   }
+  if(action==="reopen_convocation"){
+   if(!validId(body.convocationId))return fail(res,400,"Convocatoria no válida.");
+   const {data:conv,error}=await supabase.from("selectivo_convocations").update({status:"open",closed_by:null,closed_at:null}).eq("id",body.convocationId).eq("status","closed").is("generated_at",null).select("id,status").maybeSingle();
+   if(error)throw error;if(!conv)return fail(res,409,"Solo puedes reabrir una convocatoria cerrada que aún no haya generado series.");
+   return res.status(200).json({ok:true,convocation:conv,message:"Registro reabierto en la misma convocatoria."});
+  }
   if(action==="generate_series"){
    if(!validId(body.convocationId))return fail(res,400,"Convocatoria no válida.");
    const {data:conv,error:ce}=await supabase.from("selectivo_convocations").select("id,status").eq("id",body.convocationId).maybeSingle();

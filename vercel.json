@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/selectivo",
+      "destination": "/api/admin/seasons?handler=selectivo"
+    },
+    {
       "source": "/api/admin/season-tier-settings",
       "destination": "/api/admin/seasons?handler=season-tier-settings"
     },

@@ -77,14 +77,15 @@ export default async function handler(req,res){
    }
    const result=await loadPublic(supabase,currentActor?.person?.id||null);
    if(currentActor?.isAdmin){
-    const [{data:registrations,error:re},{data:incidents,error:ie},{data:activeSeries,error:ase},{data:disabledPlayers,error:dpe},{data:selectivoProfiles,error:spe}]=await Promise.all([
+    const [{data:registrations,error:re},{data:incidents,error:ie},{data:activeSeries,error:ase},{data:disabledPlayers,error:dpe},{data:selectivoProfiles,error:spe},{data:disputedMatches,error:dme}]=await Promise.all([
      supabase.from("selectivo_registrations").select("id,convocation_id,person_id,tier_id,effective_mmr_at_registration,status,registered_at,people!inner(gamertag,player_code)").order("registered_at",{ascending:false}).limit(300),
      supabase.from("selectivo_incidents").select("id,series_id,person_id,reason,status,admin_notes,created_at,people!inner(gamertag)").order("created_at",{ascending:false}).limit(100),
      supabase.from("selectivo_series").select("id,convocation_id,created_at,selectivo_series_players(person_id,people!inner(gamertag))").eq("status","in_progress").order("created_at",{ascending:false}).limit(100),
      supabase.from("selectivo_player_profiles").select("person_id,disabled_at,disabled_reason,people!inner(gamertag)").not("disabled_at","is",null),
-     supabase.from("selectivo_player_profiles").select("person_id,disabled_at,disabled_reason,initial_mmr,effective_mmr,current_tier_id,people!inner(gamertag)").order("effective_mmr",{ascending:false})
+     supabase.from("selectivo_player_profiles").select("person_id,disabled_at,disabled_reason,initial_mmr,effective_mmr,current_tier_id,people!inner(gamertag)").order("effective_mmr",{ascending:false}),
+     supabase.from("selectivo_matches").select("id,series_id,match_number,home_score,away_score,selectivo_series!inner(convocation_id,selectivo_series_players(person_id,team_side,people!inner(gamertag)))").eq("status","disputed").order("id",{ascending:false}).limit(100)
     ]);
-    if(re)throw re;if(ie)throw ie;if(ase)throw ase;if(dpe)throw dpe;if(spe)throw spe;result.admin={registrations:registrations||[],incidents:incidents||[],activeSeries:activeSeries||[],disabledPlayers:disabledPlayers||[],profiles:selectivoProfiles||[]};
+    if(re)throw re;if(ie)throw ie;if(ase)throw ase;if(dpe)throw dpe;if(spe)throw spe;if(dme)throw dme;result.admin={registrations:registrations||[],incidents:incidents||[],activeSeries:activeSeries||[],disabledPlayers:disabledPlayers||[],profiles:selectivoProfiles||[],disputedMatches:disputedMatches||[]};
    }
    return res.status(200).json({ok:true,...result,viewer:{personId:currentActor?.person?.id||null,isAdmin:Boolean(currentActor?.isAdmin)}});
   }

@@ -3,9 +3,9 @@ const nav = document.querySelector('.main-nav');
 const main = document.querySelector('main');
 const panels = {
   inicio: ['.hero', '.ticker'], liga: ['#liga'], franquicias: ['#franquicias'],
-  competicion: ['#competicion'], draft: ['#draft'], reglamentos: ['#reglamentos'], acceso: ['#acceso'], registro: ['#player-registration'], admin: ['#admin']
+  competicion: ['#competicion'], draft: ['#draft'], selectivo: ['#selectivo'], reglamentos: ['#reglamentos'], acceso: ['#acceso'], registro: ['#player-registration'], admin: ['#admin']
 };
-const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', partidos:'competicion', clasificacion:'competicion', posiciones:'competicion', playoffs:'competicion', draft:'draft', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin', 'franchise-management':'admin' };
+const aliases = { inicio:'inicio', liga:'liga', franquicias:'franquicias', competicion:'competicion', calendario:'competicion', partidos:'competicion', clasificacion:'competicion', posiciones:'competicion', playoffs:'competicion', draft:'draft', selectivo:'selectivo', reglamentos:'reglamentos', acceso:'acceso', 'player-registration':'registro', registro:'registro', admin:'admin', 'franchise-management':'admin' };
 
 let publicDraftBoardRequest = 0;
 async function loadPublicDraftBoard() {

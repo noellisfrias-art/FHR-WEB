@@ -123,7 +123,8 @@ function initSelectivoLab(){
  $l("seed").dataset.ready="1";
  const first=["Astra","Blitz","Cobalto","Drako","Eclipse","Fénix","Glitch","Halcón","Ícaro","Jade","Karma","Lince","Mako","Nébula","Ónix","Pixel","Quasar","Ragnar","Sombra","Tritón","Umbra","Vórtice","Warden","Xenon"];
  const second=["Azul","Nova","Rush","Zero","Prime","Frost","Solar","Pulse","Nexus","Storm","Echo","Titan","Rift","Comet","Phantom","Vector","Orbit","Spark","Wolf","Viper","Zen"];
- const key="fhr-selectivo-lab-v1";\n const labMatchCount=()=>snapshot?.seasonPhase==="regular_season"?4:3;
+ const key="fhr-selectivo-lab-v1";
+ const labMatchCount=()=>snapshot?.seasonPhase==="regular_season"?4:3;
  let state={players:[],open:false,registered:false,series:[],log:[]};
  const note=msg=>{state.log.unshift(new Date().toLocaleTimeString("es-MX")+" · "+msg);state.log=state.log.slice(0,18);};
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));}catch(e){}render();};

@@ -571,8 +571,10 @@ function validateDraftOrderInputs() {
   const rows = [...(adminDraftOrderBody?.querySelectorAll("[data-draft-franchise-id]") || [])];
   const positions = new Map();
   const counts = new Map();
+  const roundFranchises = new Map();
   let filled = 0;
   let invalid = false;
+  let roundConflict = false;
   rows.forEach(row => {
     const franchiseId = Number(row.dataset.draftFranchiseId);
     const inputs = [...row.querySelectorAll("input[data-draft-pick]")];
@@ -586,10 +588,18 @@ function validateDraftOrderInputs() {
       if (!Number.isInteger(value) || value < 1 || value > 84 || positions.has(value)) {
         invalid = true;
         input.setCustomValidity(positions.has(value) ? "Esta selección ya está asignada." : "Escribe un número del 1 al 84.");
-      } else {
-        input.setCustomValidity("");
-        positions.set(value, franchiseId);
+        return;
       }
+      const round = Math.floor((value - 1) / 12) + 1;
+      const roundKey = round + ":" + franchiseId;
+      if (roundFranchises.has(roundKey)) {
+        invalid = true;
+        roundConflict = true;
+        input.setCustomValidity("Esta franquicia ya tiene una selección en la ronda " + round + ".");
+      } else {
+        roundFranchises.set(roundKey, value);
+      }
+      positions.set(value, franchiseId);
     });
     counts.set(franchiseId, franchiseCount);
     if (franchiseCount > 7) invalid = true;
@@ -601,10 +611,12 @@ function validateDraftOrderInputs() {
   if (adminDraftOrderProgress) adminDraftOrderProgress.textContent = filled + " / 84 selecciones asignadas · " + (12 - wrongCounts) + " / 12 franquicias completas";
   if (adminDraftOrderValidation) {
     adminDraftOrderValidation.textContent = valid
-      ? "Orden completo: 84 posiciones únicas y siete selecciones por franquicia."
-      : invalid
-        ? "Hay números repetidos o fuera del rango permitido. Corrige las posiciones marcadas."
-        : "Faltan " + missing.length + " posiciones y " + wrongCounts + " franquicia(s) por completar.";
+      ? "Orden completo: 84 posiciones únicas, siete selecciones por franquicia y una por ronda."
+      : roundConflict
+        ? "Una franquicia no puede tener dos selecciones en la misma ronda. Cada ronda debe incluir a las 12 franquicias."
+        : invalid
+          ? "Hay números repetidos o fuera del rango permitido. Corrige las posiciones marcadas."
+          : "Faltan " + missing.length + " posiciones y " + wrongCounts + " franquicia(s) por completar.";
   }
   if (adminDraftOrderSave) adminDraftOrderSave.disabled = !valid || !adminDraftOrderCanEdit;
   return { valid, positions };

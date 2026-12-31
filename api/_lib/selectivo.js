@@ -57,7 +57,7 @@ async function loadPublic(supabase,personId){
  const leaderboard=[];
  for(const tier of tiers||[]){
   const ids=(profiles||[]).filter(p=>Number(p.current_tier_id)===Number(tier.id)).map(p=>p.person_id);
-  if(!ids.length)continue;
+  if(!ids.length){leaderboard.push({tier_id:tier.id,tier_name:tier.name,players:[]});continue;}
   const [{data:people,error:peopleError},{data:points,error:pointsError}]=await Promise.all([
    supabase.from("people").select("id,gamertag").in("id",ids),
    supabase.from("selectivo_cup_ledger").select("person_id,points").in("person_id",ids)

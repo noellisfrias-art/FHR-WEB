@@ -199,6 +199,19 @@ export default async function handler(req,res){
    const {error:disableError}=await supabase.from("selectivo_player_profiles").update({disabled_at:new Date().toISOString(),disabled_reason:String(body.reason).slice(0,1000)}).eq("person_id",body.personId);if(disableError)throw disableError;
    return res.status(200).json({ok:true,message:"Serie cancelada; se revirtieron MMR y puntos. El jugador responsable quedó inhabilitado."});
   }
+  if(action==="resolve_disputed_match"){
+   if(!validId(body.matchId)||!Number.isInteger(body.homeScore)||!Number.isInteger(body.awayScore)||body.homeScore<0||body.awayScore<0||body.homeScore===body.awayScore)return fail(res,400,"Partido o marcador no válido.");
+   const {data:match,error:matchError}=await supabase.from("selectivo_matches").select("id,series_id,status").eq("id",body.matchId).maybeSingle();
+   if(matchError)throw matchError;if(!match||!["disputed","pending"].includes(match.status))return fail(res,409,"El partido no está pendiente de resolución.");
+   const {data:members,error:membersError}=await supabase.from("selectivo_series_players").select("person_id,team_side").eq("series_id",match.series_id);
+   if(membersError)throw membersError;const home=members.find(p=>p.team_side==="home"),away=members.find(p=>p.team_side==="away");
+   if(!home||!away)return fail(res,409,"La serie no tiene sus dos equipos completos.");
+   const reports=[{match_id:match.id,team_side:"home",person_id:home.person_id,home_score:body.homeScore,away_score:body.awayScore},{match_id:match.id,team_side:"away",person_id:away.person_id,home_score:body.homeScore,away_score:body.awayScore}];
+   const {error:reportError}=await supabase.from("selectivo_match_reports").upsert(reports,{onConflict:"match_id,team_side"});if(reportError)throw reportError;
+   const {data:result,error:rpcError}=await supabase.rpc("fhr_selectivo_submit_result",{p_match_id:match.id,p_person_id:home.person_id,p_home_score:body.homeScore,p_away_score:body.awayScore});
+   if(rpcError)throw rpcError;
+   return res.status(200).json({ok:true,result,message:"Marcador resuelto por Administración y aplicado al MMR y a Copa Combines."});
+  }
   if(action==="review_incident"){
    if(!validId(body.incidentId)||!["upheld","cleared"].includes(body.status))return fail(res,400,"Resolución no válida.");
    const {data:incident,error}=await supabase.from("selectivo_incidents").update({status:body.status,admin_notes:String(body.notes||"").slice(0,1000),reviewed_by:currentActor.user.id,reviewed_at:new Date().toISOString()}).eq("id",body.incidentId).eq("status","pending").select("id,status").maybeSingle();

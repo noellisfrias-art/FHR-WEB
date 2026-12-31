@@ -62,6 +62,7 @@ export default async function handler(req,res){
   if(req.headers.authorization){currentActor=await actor(req,supabase);if(currentActor.error)return fail(res,currentActor.error.status,currentActor.error.message);}
   if(req.method==="GET"){
    if(req.query?.series_id){
+    if(!currentActor)return fail(res,401,"Inicia sesión para consultar una serie.");
     if(!validId(req.query.series_id))return fail(res,400,"Serie no válida.");
     const {data:series,error:seriesError}=await supabase.from("selectivo_series").select("id,convocation_id,status,created_at,completed_at,cancellation_reason,lobby_details").eq("id",req.query.series_id).maybeSingle();
     if(seriesError)throw seriesError;if(!series)return fail(res,404,"No se encontró la serie.");
@@ -184,11 +185,12 @@ export default async function handler(req,res){
    if(se)throw se;if(!series||series.status!=="in_progress")return fail(res,409,"La serie no está activa.");
    const {data:member,error:me}=await supabase.from("selectivo_series_players").select("id").eq("series_id",series.id).eq("person_id",body.personId).maybeSingle();
    if(me)throw me;if(!member)return fail(res,400,"El jugador indicado no pertenece a la serie.");
-   const {data:ledger,error:le}=await supabase.from("selectivo_mmr_ledger").select("person_id,delta").eq("series_id",series.id);
+   const {data:ledger,error:le}=await supabase.from("selectivo_mmr_ledger").select("person_id").eq("series_id",series.id);
    if(le)throw le;
-   for(const entry of ledger||[]){const {data:p,error:pe}=await supabase.from("selectivo_player_profiles").select("effective_mmr").eq("person_id",entry.person_id).single();if(pe)throw pe;const {error:ue}=await supabase.from("selectivo_player_profiles").update({effective_mmr:Math.max(0,p.effective_mmr-entry.delta),updated_at:new Date().toISOString()}).eq("person_id",entry.person_id);if(ue)throw ue;}
+   const affected=[...new Set((ledger||[]).map(row=>Number(row.person_id)))];
    const {error:deleteMmr}=await supabase.from("selectivo_mmr_ledger").delete().eq("series_id",series.id);if(deleteMmr)throw deleteMmr;
    const {error:deleteCup}=await supabase.from("selectivo_cup_ledger").delete().eq("series_id",series.id);if(deleteCup)throw deleteCup;
+   for(const personId of affected){const [{data:profile,error:pe},{data:remaining,error:re}]=await Promise.all([supabase.from("selectivo_player_profiles").select("initial_mmr").eq("person_id",personId).single(),supabase.from("selectivo_mmr_ledger").select("delta").eq("person_id",personId)]);if(pe)throw pe;if(re)throw re;const restored=Math.max(0,Number(profile.initial_mmr)+(remaining||[]).reduce((sum,row)=>sum+Number(row.delta),0));const {error:ue}=await supabase.from("selectivo_player_profiles").update({effective_mmr:restored,updated_at:new Date().toISOString()}).eq("person_id",personId);if(ue)throw ue;}
    const {error:matchUpdate}=await supabase.from("selectivo_matches").update({status:"cancelled"}).eq("series_id",series.id);if(matchUpdate)throw matchUpdate;
    const {error:seriesUpdate}=await supabase.from("selectivo_series").update({status:"cancelled",cancelled_by:currentActor.user.id,cancellation_reason:String(body.reason).slice(0,1000),cancelled_at:new Date().toISOString()}).eq("id",series.id);if(seriesUpdate)throw seriesUpdate;
    const {error:disableError}=await supabase.from("selectivo_player_profiles").update({disabled_at:new Date().toISOString(),disabled_reason:String(body.reason).slice(0,1000)}).eq("person_id",body.personId);if(disableError)throw disableError;

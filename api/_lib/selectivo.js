@@ -179,7 +179,8 @@ export default async function handler(req,res){
    const {data:existing,error:existingError}=await supabase.from("selectivo_convocations").select("id").eq("status","open").limit(1).maybeSingle();
    if(existingError)throw existingError;if(existing)return fail(res,409,"Ya existe una convocatoria abierta.");
    const {data,error}=await supabase.from("selectivo_convocations").insert({status:"open",opened_by:currentActor.user.id}).select("id,status,opened_at").single();
-   if(error)throw error;return res.status(201).json({ok:true,convocation:data});
+   if(error){if(error.code==="23505")return fail(res,409,"Ya existe una convocatoria abierta.");throw error;}
+   return res.status(201).json({ok:true,convocation:data});
   }
   if(action==="close_convocation"){
    if(!validId(body.convocationId))return fail(res,400,"Convocatoria no válida.");

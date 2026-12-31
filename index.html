@@ -842,7 +842,7 @@
    <div class="selectivo-status"><span></span><div><small>ESTADO DEL SELECTIVO</small><strong>En preparación</strong><p>Las convocatorias aún no están habilitadas.</p></div></div>
   </header>
   <nav class="selectivo-tabs" aria-label="Secciones del Selectivo">
-   <button class="active" type="button" data-selectivo-tab="overview">Resumen</button><button type="button" data-selectivo-tab="calls">Convocatorias</button><button type="button" data-selectivo-tab="series">Mis series</button><button type="button" data-selectivo-tab="mmr">MMR & TierMaker</button><button type="button" data-selectivo-tab="cup">Copa Combines</button>
+   <button class="active" type="button" data-selectivo-tab="overview">Resumen</button><button type="button" data-selectivo-tab="calls">Convocatorias</button><button type="button" data-selectivo-tab="series">Mis series</button><button type="button" data-selectivo-tab="mmr">MMR & TierMaker</button><button type="button" data-selectivo-tab="cup">Copa Combines</button><button type="button" data-selectivo-tab="admin" id="selectivo-admin-tab" hidden>Administración</button>
   </nav>
   <section class="selectivo-view active" data-selectivo-view="overview">
    <div class="selectivo-stats"><article><small>FORMATO</small><b>3 PARTIDOS</b><span>Por serie</span></article><article><small>JUGADORES</small><b>3 vs 3</b><span>Seis por serie</span></article><article><small>MMR SELECTIVO</small><b>±9</b><span>Por partido confirmado</span></article><article><small>COPA COMBINES</small><b>TOP 10</b><span>Por Tier</span></article></div>
@@ -852,7 +852,15 @@
   <section class="selectivo-view" data-selectivo-view="series" hidden><div class="selectivo-title-row"><div><small>SEGUIMIENTO PERSONAL</small><h3>Mis series</h3><p>Consulta tus equipos, los tres partidos de cada serie, marcadores y confirmaciones.</p></div><span>SIN SERIES</span></div><div class="selectivo-empty"><b>Tus series aparecerán aquí.</b><p>Una serie se completa cuando sus tres partidos tienen resultados coincidentes y confirmados.</p></div></section>
   <section class="selectivo-view" data-selectivo-view="mmr" hidden><div class="selectivo-title-row"><div><small>EVALUACIÓN INDIVIDUAL</small><h3>MMR & TierMaker</h3><p>MMR inicial, victorias, derrotas, variación neta y MMR efectivo del Selectivo.</p></div><span>PADRÓN PENDIENTE</span></div><div class="selectivo-rule"><b>MMR efectivo del Selectivo</b><p>+9 por victoria y −9 por derrota. Es independiente del MMR oficial FHR y no provoca cambios automáticos de Tier.</p></div></section>
   <section class="selectivo-view" data-selectivo-view="cup" hidden><div class="selectivo-title-row"><div><small>CLASIFICACIÓN INDIVIDUAL</small><h3>Copa Combines</h3><p>Tabla acumulada con los diez mejores jugadores de cada Tier.</p></div><span>SIN RESULTADOS</span></div><div class="selectivo-empty"><b>La clasificación aparecerá cuando existan series completadas.</b><p>Los puntos se conservan aunque un jugador cambie de Tier y se muestra según su Tier vigente.</p></div></section>
-  <p class="selectivo-footnote">Módulo en preparación · Las acciones se habilitarán cuando Administración active el Selectivo.</p>
+  <section class="selectivo-view" data-selectivo-view="admin" hidden>
+   <div class="selectivo-title-row"><div><small>CONTROL FHR</small><h3>Administración del Selectivo</h3><p>Gestiona convocatorias, genera series y resuelve incidencias sin modificar el MMR oficial.</p></div><span id="selectivo-admin-status">PANEL ADMINISTRATIVO</span></div>
+   <div class="selectivo-admin-actions"><button class="selectivo-action" id="selectivo-open-call" type="button">Abrir nueva convocatoria</button><button class="selectivo-action secondary" id="selectivo-refresh" type="button">Actualizar información</button></div>
+   <div id="selectivo-admin-feedback" class="selectivo-feedback" role="status" aria-live="polite">Cargando información administrativa…</div>
+   <div class="selectivo-admin-grid"><article><small>CONVOCATORIA ACTUAL</small><div id="selectivo-admin-current">Sin convocatoria abierta</div></article><article><small>PARTICIPANTES REGISTRADOS</small><div id="selectivo-admin-count">0</div></article></div>
+   <div class="selectivo-admin-table-wrap"><h4>Convocatorias recientes</h4><div id="selectivo-admin-convocations" class="selectivo-empty">No hay convocatorias registradas.</div></div>
+   <div class="selectivo-admin-table-wrap"><h4>Incidencias pendientes</h4><div id="selectivo-admin-incidents" class="selectivo-empty">No hay incidencias pendientes.</div></div>
+  </section>
+  <p class="selectivo-footnote">El Selectivo mantiene un MMR independiente. Las acciones administrativas quedan sujetas a permisos FHR.</p>
  </div>
 </section>
 </main>
@@ -863,7 +871,7 @@
     <small>© 2026 Federación Hispana de Rocket. Sitio en desarrollo.</small>
   </footer>
   <script src="script.js?v=selectivo-navigation-20261231-1"></script>
-  <script src="selectivo.js?v=selectivo-shell-20261231-1"></script>
+  <script type="module" src="selectivo.js?v=selectivo-core-20261231-1"></script>
   <script type="module" src="auth.js?v=draft-tier-state-20261231-1"></script>
   <script type="module" src="/calendar.js?v=match-room-ui-20261229-2"></script>
   <script type="module" src="/playoffs.js?v=ranking-criteria-20261228-1"></script>

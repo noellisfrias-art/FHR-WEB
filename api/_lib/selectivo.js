@@ -82,7 +82,7 @@ export default async function handler(req,res){
     const {data:series,error:seriesError}=await supabase.from("selectivo_series").select("id,convocation_id,status,created_at,completed_at,cancellation_reason,lobby_details").eq("id",req.query.series_id).maybeSingle();
     if(seriesError)throw seriesError;if(!series)return fail(res,404,"No se encontró la serie.");
     const [{data:players,error:playersError},{data:matches,error:matchesError}]=await Promise.all([
-     supabase.from("selectivo_series_players").select("person_id,team_side,team_order,creates_lobby,uploads_replays,undefined").eq("series_id",series.id).order("team_side").order("team_order"),
+     supabase.from("selectivo_series_players").select("person_id,team_side,team_order,creates_lobby,uploads_replays,replay_url,people!inner(gamertag,player_code)").eq("series_id",series.id).order("team_side").order("team_order"),
      supabase.from("selectivo_matches").select("id,match_number,status,home_score,away_score,confirmed_at,selectivo_match_reports(team_side,home_score,away_score,submitted_at)").eq("series_id",series.id).order("match_number")
     ]);
     if(playersError)throw playersError;if(matchesError)throw matchesError;

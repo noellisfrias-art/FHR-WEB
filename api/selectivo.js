@@ -33,6 +33,7 @@ async function loadPublic(supabase,personId){
   ]);
   if(pe)throw pe;if(re)throw re;if(spe)throw spe;
   profile=p;registration=r;series=sp||[];
+  if(profile){const {data:ledger,error:ledgerError}=await supabase.from("selectivo_mmr_ledger").select("delta").eq("person_id",personId);if(ledgerError)throw ledgerError;profile.stats={wins:(ledger||[]).filter(x=>x.delta>0).length,losses:(ledger||[]).filter(x=>x.delta<0).length,net:(ledger||[]).reduce((sum,x)=>sum+Number(x.delta),0)};}
  }
  const {data:tiers,error:tiersError}=await supabase.from("tiers").select("id,name,sort_order").eq("is_active",true).order("sort_order");
  if(tiersError)throw tiersError;

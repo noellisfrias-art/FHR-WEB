@@ -87,7 +87,12 @@ export default async function handler(req,res){
     ]);
     if(playersError)throw playersError;if(matchesError)throw matchesError;
     if(!currentActor.isAdmin&&(!currentActor.person||!((players||[]).some(p=>Number(p.person_id)===Number(currentActor.person.id)))))return fail(res,403,"Solo los participantes o Administración pueden consultar esta serie.");
-    return res.status(200).json({ok:true,series,players:players||[],matches:matches||[]});
+    const playerIds=(players||[]).map(p=>p.person_id);
+    const {data:profiles,error:profilesError}=playerIds.length?await supabase.from("selectivo_player_profiles").select("person_id,initial_mmr,effective_mmr").in("person_id",playerIds):{data:[],error:null};
+    if(profilesError)throw profilesError;
+    const profileMap=new Map((profiles||[]).map(p=>[Number(p.person_id),p]));
+    const detailedPlayers=(players||[]).map(p=>({...p,selectivo_profile:profileMap.get(Number(p.person_id))||null}));
+    return res.status(200).json({ok:true,series,players:detailedPlayers,matches:matches||[]});
    }
    const result=await loadPublic(supabase,currentActor?.person?.id||null);
    if(currentActor?.isAdmin){

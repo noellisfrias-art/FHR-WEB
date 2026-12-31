@@ -34,6 +34,9 @@ async function loadPublicDraftBoard() {
     const selectedPicks=new Map((result.draftPicks||[]).map(pick=>[Number(pick.pick_number),pick]));
     const configured=result.picks?.length||0;
     const completed=selectedPicks.size;
+    const tierName=(result.tiers||[]).find(tier=>String(tier.id)===String(tierSelect.value))?.name||"Tier sin seleccionar";
+    const activeTierLabel=document.querySelector("#public-draft-active-tier");
+    if(activeTierLabel)activeTierLabel.textContent=tierName;
     const progress=document.querySelector("#public-draft-progress");
     const remaining=document.querySelector("#public-draft-remaining");
     const state=document.querySelector("#public-draft-state");
@@ -52,7 +55,7 @@ async function loadPublicDraftBoard() {
     for(let round=1;round<=7;round++){
       const section=document.createElement("section");section.className="draft-round";
       const heading=document.createElement("div");heading.className="draft-round-heading";
-      const title=document.createElement("h3");title.textContent="RONDA "+round;
+      const title=document.createElement("h3");title.textContent="RONDA "+round+" · "+tierName.toLocaleUpperCase("es-MX");
       const count=document.createElement("span");count.textContent="12 selecciones";
       heading.append(title,count);
       const grid=document.createElement("div");grid.className="draft-round-grid";
@@ -82,7 +85,6 @@ async function loadPublicDraftBoard() {
       section.append(heading,grid);fragment.append(section);
     }
     board.replaceChildren(fragment);
-    const tierName=(result.tiers||[]).find(tier=>String(tier.id)===String(tierSelect.value))?.name||"este Tier";
     status.textContent=completed+" de 84 jugadores seleccionados en "+tierName+". "+(configured===84?"Orden de selección completo.":"Administración ha configurado "+configured+" de 84 turnos.") ;
   }catch(error){
     if(requestId!==publicDraftBoardRequest)return;

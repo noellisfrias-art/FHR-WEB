@@ -52,35 +52,6 @@ async function loadPublicDraftBoard() {
     if(fill)fill.style.width=(completed/84*100)+"%";
     if(progressLabel)progressLabel.textContent=completed+" de 84 selecciones realizadas";
     const fragment=document.createDocumentFragment();
-    const priorSignings=result.preDraftSignings||[];
-    const priorSection=document.createElement("section");priorSection.className="draft-round draft-prior-signings";
-    const priorHeading=document.createElement("div");priorHeading.className="draft-round-heading";
-    const priorTitle=document.createElement("h3");priorTitle.textContent="FICHAJES PREVIOS";
-    const priorCount=document.createElement("span");priorCount.textContent=priorSignings.length+" jugadores incorporados";
-    priorHeading.append(priorTitle,priorCount);priorSection.append(priorHeading);
-    if(priorSignings.length){
-      const priorGrid=document.createElement("div");priorGrid.className="draft-round-grid";
-      priorSignings.forEach(signing=>{
-        const franchise=franchises.get(Number(signing.franchise_id));
-        const card=document.createElement("article");card.className="draft-pick-card is-picked";
-        const top=document.createElement("div");top.className="draft-pick-top";
-        const label=document.createElement("strong");label.textContent="FICHAJE PREVIO";
-        const badge=document.createElement("span");badge.className="draft-pick-status";badge.textContent=signing.player_status==="DE"?"DE · GM/AGM":"FA";
-        top.append(label,badge);
-        const org=document.createElement("div");org.className="draft-pick-franchise";
-        if(franchise?.logo_url){const logo=document.createElement("img");logo.src=franchise.logo_url;logo.alt="";logo.loading="lazy";org.append(logo);}
-        const orgName=document.createElement("strong");orgName.textContent=signing.franchise_name||franchise?.name||"Franquicia";org.append(orgName);
-        const divider=document.createElement("div");divider.className="draft-pick-divider";
-        const player=document.createElement("div");player.className="draft-pick-player";
-        const playerName=document.createElement("strong");playerName.textContent=signing.gamertag+(signing.player_code?" · "+signing.player_code:"");
-        const playerNote=document.createElement("small");playerNote.textContent=(signing.team_name||"Equipo")+" · "+(signing.player_status==="DE"?"Desarrollo · GM/AGM de esta franquicia":"Agente libre");
-        player.append(playerName,playerNote);card.append(top,org,divider,player);priorGrid.append(card);
-      });
-      priorSection.append(priorGrid);
-    }else{
-      const empty=document.createElement("p");empty.className="draft-round-empty";empty.textContent="No hay fichajes previos registrados en este Tier.";priorSection.append(empty);
-    }
-    fragment.append(priorSection);
     for(let round=1;round<=7;round++){
       const section=document.createElement("section");section.className="draft-round";
       const heading=document.createElement("div");heading.className="draft-round-heading";
@@ -93,7 +64,7 @@ async function loadPublicDraftBoard() {
         const card=document.createElement("article");card.className="draft-pick-card"+(franchise?" is-configured":" is-unassigned");
         const top=document.createElement("div");top.className="draft-pick-top";
         const number=document.createElement("strong");number.textContent="R"+round+" · #"+pickNumber;
-        const badge=document.createElement("span");badge.className="draft-pick-status";badge.textContent=franchise?"PENDIENTE":"SIN ASIGNAR";
+        const badge=document.createElement("span");badge.className="draft-pick-status";badge.textContent=selectedPicks.has(pickNumber)?(selectedPicks.get(pickNumber).is_pre_draft?"YA ELEGIDO":"SELECCIONADO"):franchise?"PENDIENTE":"SIN ASIGNAR";
         top.append(number,badge);
         const org=document.createElement("div");org.className="draft-pick-franchise";
         if(franchise){
@@ -106,9 +77,9 @@ async function loadPublicDraftBoard() {
         const player=document.createElement("div");player.className="draft-pick-player";
         const selected=selectedPicks.get(pickNumber);
         const playerName=document.createElement("strong");playerName.textContent=selected?.gamertag||"Por seleccionar";
-        const playerState=document.createElement("small");playerState.textContent=selected?"Selección realizada":"Esperando elección";
+        const playerState=document.createElement("small");playerState.textContent=selected?(selected.is_pre_draft?"Fichado antes del Draft · "+(selected.selection_label||"Incorporación previa"):"Selección realizada"):"Esperando elección";
         player.append(playerName,playerState);
-        if(selected)badge.textContent="SELECCIONADO";
+        if(selected)badge.textContent=selected.is_pre_draft?"YA ELEGIDO":"SELECCIONADO";
         card.append(top,org,divider,player);grid.append(card);
       }
       section.append(heading,grid);fragment.append(section);

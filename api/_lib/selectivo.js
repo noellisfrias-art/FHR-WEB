@@ -167,26 +167,9 @@ export default async function handler(req,res){
   }
   if(action==="generate_series"){
    if(!validId(body.convocationId))return fail(res,400,"Convocatoria no válida.");
-   const {data:conv,error:ce}=await supabase.from("selectivo_convocations").select("id,status").eq("id",body.convocationId).maybeSingle();
-   if(ce)throw ce;if(!conv||conv.status!=="closed")return fail(res,409,"Cierra la convocatoria antes de generar las series.");
-   const {data:regs,error:re}=await supabase.from("selectivo_registrations").select("id,person_id,tier_id,effective_mmr_at_registration").eq("convocation_id",conv.id).eq("status","registered").order("tier_id").order("effective_mmr_at_registration");
-   if(re)throw re;if(!regs?.length||regs.length%6!==0)return fail(res,409,"Aún no hay un múltiplo de seis participantes. Espera a completar grupos de seis.");
-   const groups=new Map();for(const r of regs){if(!groups.has(Number(r.tier_id)))groups.set(Number(r.tier_id),[]);groups.get(Number(r.tier_id)).push(r);}
-   if([...groups.values()].some(g=>g.length%6!==0))return fail(res,409,"Hay participantes sobrantes en uno o más Tiers. El sistema aún no mezclará divisiones sin aplicar el criterio de proximidad de MMR.");
-   const created=[];
-   for(const group of groups.values())for(let i=0;i<group.length;i+=6){
-    const players=group.slice(i,i+6).sort((a,b)=>a.effective_mmr_at_registration-b.effective_mmr_at_registration);
-    const home=[],away=[];let homeMMR=0,awayMMR=0;
-    for(const player of players){if(home.length<3&&(away.length===3||homeMMR<=awayMMR)){home.push(player);homeMMR+=player.effective_mmr_at_registration;}else{away.push(player);awayMMR+=player.effective_mmr_at_registration;}}
-    const {data:series,error:se}=await supabase.from("selectivo_series").insert({convocation_id:conv.id}).select("id").single();if(se)throw se;
-    const rows=[...home.map((p,i)=>({series_id:series.id,person_id:p.person_id,team_side:"home",team_order:i+1,tier_id:p.tier_id,effective_mmr_at_matchmaking:p.effective_mmr_at_registration,creates_lobby:i===0})),...away.map((p,i)=>({series_id:series.id,person_id:p.person_id,team_side:"away",team_order:i+1,tier_id:p.tier_id,effective_mmr_at_matchmaking:p.effective_mmr_at_registration,uploads_replays:i===0}))];
-    const {error:playersError}=await supabase.from("selectivo_series_players").insert(rows);if(playersError)throw playersError;
-    const {error:matchesError}=await supabase.from("selectivo_matches").insert([1,2,3].map(n=>({series_id:series.id,match_number:n})));if(matchesError)throw matchesError;
-    const ids=players.map(p=>p.id);const {error:updateError}=await supabase.from("selectivo_registrations").update({status:"assigned"}).in("id",ids);if(updateError)throw updateError;
-    created.push(series.id);
-   }
-   const {error:updateConvError}=await supabase.from("selectivo_convocations").update({status:"generated",generated_at:new Date().toISOString()}).eq("id",conv.id);if(updateConvError)throw updateConvError;
-   return res.status(200).json({ok:true,seriesIds:created,count:created.length});
+   const {data,error}=await supabase.rpc("fhr_selectivo_generate_series",{p_convocation_id:Number(body.convocationId)});
+   if(error)return fail(res,error.code==="P0001"?409:500,error.message||"No fue posible generar las series.");
+   return res.status(200).json({ok:true,...data,message:"Series generadas correctamente."});
   }
   if(action==="cancel_series"){
    if(!validId(body.seriesId)||!validId(body.personId)||!String(body.reason||"").trim())return fail(res,400,"Indica serie, jugador responsable y motivo.");

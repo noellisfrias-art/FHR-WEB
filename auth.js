@@ -691,37 +691,6 @@ function renderAdminDraftBoard(result) {
       ? "Selecciona un jugador en el pick correspondiente. La selección se guarda y asigna al equipo automáticamente."
       : result.season?.draft_status === "completed" ? "El Draft está finalizado. Las selecciones quedan bloqueadas." : "Configura los 84 turnos en cada Tier y utiliza «Iniciar Draft» para habilitar las selecciones.";
   }
-  const priorSignings = result.preDraftSignings || [];
-  const priorSection = document.createElement("section"); priorSection.className = "draft-round draft-prior-signings";
-  const priorHeading = document.createElement("div"); priorHeading.className = "draft-round-heading";
-  const priorTitle = document.createElement("h4"); priorTitle.textContent = "FICHAJES PREVIOS";
-  const priorCount = document.createElement("span"); priorCount.textContent = priorSignings.length + " jugadores incorporados";
-  priorHeading.append(priorTitle, priorCount);
-  priorSection.append(priorHeading);
-  if (priorSignings.length) {
-    const priorGrid = document.createElement("div"); priorGrid.className = "draft-round-grid";
-    priorSignings.forEach(signing => {
-      const card = document.createElement("article"); card.className = "draft-pick-card is-picked";
-      const top = document.createElement("div"); top.className = "draft-pick-top";
-      const label = document.createElement("strong"); label.textContent = "FICHAJE PREVIO";
-      const badge = document.createElement("span"); badge.className = "draft-pick-status"; badge.textContent = signing.player_status === "DE" ? "DE · GM/AGM" : "FA";
-      top.append(label, badge);
-      const org = document.createElement("div"); org.className = "draft-pick-franchise";
-      const franchise = franchises.get(Number(signing.franchise_id));
-      if (franchise?.logo_url) { const logo = document.createElement("img"); logo.src = franchise.logo_url; logo.alt = ""; logo.loading = "lazy"; org.append(logo); }
-      const orgName = document.createElement("strong"); orgName.textContent = signing.franchise_name || franchise?.name || "Franquicia"; org.append(orgName);
-      const divider = document.createElement("div"); divider.className = "draft-pick-divider";
-      const player = document.createElement("div"); player.className = "draft-pick-player";
-      const playerName = document.createElement("strong"); playerName.textContent = signing.gamertag + (signing.player_code ? " · " + signing.player_code : "");
-      const playerNote = document.createElement("small"); playerNote.textContent = (signing.team_name || "Equipo") + " · " + (signing.player_status === "DE" ? "Desarrollo · GM/AGM de esta franquicia" : "Agente libre");
-      player.append(playerName, playerNote);
-      card.append(top, org, divider, player); priorGrid.append(card);
-    });
-    priorSection.append(priorGrid);
-  } else {
-    const empty = document.createElement("p"); empty.className = "draft-round-empty"; empty.textContent = "No hay fichajes previos registrados en este Tier."; priorSection.append(empty);
-  }
-  adminDraftRounds.append(priorSection);
   if (result.picks?.length !== 84 || result.franchises?.length !== 12) {
     const empty = document.createElement("p");
     empty.className = "draft-round-empty";
@@ -745,7 +714,7 @@ function renderAdminDraftBoard(result) {
       const top = document.createElement("div"); top.className = "draft-pick-top";
       const number = document.createElement("strong"); number.textContent = "R" + round + " · #" + pickNumber;
       const badge = document.createElement("span"); badge.className = "draft-pick-status";
-      badge.textContent = chosen ? "SELECCIONADO" : franchise ? "PENDIENTE" : "SIN ASIGNAR";
+      badge.textContent = chosen ? (chosen.is_pre_draft ? "YA ELEGIDO" : "SELECCIONADO") : franchise ? "PENDIENTE" : "SIN ASIGNAR";
       top.append(number, badge);
       const org = document.createElement("div"); org.className = "draft-pick-franchise";
       if (franchise?.logo_url) { const logo = document.createElement("img"); logo.src = franchise.logo_url; logo.alt = ""; logo.loading = "lazy"; org.append(logo); }
@@ -755,7 +724,10 @@ function renderAdminDraftBoard(result) {
       if (chosen) {
         const picked = document.createElement("strong"); picked.className = "draft-admin-picked-player";
         picked.textContent = chosen.gamertag + (chosen.player_code ? " · " + chosen.player_code : "");
-        const sub = document.createElement("small"); sub.textContent = "Asignado a la franquicia";
+        const sub = document.createElement("small");
+        sub.textContent = chosen.is_pre_draft
+          ? "Ya elegido antes del Draft · " + (chosen.selection_label || "Fichaje previo") + (chosen.team_name ? " · " + chosen.team_name : "")
+          : "Seleccionado durante el Draft y asignado a la franquicia";
         control.append(picked, sub);
       } else {
         const select = document.createElement("select");

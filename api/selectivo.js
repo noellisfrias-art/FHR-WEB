@@ -61,6 +61,18 @@ export default async function handler(req,res){
   let currentActor=null;
   if(req.headers.authorization){currentActor=await actor(req,supabase);if(currentActor.error)return fail(res,currentActor.error.status,currentActor.error.message);}
   if(req.method==="GET"){
+   if(req.query?.series_id){
+    if(!validId(req.query.series_id))return fail(res,400,"Serie no válida.");
+    const {data:series,error:seriesError}=await supabase.from("selectivo_series").select("id,convocation_id,status,created_at,completed_at,cancellation_reason,lobby_details").eq("id",req.query.series_id).maybeSingle();
+    if(seriesError)throw seriesError;if(!series)return fail(res,404,"No se encontró la serie.");
+    const [{data:players,error:playersError},{data:matches,error:matchesError}]=await Promise.all([
+     supabase.from("selectivo_series_players").select("person_id,team_side,team_order,creates_lobby,uploads_replays,replay_url,people!inner(gamertag,player_code)").eq("series_id",series.id).order("team_side").order("team_order"),
+     supabase.from("selectivo_matches").select("id,match_number,status,home_score,away_score,confirmed_at,selectivo_match_reports(team_side,home_score,away_score,submitted_at)").eq("series_id",series.id).order("match_number")
+    ]);
+    if(playersError)throw playersError;if(matchesError)throw matchesError;
+    if(currentActor?.person&&!((players||[]).some(p=>Number(p.person_id)===Number(currentActor.person.id)))&&!currentActor.isAdmin)return fail(res,403,"Solo los participantes pueden consultar esta serie.");
+    return res.status(200).json({ok:true,series,players:players||[],matches:matches||[]});
+   }
    const result=await loadPublic(supabase,currentActor?.person?.id||null);
    if(currentActor?.isAdmin){
     const [{data:registrations,error:re},{data:incidents,error:ie}]=await Promise.all([
@@ -98,6 +110,28 @@ export default async function handler(req,res){
    const {data,error}=await supabase.rpc("fhr_selectivo_submit_result",{p_match_id:Number(body.matchId),p_person_id:currentActor.person.id,p_home_score:body.homeScore,p_away_score:body.awayScore});
    if(error)return fail(res,error.code==="P0001"?409:500,error.message||"No fue posible registrar el marcador.");
    return res.status(200).json({ok:true,result:data});
+  }
+  if(action==="save_lobby"){
+   if(!currentActor.person||!validId(body.seriesId))return fail(res,400,"Serie no válida.");
+   const {data:membership,error:membershipError}=await supabase.from("selectivo_series_players").select("id,creates_lobby").eq("series_id",body.seriesId).eq("person_id",currentActor.person.id).maybeSingle();
+   if(membershipError)throw membershipError;if(!membership?.creates_lobby)return fail(res,403,"Solo el primer jugador del equipo local puede registrar los datos del lobby.");
+   const details=String(body.details||"").trim().slice(0,500);if(!details)return fail(res,400,"Escribe el nombre o código del lobby.");
+   const {error}=await supabase.from("selectivo_series").update({lobby_details:details}).eq("id",body.seriesId).eq("status","in_progress");if(error)throw error;
+   return res.status(200).json({ok:true,message:"Datos del lobby guardados."});
+  }
+  if(action==="save_replay"){
+   if(!currentActor.person||!validId(body.seriesId))return fail(res,400,"Serie no válida.");
+   const {data:membership,error:membershipError}=await supabase.from("selectivo_series_players").select("id,uploads_replays").eq("series_id",body.seriesId).eq("person_id",currentActor.person.id).maybeSingle();
+   if(membershipError)throw membershipError;if(!membership?.uploads_replays)return fail(res,403,"Solo el primer jugador del equipo visitante puede guardar las replays.");
+   const url=String(body.url||"").trim();if(!/^https:\/\//i.test(url)||url.length>2000)return fail(res,400,"Introduce un enlace HTTPS válido.");
+   const {error}=await supabase.from("selectivo_series_players").update({replay_url:url}).eq("id",membership.id);if(error)throw error;
+   return res.status(200).json({ok:true,message:"Enlace de replay guardado. Es un respaldo opcional para verificación."});
+  }
+  if(action==="update_player_tier"){
+   if(!validId(body.personId)||!validId(body.tierId))return fail(res,400,"Jugador o Tier no válido.");
+   const {data,error}=await supabase.from("selectivo_player_profiles").update({current_tier_id:Number(body.tierId),updated_at:new Date().toISOString()}).eq("person_id",body.personId).select("person_id,current_tier_id").maybeSingle();
+   if(error)throw error;if(!data)return fail(res,404,"No existe perfil del jugador en el Selectivo.");
+   return res.status(200).json({ok:true,profile:data,message:"Tier del Selectivo actualizado. El MMR oficial no fue modificado."});
   }
   if(action==="report_incident"){
    if(!currentActor.person||!validId(body.seriesId)||!String(body.reason||"").trim())return fail(res,400,"Describe la incidencia.");

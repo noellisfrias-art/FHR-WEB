@@ -679,17 +679,17 @@ function renderAdminDraftBoard(result) {
   const selected = new Map((result.draftPicks || []).map(item => [Number(item.pick_number), item]));
   const players = result.eligiblePlayers || [];
   const completed = selected.size;
-  if (adminDraftLiveState) adminDraftLiveState.textContent = result.draftReady ? "DRAFT EN CURSO" : result.season?.draft_status === "completed" ? "DRAFT FINALIZADO" : "DRAFT PENDIENTE";
+  if (adminDraftLiveState) adminDraftLiveState.textContent = result.tierDraftCompleted ? "TIER FINALIZADO" : result.draftReady ? "DRAFT EN CURSO" : "TIER PENDIENTE";
   if (adminDraftLiveProgress) adminDraftLiveProgress.firstElementChild.textContent = completed + " de 84 selecciones realizadas";
   if (adminDraftLiveProgressFill) adminDraftLiveProgressFill.style.width = (completed / 84 * 100) + "%";
-  if (adminDraftStartButton) adminDraftStartButton.hidden = result.season?.draft_status !== "pending";
-  if (adminDraftFinishButton) adminDraftFinishButton.hidden = result.season?.draft_status !== "in_progress";
-  if (adminDraftStartButton) adminDraftStartButton.disabled = !result.canEdit || result.picks?.length !== 84 || result.franchises?.length !== 12;
+  if (adminDraftStartButton) adminDraftStartButton.hidden = !result.canStartTier;
+  if (adminDraftFinishButton) adminDraftFinishButton.hidden = !result.draftReady;
+  if (adminDraftStartButton) adminDraftStartButton.disabled = !result.canStartTier || result.picks?.length !== 84 || result.franchises?.length !== 12;
   if (adminDraftFinishButton) adminDraftFinishButton.disabled = !result.draftReady || completed !== 84;
   if (adminDraftLiveFeedback) {
     adminDraftLiveFeedback.textContent = result.draftReady
       ? "Selecciona un jugador en el pick correspondiente. La selección se guarda y asigna al equipo automáticamente."
-      : result.season?.draft_status === "completed" ? "El Draft está finalizado. Las selecciones quedan bloqueadas." : "Configura los 84 turnos en cada Tier y utiliza «Iniciar Draft» para habilitar las selecciones.";
+      : result.season?.draft_status === "completed" ? "El Draft está finalizado. Las selecciones quedan bloqueadas." : "Configura los 84 turnos de este Tier y utiliza «Iniciar Draft» para habilitar sus selecciones.";
   }
   if (result.picks?.length !== 84 || result.franchises?.length !== 12) {
     const empty = document.createElement("p");
@@ -832,12 +832,12 @@ async function changeAdminDraftStatus(nextStatus) {
   if (!adminDraftSession?.access_token) return;
   const isStart = nextStatus === "in_progress";
   const prompt = isStart
-    ? "¿Iniciar el Draft? Se bloqueará la edición del orden y se habilitarán las selecciones en todos los Tiers."
-    : "¿Finalizar el Draft? Se bloquearán nuevas selecciones en todos los Tiers.";
+    ? "¿Iniciar el Draft de este Tier? Se habilitarán sus selecciones y los demás Tiers conservarán su propio estado."
+    : "¿Terminar el Draft de este Tier? Solo se bloquearán nuevas selecciones en este Tier.";
   if (!window.confirm(prompt)) return;
   if (adminDraftStartButton) adminDraftStartButton.disabled = true;
   if (adminDraftFinishButton) adminDraftFinishButton.disabled = true;
-  if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = isStart ? "Validando órdenes e iniciando Draft…" : "Verificando selecciones y finalizando Draft…";
+  if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = isStart ? "Validando el orden e iniciando este Tier…" : "Verificando las 84 selecciones de este Tier…";
   try {
     const response = await fetch("/api/admin/draft-order?tier_id=" + encodeURIComponent(adminDraftOrderTier?.value || ""), {
       method: "POST",

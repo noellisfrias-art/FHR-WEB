@@ -125,7 +125,7 @@ export default async function handler(request, response) {
     }).sort((a,b) => {
       const aa = assignments.find(item => Number(item.id) === Number(a.assignment_id));
       const bb = assignments.find(item => Number(item.id) === Number(b.assignment_id));
-      return String(aa?.joined_at || "").localeCompare(String(bb?.joined_at || "")) || Number(a.assignment_id)-Number(b.assignment_id);
+      return (aa?.joined_at == null ? 1 : bb?.joined_at == null ? -1 : String(aa.joined_at).localeCompare(String(bb.joined_at))) || Number(a.assignment_id)-Number(b.assignment_id);
     });
 
     const occupiedPickNumbers = new Set(draftPicks.map(row => Number(row.pick_number)));
@@ -166,7 +166,7 @@ export default async function handler(request, response) {
 
     if (request.method === "GET") {
       return response.status(200).json({
-        ok: true, season, tiers: availableTiers, selectedTierId: tierId, franchises, picks, draftPicks, preDraftSignings, eligiblePlayers,
+        ok: true, season, tiers: availableTiers, selectedTierId: tierId, franchises, picks, draftPicks, eligiblePlayers,
         canEdit: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "pending",
         draftReady: season.status === "active" && season.is_current && season.phase === "preseason" && season.draft_status === "in_progress"
       });

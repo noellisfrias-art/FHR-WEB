@@ -149,9 +149,18 @@ export default async function handler(req,res){
   }
   if(action==="update_player_tier"){
    if(!validId(body.personId)||!validId(body.tierId))return fail(res,400,"Jugador o Tier no válido.");
+   const [{data:profile,error:profileError},{data:season,error:seasonError}]=await Promise.all([
+    supabase.from("selectivo_player_profiles").select("person_id,effective_mmr").eq("person_id",body.personId).maybeSingle(),
+    supabase.from("seasons").select("id").eq("is_current",true).maybeSingle()
+   ]);
+   if(profileError)throw profileError;if(seasonError)throw seasonError;if(!profile)return fail(res,404,"No existe perfil del jugador en el Selectivo.");
+   if(!season)return fail(res,409,"No hay una temporada FHR vigente para consultar los rangos.");
+   const {data:range,error:rangeError}=await supabase.from("season_tier_settings").select("tier_id,mmr_min,mmr_max").eq("season_id",season.id).eq("tier_id",body.tierId).eq("is_active",true).maybeSingle();
+   if(rangeError)throw rangeError;if(!range)return fail(res,400,"El Tier seleccionado no está activo en la temporada FHR.");
+   if(profile.effective_mmr<range.mmr_min||profile.effective_mmr>range.mmr_max)return fail(res,409,"El MMR efectivo del Selectivo no está dentro del rango oficial de ese Tier.");
    const {data,error}=await supabase.from("selectivo_player_profiles").update({current_tier_id:Number(body.tierId),updated_at:new Date().toISOString()}).eq("person_id",body.personId).select("person_id,current_tier_id").maybeSingle();
    if(error)throw error;if(!data)return fail(res,404,"No existe perfil del jugador en el Selectivo.");
-   return res.status(200).json({ok:true,profile:data,message:"Tier del Selectivo actualizado. El MMR oficial no fue modificado."});
+   return res.status(200).json({ok:true,profile:data,message:"Tier del Selectivo actualizado según los rangos oficiales. El MMR y Tier oficial del padrón no fueron modificados."});
   }
   if(action==="report_incident"){
    if(!currentActor.person||!validId(body.seriesId)||!String(body.reason||"").trim())return fail(res,400,"Describe la incidencia.");

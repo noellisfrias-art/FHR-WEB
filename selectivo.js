@@ -12,6 +12,7 @@ async function refresh(){
 }
 function render(data){
  const aspirants=data.seasonPhase==="regular_season",competitionName=aspirants?"Liga de Aspirantes":"Copa Combines",moduleName=aspirants?"Liga de Aspirantes":"Selectivo FHR",matchCount=Number(data.matchCount||3);
+ const navLabel=document.querySelector('a[href="#selectivo"]');if(navLabel)navLabel.lastChild.textContent=aspirants?"Liga de Aspirantes":"Selectivo FHR";
  const heading=$("selectivo-title");if(heading)heading.innerHTML=aspirants?'LIGA DE <em>ASPIRANTES.</em>':'SELECTIVO <em>FHR.</em>';
  const competitionTab=tabs.find(t=>t.dataset.selectivoTab==="cup");if(competitionTab)competitionTab.textContent=competitionName;
  const sectionLabel=document.querySelector(".selectivo-status small");if(sectionLabel)sectionLabel.textContent="ESTADO DE "+moduleName.toLocaleUpperCase("es");

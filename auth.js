@@ -687,9 +687,11 @@ function renderAdminDraftBoard(result) {
   if (adminDraftStartButton) adminDraftStartButton.disabled = !result.canStartTier || result.picks?.length !== 84 || result.franchises?.length !== 12;
   if (adminDraftFinishButton) adminDraftFinishButton.disabled = !result.draftReady || completed !== 84;
   if (adminDraftLiveFeedback) {
-    adminDraftLiveFeedback.textContent = result.draftReady
-      ? "Selecciona un jugador en el pick correspondiente. La selección se guarda y asigna al equipo automáticamente."
-      : result.season?.draft_status === "completed" ? "El Draft está finalizado. Las selecciones quedan bloqueadas." : "Configura los 84 turnos de este Tier y utiliza «Iniciar Draft» para habilitar sus selecciones.";
+    adminDraftLiveFeedback.textContent = result.tierDraftCompleted
+      ? "Este Tier está terminado. Sus 84 selecciones están guardadas y ya no se pueden modificar."
+      : result.draftReady
+        ? "Selecciona un jugador en el pick correspondiente. La selección se guarda y asigna al equipo automáticamente."
+        : "Configura los 84 turnos de este Tier y utiliza «Iniciar Draft» para habilitar sus selecciones.";
   }
   if (result.picks?.length !== 84 || result.franchises?.length !== 12) {
     const empty = document.createElement("p");

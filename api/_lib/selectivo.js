@@ -142,7 +142,7 @@ export default async function handler(req,res){
    if(!currentActor.person||!validId(body.seriesId)||!String(body.reason||"").trim())return fail(res,400,"Describe la incidencia.");
    const {data:member,error:memberError}=await supabase.from("selectivo_series_players").select("id").eq("series_id",body.seriesId).eq("person_id",currentActor.person.id).maybeSingle();
    if(memberError)throw memberError;if(!member)return fail(res,403,"Solo un participante puede reportar una incidencia de la serie.");
-   const {data,error}=await supabase.from("selectivo_incidents").insert({series_id:body.seriesId,person_id:body.personId||currentActor.person.id,reported_by:currentActor.user.id,reason:String(body.reason).trim().slice(0,1000)}).select("id,status").single();
+   const {data,error}=await supabase.from("selectivo_incidents").insert({series_id:body.seriesId,person_id:currentActor.person.id,reported_by:currentActor.user.id,reason:String(body.reason).trim().slice(0,1000)}).select("id,status").single();
    if(error)throw error;return res.status(201).json({ok:true,incident:data});
   }
   if(!currentActor.isAdmin)return fail(res,403,"Solo Administración puede realizar esta acción.");

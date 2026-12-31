@@ -31,3 +31,12 @@
 .selectivo-register-panel .selectivo-action{min-width:170px;padding:15px 20px;font-size:12px}
 .selectivo-register-panel .selectivo-action:disabled{opacity:.5}
 @media(max-width:760px){.selectivo-rules-grid{grid-template-columns:1fr}.selectivo-rules-heading{flex-direction:column}.selectivo-register-panel{align-items:stretch;flex-direction:column}.selectivo-register-panel .selectivo-action{width:100%}}
+
+/* Liga de Aspirantes: clasificación y seis plazas para la final */
+.selectivo-aspirant-row{display:grid;grid-template-columns:2.5rem minmax(0,1fr) auto auto;align-items:center;gap:.8rem;padding:.85rem 1rem;border-bottom:1px solid rgba(212,175,55,.14);background:rgba(255,255,255,.02)}
+.selectivo-aspirant-rank{font-weight:800;color:#c7a64a;font-variant-numeric:tabular-nums}
+.selectivo-aspirant-name{display:flex;flex-direction:column;gap:.2rem;font-weight:700}
+.selectivo-aspirant-name small{font-size:.75rem;color:var(--muted,#aaa);font-weight:500}
+.selectivo-aspirant-row>strong{font-size:.68rem;letter-spacing:.08em;color:#17130a;background:#d8b75b;padding:.35rem .5rem;border-radius:3px}
+.selectivo-aspirant-row.selectivo-finalist{background:linear-gradient(90deg,rgba(212,175,55,.2),rgba(212,175,55,.06));border-left:3px solid #d8b75b}
+@media(max-width:560px){.selectivo-aspirant-row{grid-template-columns:2rem minmax(0,1fr) auto;gap:.5rem;padding:.75rem .55rem}.selectivo-aspirant-row>strong{grid-column:2/-1;justify-self:start}}

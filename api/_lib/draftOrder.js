@@ -60,7 +60,7 @@ export default async function handler(request, response) {
     const tierId = rawTierId ? Number(rawTierId) : Number(availableTiers[0]?.id);
     if (rawTierId && !validId(rawTierId)) return response.status(400).json({ ok: false, error: "Tier no válido." });
     if (tierId && !availableTierIds.has(tierId)) return response.status(404).json({ ok: false, error: "El Tier no está activo en esta temporada." });
-    if (!tierId) return response.status(200).json({ ok: true, season, tiers: availableTiers, selectedTierId: null, franchises: [], picks: [], draftPicks: [], eligiblePlayers: [] });
+    if (!tierId) return response.status(200).json({ ok: true, season, tiers: availableTiers, selectedTierId: null, franchises: [], picks: [], draftPicks: [], preDraftSignings: [], eligiblePlayers: [] });
 
     const [
       registrationsResult, orderResult, draftPicksResult, peopleResult,

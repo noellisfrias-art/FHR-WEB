@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from "../_lib/supabaseAdmin.js";
 import { getAuthenticatedUser, requireFhrAdmin } from "../_lib/auth.js";
 import seasonTierSettingsHandler from "../_lib/seasonTierSettings.js";
 import draftOrderHandler from "../_lib/draftOrder.js";
+import selectivoHandler from "../_lib/selectivo.js";
 
 function mexicoToday() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -21,6 +22,7 @@ function validId(value) {
 export default async function handler(request, response) {
   if (request.query?.handler === "season-tier-settings") return seasonTierSettingsHandler(request, response);
   if (request.query?.handler === "draft-order") return draftOrderHandler(request, response);
+  if (request.query?.handler === "selectivo") return selectivoHandler(request, response);
   response.setHeader("Cache-Control", "no-store");
   if (!["GET", "POST", "PUT"].includes(request.method)) {
     response.setHeader("Allow", "GET, POST, PUT");

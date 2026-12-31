@@ -1,1 +1,64 @@
-const selectivoTabs=[...document.querySelectorAll("[data-selectivo-tab]")];const selectivoViews=[...document.querySelectorAll("[data-selectivo-view]")];selectivoTabs.forEach(tab=>tab.addEventListener("click",()=>{const key=tab.dataset.selectivoTab;selectivoTabs.forEach(item=>item.classList.toggle("active",item===tab));selectivoViews.forEach(view=>{const active=view.dataset.selectivoView===key;view.hidden=!active;view.classList.toggle("active",active);});}));
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const supabase=createClient("https://ekkphmfdttgaxntomyex.supabase.co","sb_publishable_OR1l7O-3sOVTAcz6AQ902A_MqSHvQ-d");
+const tabs=[...document.querySelectorAll("[data-selectivo-tab]")],views=[...document.querySelectorAll("[data-selectivo-view]")];
+const $=id=>document.getElementById(id);let snapshot=null,session=null;
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function feedback(message,error=false){const node=$("selectivo-admin-feedback");if(node){node.textContent=message;node.classList.toggle("is-error",error);}}
+async function refresh(){
+ const auth=await supabase.auth.getSession();session=auth.data.session;
+ const response=await fetch("/api/selectivo",{headers:session?{Authorization:"Bearer "+session.access_token}:{},cache:"no-store"});
+ const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"No fue posible cargar el Selectivo.");snapshot=data;
+ render(data);
+}
+function render(data){
+ const admin=Boolean(data.viewer?.isAdmin);$("selectivo-admin-tab").hidden=!admin;
+ const status=document.querySelector(".selectivo-status strong"),note=document.querySelector(".selectivo-status p");
+ if(status)status.textContent=data.openConvocation?"Registro abierto":"Sin convocatoria abierta";
+ if(note)note.textContent=data.openConvocation?"Convocatoria #"+data.openConvocation.id+" · Puedes confirmar tu participación.":"Administración aún no ha habilitado el registro.";
+ const callView=views.find(v=>v.dataset.selectivoView==="calls");
+ if(callView){const box=callView.querySelector(".selectivo-empty");const title=callView.querySelector(".selectivo-title-row span");
+  title.textContent=data.openConvocation?"REGISTRO ABIERTO":"SIN CONVOCATORIAS";
+  box.innerHTML=data.openConvocation?'<b>Convocatoria #'+esc(data.openConvocation.id)+' abierta.</b><p>Confirma tu participación con tu cuenta del padrón FHR.</p><button class="selectivo-action" id="selectivo-register" type="button">Registrarme en esta convocatoria</button><div id="selectivo-register-feedback" class="selectivo-feedback"></div>':'<b>Aún no hay convocatorias abiertas.</b><p>Cuando Administración habilite una, aparecerá aquí el botón de registro.</p>';
+  if(data.registration){const b=$("selectivo-register");if(b){b.disabled=true;b.textContent="Ya estás registrado";}}
+  $("selectivo-register")?.addEventListener("click",async()=>{await action({action:"register"},"selectivo-register-feedback");});
+ }
+ const seriesView=views.find(v=>v.dataset.selectivoView==="series"),seriesBox=seriesView?.querySelector(".selectivo-empty");
+ if(seriesBox){const groups=new Map();for(const row of data.series||[]){const s=row.selectivo_series;if(!s)continue;if(!groups.has(s.id))groups.set(s.id,{series:s,players:[]});groups.get(s.id).players.push(row);}
+  seriesBox.innerHTML=groups.size?[...groups.values()].map(g=>'<article class="selectivo-series-card"><b>Serie #'+esc(g.series.id)+' · '+esc(g.series.status)+'</b><p>Equipo '+esc(g.players[0]?.team_side||"—")+' · '+g.players.length+' jugadores</p><small>'+(g.players.some(p=>p.creates_lobby)?"Tú creas el lobby. ": "")+(g.players.some(p=>p.uploads_replays)?"Tú subes las replays.":"")+'</small><div class="selectivo-match-list" id="selectivo-matches-'+esc(g.series.id)+'">Cargando partidos…</div></article>').join(""):'<b>Tus series aparecerán aquí.</b><p>Una serie se completa cuando sus tres partidos tienen resultados coincidentes y confirmados.</p>';
+  for(const g of groups.values())loadMatches(g.series.id,g.players);
+ }
+ const mmrView=views.find(v=>v.dataset.selectivoView==="mmr");if(mmrView){const title=mmrView.querySelector(".selectivo-title-row span");title.textContent=data.profile?"MMR ACTIVO":"PADRÓN PENDIENTE";const box=mmrView.querySelector(".selectivo-rule");if(data.profile)box.innerHTML='<b>Tu MMR del Selectivo</b><p>MMR inicial: '+esc(data.profile.initial_mmr)+' · MMR efectivo: '+esc(data.profile.effective_mmr)+' · Tier vigente: '+esc(data.tiers.find(t=>Number(t.id)===Number(data.profile.current_tier_id))?.name||"Pendiente")+'</p><p>Este valor no modifica tu MMR oficial FHR.</p>';}
+ const cupView=views.find(v=>v.dataset.selectivoView==="cup"),cupBox=cupView?.querySelector(".selectivo-empty");if(cupBox){cupBox.innerHTML=(data.leaderboard||[]).map(t=>'<section class="selectivo-cup-tier"><h4>'+esc(t.tier_name)+'</h4><ol>'+t.players.map(p=>'<li><span>'+esc(p.gamertag)+'</span><b>'+esc(p.points)+' pts</b></li>').join("")+'</ol></section>').join("")||'<b>La clasificación aparecerá cuando existan series completadas.</b>';}
+ if(admin&&data.admin)renderAdmin(data);
+}
+async function loadMatches(seriesId,players){
+ const response=await fetch("/api/selectivo/series/"+seriesId,{headers:session?{Authorization:"Bearer "+session.access_token}:{}});
+ if(!response.ok)return;const data=await response.json();const node=$("selectivo-matches-"+seriesId);if(!node)return;
+ node.innerHTML=(data.matches||[]).map(m=>'<div class="selectivo-match-row"><span>Partido '+m.match_number+' · '+esc(m.status)+'</span>'+(m.status==="confirmed"?"<b>"+m.home_score+" - "+m.away_score+"</b>":'<form data-match="'+m.id+'" class="selectivo-score-form"><input name="home" type="number" min="0" required placeholder="Local"><input name="away" type="number" min="0" required placeholder="Visitante"><button type="submit">Enviar marcador</button></form>')+'</div>').join("");
+ node.querySelectorAll("form").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(form);await action({action:"submit_result",matchId:Number(form.dataset.match),homeScore:Number(f.get("home")),awayScore:Number(f.get("away"))});await refresh();}));
+}
+function renderAdmin(data){
+ const open=data.openConvocation;
+ $("selectivo-admin-current").textContent=open?"Convocatoria #"+open.id+" abierta":"Sin convocatoria abierta";
+ $("selectivo-admin-count").textContent=String((data.admin.registrations||[]).filter(r=>r.status==="registered"&&Number(r.convocation_id)===Number(open?.id)).length);
+ $("selectivo-open-call").disabled=Boolean(open);
+ $("selectivo-admin-convocations").innerHTML=(data.convocations||[]).map(c=>'<div class="selectivo-admin-row"><span>Convocatoria #'+c.id+' · '+esc(c.status)+'</span><div>'+(c.status==="open"?'<button data-close="'+c.id+'">Cerrar registro</button><button data-generate="'+c.id+'">Generar series</button>':'')+'</div></div>').join("")||"Sin convocatorias.";
+ $("selectivo-admin-incidents").innerHTML=(data.admin.incidents||[]).filter(i=>i.status==="pending").map(i=>'<div class="selectivo-admin-row"><span>#'+i.id+' · '+esc(i.people?.gamertag)+' · '+esc(i.reason)+'</span><div><button data-incident="'+i.id+'" data-status="cleared">Cerrar sin sanción</button><button data-incident="'+i.id+'" data-status="upheld">Confirmar incidencia</button></div></div>').join("")||"No hay incidencias pendientes.";
+ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>action({action:"close_convocation",convocationId:Number(b.dataset.close)}));
+ document.querySelectorAll("[data-generate]").forEach(b=>b.onclick=()=>{if(confirm("¿Generar series para todos los grupos completos de seis participantes?"))action({action:"generate_series",convocationId:Number(b.dataset.generate)});});
+ document.querySelectorAll("[data-incident]").forEach(b=>b.onclick=()=>action({action:"review_incident",incidentId:Number(b.dataset.incident),status:b.dataset.status,notes:"Revisado por Administración."}));
+}
+async function action(payload,feedbackId="selectivo-admin-feedback"){
+ try{const current=await supabase.auth.getSession();const token=current.data.session?.access_token;if(!token)throw new Error("Inicia sesión con Discord para continuar.");
+  const response=await fetch("/api/selectivo",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"No fue posible completar la acción.");
+  if(feedbackId==="selectivo-admin-feedback")feedback(data.message||"Operación completada.");
+  else {const el=$(feedbackId);if(el)el.textContent=data.message||"Registro completado.";}
+  await refresh();return data;
+ }catch(e){if(feedbackId==="selectivo-admin-feedback")feedback(e.message,true);else if($(feedbackId))$(feedbackId).textContent=e.message;return null;}
+}
+tabs.forEach(tab=>tab.addEventListener("click",()=>{const key=tab.dataset.selectivoTab;tabs.forEach(t=>t.classList.toggle("active",t===tab));views.forEach(v=>{const active=v.dataset.selectivoView===key;v.hidden=!active;v.classList.toggle("active",active);});}));
+$("selectivo-open-call")?.addEventListener("click",()=>action({action:"open_convocation"}));
+$("selectivo-refresh")?.addEventListener("click",()=>refresh().then(()=>feedback("Información actualizada.")).catch(e=>feedback(e.message,true)));
+supabase.auth.onAuthStateChange(()=>refresh().catch(()=>{}));
+refresh().catch(e=>{const n=$("selectivo-admin-feedback");if(n)n.textContent=e.message;});

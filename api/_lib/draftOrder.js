@@ -41,7 +41,7 @@ export default async function handler(request, response) {
     }
 
     const { data: season, error: seasonError } = await supabase.from("seasons")
-      .select("id,name,season_number,status,is_current,phase,draft_status")
+      .select("id,name,season_number,status,is_current,phase,draft_status,draft_started_at")
       .eq("is_current", true).maybeSingle();
     if (seasonError) throw seasonError;
     if (!season) return response.status(200).json({ ok: true, season: null, tiers: [], franchises: [], picks: [], draftPicks: [], eligiblePlayers: [] });
@@ -109,6 +109,7 @@ export default async function handler(request, response) {
     const priorAssignments = assignments.flatMap(assignment => {
       const person = peopleById.get(Number(assignment.person_id));
       const team = teamsById.get(Number(assignment.team_id));
+      if (season.draft_started_at && assignment.joined_at && new Date(assignment.joined_at) > new Date(season.draft_started_at)) return [];
       const playerStatus = participationById.get(Number(assignment.person_id));
       const franchise = franchises.find(item => Number(item.id) === Number(team?.franchise_id));
       if (!person || !team || !franchise || !["FA","DE"].includes(playerStatus)) return [];

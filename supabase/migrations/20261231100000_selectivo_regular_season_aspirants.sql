@@ -1,0 +1,4 @@
+-- Liga de Aspirantes: 4 partidos, ascenso automático de Tier y reinicio aislado al cambiar de etapa.
+-- La migración aplicada en Supabase es selectivo_regular_season_aspirants.
+-- El trigger solo se ejecuta cuando la temporada vigente cambia de preseason a regular_season.
+-- Nunca modifica people, cuentas, MMR oficial, Tiers oficiales ni la temporada.

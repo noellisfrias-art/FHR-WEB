@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase=createClient("https://ekkphmfdttgaxntomyex.supabase.co","sb_publishable_OR1l7O-3sOVTAcz6AQ902A_MqSHvQ-d");
 const tabs=[...document.querySelectorAll("[data-selectivo-tab]")],views=[...document.querySelectorAll("[data-selectivo-view]")];
-const $=id=>document.getElementById(id);let snapshot=null,session=null;
+const $=id=>document.getElementById(id);let snapshot=null,session=null,adminPlayerPage=1;
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function feedback(message,error=false){const node=$("selectivo-admin-feedback");if(node){node.textContent=message;node.classList.toggle("is-error",error);}}
 async function refresh(){
@@ -56,9 +56,22 @@ function renderAdmin(data){
  wrap.innerHTML=(data.admin.incidents||[]).filter(i=>i.status==="pending").map(i=>'<div class="selectivo-admin-row"><span>#'+i.id+' · '+esc(i.people?.gamertag)+' · '+esc(i.reason)+'</span><div><button data-incident="'+i.id+'" data-status="cleared">Cerrar sin sanción</button><button data-incident="'+i.id+'" data-status="upheld">Confirmar incidencia</button></div></div>').join("")||"No hay incidencias pendientes.";
  const active=data.admin.activeSeries||[];
  wrap.insertAdjacentHTML("beforeend",'<h4>Series pendientes</h4>'+active.map(s=>'<div class="selectivo-admin-row"><span>Serie #'+s.id+' · '+(s.selectivo_series_players||[]).map(p=>esc(p.people?.gamertag)).join(", ")+'</span><div><select data-responsible="'+s.id+'">'+(s.selectivo_series_players||[]).map(p=>'<option value="'+p.person_id+'">'+esc(p.people?.gamertag)+'</option>').join("")+'</select><button data-cancel-series="'+s.id+'">Cancelar serie</button></div></div>').join(""));
- const playerWrap=$("selectivo-admin-players");
- playerWrap.innerHTML=(data.admin.profiles||[]).map(p=>'<div class="selectivo-admin-row"><span>'+esc(p.people?.gamertag)+' · MMR '+esc(p.effective_mmr)+' (inicial '+esc(p.initial_mmr)+')</span><div><select data-tier-person="'+p.person_id+'">'+(data.tiers||[]).map(t=>{const eligible=Number(p.effective_mmr)>=Number(t.mmr_min)&&Number(p.effective_mmr)<=Number(t.mmr_max);return '<option value="'+t.id+'" '+(Number(t.id)===Number(p.current_tier_id)?'selected':'')+' '+(!eligible?'disabled':'')+'>'+esc(t.name)+' · '+t.mmr_min+'–'+t.mmr_max+'</option>';}).join("")+'</select><button data-save-tier="'+p.person_id+'">Guardar Tier</button></div></div>').join("")||"No hay perfiles de Selectivo todavía.";
- document.querySelectorAll("[data-save-tier]").forEach(b=>b.onclick=()=>{const id=b.dataset.saveTier,select=playerWrap.querySelector('[data-tier-person="'+id+'"]');action({action:"update_player_tier",personId:Number(id),tierId:Number(select.value)});});
+ const playerWrap=$("selectivo-admin-players"),search=$("selectivo-player-search"),tierFilter=$("selectivo-player-tier"),pagination=$("selectivo-admin-player-pagination");
+ const profiles=data.admin.profiles||[];
+ tierFilter.innerHTML='<option value="">Todos los Tiers</option>'+(data.tiers||[]).map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join("");
+ const drawPlayers=()=>{
+  const term=(search.value||"").trim().toLocaleLowerCase("es");
+  const tier=tierFilter.value;
+  const filtered=profiles.filter(p=>(!term||String(p.people?.gamertag||"").toLocaleLowerCase("es").includes(term)||String(p.people?.player_code||"").toLocaleLowerCase("es").includes(term))&&(!tier||String(p.current_tier_id)===tier));
+  const pages=Math.max(1,Math.ceil(filtered.length/10));adminPlayerPage=Math.min(adminPlayerPage,pages);
+  const visible=filtered.slice((adminPlayerPage-1)*10,adminPlayerPage*10);
+  playerWrap.innerHTML=visible.map(p=>'<div class="selectivo-admin-row"><span>'+esc(p.people?.gamertag)+' · '+esc(p.people?.player_code||"")+' · MMR '+esc(p.effective_mmr)+' (inicial '+esc(p.initial_mmr)+')</span><div><select data-tier-person="'+p.person_id+'">'+(data.tiers||[]).map(t=>{const eligible=Number(p.effective_mmr)>=Number(t.mmr_min)&&Number(p.effective_mmr)<=Number(t.mmr_max);return '<option value="'+t.id+'" '+(Number(t.id)===Number(p.current_tier_id)?'selected':'')+' '+(!eligible?'disabled':'')+'>'+esc(t.name)+' · '+t.mmr_min+'–'+t.mmr_max+'</option>';}).join("")+'</select><button data-save-tier="'+p.person_id+'">Guardar Tier</button></div></div>').join("")||"No hay jugadores que coincidan con el filtro.";
+  pagination.innerHTML='<button type="button" data-player-prev '+(adminPlayerPage<=1?'disabled':'')+'>Anterior</button><span>Página '+adminPlayerPage+' de '+pages+' · '+filtered.length+' jugadores</span><button type="button" data-player-next '+(adminPlayerPage>=pages?'disabled':'')+'>Siguiente</button>';
+  pagination.querySelector("[data-player-prev]").onclick=()=>{adminPlayerPage=Math.max(1,adminPlayerPage-1);drawPlayers();};
+  pagination.querySelector("[data-player-next]").onclick=()=>{adminPlayerPage=Math.min(pages,adminPlayerPage+1);drawPlayers();};
+  playerWrap.querySelectorAll("[data-save-tier]").forEach(b=>b.onclick=()=>{const id=b.dataset.saveTier,select=playerWrap.querySelector('[data-tier-person="'+id+'"]');action({action:"update_player_tier",personId:Number(id),tierId:Number(select.value)});});
+ };
+ search.oninput=()=>{adminPlayerPage=1;drawPlayers();};tierFilter.onchange=()=>{adminPlayerPage=1;drawPlayers();};drawPlayers();
  const disputed=data.admin.disputedMatches||[];
  wrap.insertAdjacentHTML("beforeend",'<h4>Marcadores en disputa</h4>'+disputed.map(m=>'<form class="selectivo-resolve-form" data-resolve-match="'+m.id+'"><span>Partido '+m.match_number+' · Serie #'+m.series_id+' · '+(m.selectivo_series?.selectivo_series_players||[]).map(p=>esc(p.people?.gamertag)).join(", ")+'</span><input name="home" type="number" min="0" required placeholder="Local"><input name="away" type="number" min="0" required placeholder="Visitante"><button>Resolver marcador</button></form>').join("")||"No hay marcadores en disputa.");
  wrap.querySelectorAll("[data-resolve-match]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const values=new FormData(form);if(confirm("¿Confirmas este resultado como resolución administrativa?"))await action({action:"resolve_disputed_match",matchId:Number(form.dataset.resolveMatch),homeScore:Number(values.get("home")),awayScore:Number(values.get("away"))});}));

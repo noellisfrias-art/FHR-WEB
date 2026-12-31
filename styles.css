@@ -1205,3 +1205,29 @@ main[data-competition-view="matches"] #competicion > #calendario{display:block!i
 #admin-draft-finish[hidden] {
   display: none !important;
 }
+
+/* Identificación visible del Tier activo en el Draft público. */
+.draft-public-active-tier {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 150px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 215, 0, .45);
+  border-radius: 10px;
+  background: rgba(255, 215, 0, .08);
+}
+.draft-public-active-tier span {
+  color: var(--muted, #aaa);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.draft-public-active-tier strong {
+  color: #FFD700;
+  font-size: 1.05rem;
+}
+@media (max-width: 640px) {
+  .draft-public-active-tier { flex: 1 1 100%; }
+}

@@ -842,7 +842,7 @@
    <div class="selectivo-status"><span></span><div><small>ESTADO DEL SELECTIVO</small><strong>En preparación</strong><p>Las convocatorias aún no están habilitadas.</p></div></div>
   </header>
   <nav class="selectivo-tabs" aria-label="Secciones del Selectivo">
-   <button class="active" type="button" data-selectivo-tab="overview">Resumen</button><button type="button" data-selectivo-tab="calls">Convocatorias</button><button type="button" data-selectivo-tab="series">Mis series</button><button type="button" data-selectivo-tab="mmr">MMR & TierMaker</button><button type="button" data-selectivo-tab="cup">Copa Combines</button><button type="button" data-selectivo-tab="admin" id="selectivo-admin-tab" hidden>Administración</button>
+   <button class="active" type="button" data-selectivo-tab="overview">Resumen</button>  <button type="button" data-selectivo-tab="lab">Laboratorio de pruebas</button><button type="button" data-selectivo-tab="calls">Convocatorias</button><button type="button" data-selectivo-tab="series">Mis series</button><button type="button" data-selectivo-tab="mmr">MMR & TierMaker</button><button type="button" data-selectivo-tab="cup">Copa Combines</button><button type="button" data-selectivo-tab="admin" id="selectivo-admin-tab" hidden>Administración</button>
   </nav>
   <section class="selectivo-view active" data-selectivo-view="overview">
    <div class="selectivo-stats"><article><small>FORMATO</small><b>3 PARTIDOS</b><span>Por serie</span></article><article><small>JUGADORES</small><b>3 vs 3</b><span>Seis por serie</span></article><article><small>MMR SELECTIVO</small><b>±9</b><span>Por partido confirmado</span></article><article><small>COPA COMBINES</small><b>TOP 10</b><span>Por Tier</span></article></div>
@@ -875,6 +875,22 @@
    <div class="selectivo-admin-table-wrap"><h4>Convocatorias recientes</h4><div id="selectivo-admin-convocations" class="selectivo-empty">No hay convocatorias registradas.</div></div>
    <div class="selectivo-admin-table-wrap"><h4>Incidencias pendientes</h4><div id="selectivo-admin-incidents" class="selectivo-empty">No hay incidencias pendientes.</div><div class="selectivo-admin-table-wrap"><h4>MMR efectivo y Tier del Selectivo</h4><div class="selectivo-player-filters"><input id="selectivo-player-search" type="search" placeholder="Buscar gamertag o ID de jugador"><select id="selectivo-player-tier"><option value="">Todos los Tiers</option></select></div><div id="selectivo-admin-players" class="selectivo-empty">Cargando padrón del Selectivo…</div><div id="selectivo-admin-player-pagination" class="selectivo-pagination"></div></div></div>
   </section>
+
+  <section class="selectivo-view" data-selectivo-view="lab" hidden>
+   <div class="selectivo-title-row"><div><small>ENTORNO AISLADO · SIN CONEXIÓN A SUPABASE</small><h3>Laboratorio de pruebas</h3><p>Simula jugadores, convocatorias, series, marcadores, MMR y puntos sin afectar el padrón ni la competencia real.</p></div><span>DATOS FICTICIOS</span></div>
+   <div class="lab-warning"><b>MODO DE PRUEBA LOCAL.</b> Los datos se guardan únicamente en este navegador. No se envían a la API, no modifican perfiles oficiales ni la base de datos.</div>
+   <div class="lab-toolbar"><button class="selectivo-action secondary" id="lab-reset" type="button">Reiniciar simulación</button><button class="selectivo-action" id="lab-seed" type="button">Generar 12 jugadores ficticios</button></div>
+   <div class="lab-grid">
+    <article><small>CONVOCATORIA</small><strong id="lab-call-state">Registro cerrado</strong><div class="lab-actions"><button id="lab-open" type="button">Abrir registro</button><button id="lab-close" type="button" disabled>Cerrar registro</button></div></article>
+    <article><small>JUGADORES REGISTRADOS</small><strong id="lab-registered-count">0 / 0</strong><button id="lab-register-all" type="button" disabled>Registrar jugadores ficticios</button></article>
+    <article><small>EMPAREJAMIENTO</small><strong id="lab-series-count">0 series</strong><button id="lab-generate" type="button" disabled>Generar series</button></article>
+   </div>
+   <div class="lab-panel"><h4>Jugadores ficticios</h4><div id="lab-players" class="lab-empty">Genera jugadores para comenzar.</div></div>
+   <div class="lab-panel"><h4>Series y resultados</h4><p class="lab-muted">Cada serie de pretemporada contiene 3 partidos. El marcador se registra como local y después se confirma como visitante.</p><div id="lab-series" class="lab-empty">Primero genera jugadores y series.</div></div>
+   <div class="lab-panel"><h4>Clasificación de prueba</h4><div id="lab-leaderboard" class="lab-empty">Aún no hay resultados confirmados.</div></div>
+   <div class="lab-panel"><h4>Bitácora</h4><pre id="lab-log" class="lab-log">Laboratorio listo. Datos locales de prueba.</pre></div>
+  </section>
+
   <p class="selectivo-footnote">El Selectivo mantiene un MMR independiente. Las acciones administrativas quedan sujetas a permisos FHR.</p>
  </div>
 </section>

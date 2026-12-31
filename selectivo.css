@@ -12,3 +12,22 @@
 .selectivo-pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0;color:#aeb2bd;font-size:11px}
 .selectivo-pagination button{padding:8px 12px;background:#171d28;border:1px solid #FFD70055;color:#FFD700;cursor:pointer}
 .selectivo-pagination button:disabled{opacity:.4;cursor:not-allowed}
+
+.selectivo-player-rules{margin-top:22px;padding:clamp(20px,3vw,34px);border:1px solid #FFD70055;background:linear-gradient(145deg,#151a24,#0e121a)}
+.selectivo-rules-heading{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:20px}
+.selectivo-rules-heading small,.selectivo-register-panel small{color:#FFD700;font-size:10px;font-weight:900;letter-spacing:.16em}
+.selectivo-rules-heading h3{font:800 clamp(28px,4vw,42px)/1 'Barlow Condensed',sans-serif;margin:10px 0}
+.selectivo-rules-heading h3 em{font-style:normal;color:#FFD700}
+.selectivo-rules-heading p{margin:0;color:#aeb2bd;font-size:13px;line-height:1.7}
+.selectivo-rules-heading>span{border:1px solid #ffffff25;padding:9px 11px;color:#aeb2bd;font-size:9px;letter-spacing:.12em;font-weight:800;white-space:nowrap}
+.selectivo-rules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.selectivo-rules-grid article{padding:17px;background:#0b0f16;border:1px solid #ffffff18}
+.selectivo-rules-grid article b{color:#FFD700;font-size:11px;letter-spacing:.06em}
+.selectivo-rules-grid article p{margin:9px 0 0;color:#c0c5cf;font-size:12px;line-height:1.75}
+.selectivo-register-panel{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:18px;padding:20px;background:#FFD70010;border:1px solid #FFD70066}
+.selectivo-register-panel strong,.selectivo-register-panel p{display:block;margin:6px 0 0}
+.selectivo-register-panel strong{font:700 23px 'Barlow Condensed',sans-serif;color:#fff}
+.selectivo-register-panel p{font-size:12px;color:#aeb2bd}
+.selectivo-register-panel .selectivo-action{min-width:170px;padding:15px 20px;font-size:12px}
+.selectivo-register-panel .selectivo-action:disabled{opacity:.5}
+@media(max-width:760px){.selectivo-rules-grid{grid-template-columns:1fr}.selectivo-rules-heading{flex-direction:column}.selectivo-register-panel{align-items:stretch;flex-direction:column}.selectivo-register-panel .selectivo-action{width:100%}}

@@ -15,12 +15,14 @@ function render(data){
  const status=document.querySelector(".selectivo-status strong"),note=document.querySelector(".selectivo-status p");
  if(status)status.textContent=data.openConvocation?"Registro abierto":"Sin convocatoria abierta";
  if(note)note.textContent=data.openConvocation?"Convocatoria #"+data.openConvocation.id+" · Puedes confirmar tu participación.":"Administración aún no ha habilitado el registro.";
+ const homeRegister=$("selectivo-register-home"),homeStatus=$("selectivo-register-status"),homeNote=$("selectivo-register-note");
+ if(homeStatus)homeStatus.textContent=data.openConvocation?"Convocatoria #"+data.openConvocation.id+" · Registro abierto":"Registro cerrado";
+ if(homeNote)homeNote.textContent=data.registration?"Ya estás inscrito en esta convocatoria.":data.openConvocation?"Regístrate con tu cuenta FHR para participar.":"El botón se habilitará cuando Administración abra una convocatoria.";
+ if(homeRegister){homeRegister.disabled=!data.openConvocation||Boolean(data.registration);homeRegister.textContent=data.registration?"Ya estás registrado":data.openConvocation?"Registrarme":"Registro cerrado";}
  const callView=views.find(v=>v.dataset.selectivoView==="calls");
  if(callView){const box=callView.querySelector(".selectivo-empty");const title=callView.querySelector(".selectivo-title-row span");
   title.textContent=data.openConvocation?"REGISTRO ABIERTO":"SIN CONVOCATORIAS";
-  box.innerHTML=data.openConvocation?'<b>Convocatoria #'+esc(data.openConvocation.id)+' abierta.</b><p>Confirma tu participación con tu cuenta del padrón FHR.</p><button class="selectivo-action" id="selectivo-register" type="button">Registrarme en esta convocatoria</button><div id="selectivo-register-feedback" class="selectivo-feedback"></div>':'<b>Aún no hay convocatorias abiertas.</b><p>Cuando Administración habilite una, aparecerá aquí el botón de registro.</p>';
-  if(data.registration){const b=$("selectivo-register");if(b){b.disabled=true;b.textContent="Ya estás registrado";}}
-  $("selectivo-register")?.addEventListener("click",async()=>{await action({action:"register"},"selectivo-register-feedback");});
+  box.innerHTML=data.openConvocation?'<b>Convocatoria #'+esc(data.openConvocation.id)+' abierta.</b><p>El botón de registro está disponible en la pantalla inicial del Selectivo.</p>':'<b>Aún no hay convocatorias abiertas.</b><p>Cuando Administración habilite una, el estado y el botón de registro se actualizarán en la pantalla inicial.</p>';
  }
  const seriesView=views.find(v=>v.dataset.selectivoView==="series"),seriesBox=seriesView?.querySelector(".selectivo-empty");
  if(seriesBox){const groups=new Map();for(const row of data.series||[]){const s=row.selectivo_series;if(!s)continue;if(!groups.has(s.id))groups.set(s.id,{series:s,players:[]});groups.get(s.id).players.push(row);}
@@ -94,6 +96,7 @@ async function action(payload,feedbackId="selectivo-admin-feedback"){
  }catch(e){if(feedbackId==="selectivo-admin-feedback")feedback(e.message,true);else if($(feedbackId))$(feedbackId).textContent=e.message;return null;}
 }
 tabs.forEach(tab=>tab.addEventListener("click",()=>{const key=tab.dataset.selectivoTab;tabs.forEach(t=>t.classList.toggle("active",t===tab));views.forEach(v=>{const active=v.dataset.selectivoView===key;v.hidden=!active;v.classList.toggle("active",active);});}));
+$("selectivo-register-home")?.addEventListener("click",async()=>{await action({action:"register"},"selectivo-register-home-feedback");});
 $("selectivo-open-call")?.addEventListener("click",()=>action({action:"open_convocation"}));
 $("selectivo-refresh")?.addEventListener("click",()=>refresh().then(()=>feedback("Información actualizada.")).catch(e=>feedback(e.message,true)));
 supabase.auth.onAuthStateChange(()=>refresh().catch(()=>{}));

@@ -85,6 +85,8 @@ const adminDraftLiveFeedback = document.querySelector("#admin-draft-live-feedbac
 const adminDraftLiveState = document.querySelector("#admin-draft-live-state");
 const adminDraftLiveProgress = document.querySelector("#admin-draft-live-progress");
 const adminDraftLiveProgressFill = document.querySelector("#admin-draft-live-progress-fill");
+const adminDraftStartButton = document.querySelector("#admin-draft-start");
+const adminDraftFinishButton = document.querySelector("#admin-draft-finish");
 
 
 
@@ -668,10 +670,14 @@ function renderAdminDraftBoard(result) {
   if (adminDraftLiveState) adminDraftLiveState.textContent = result.draftReady ? "DRAFT EN CURSO" : result.season?.draft_status === "completed" ? "DRAFT FINALIZADO" : "DRAFT PENDIENTE";
   if (adminDraftLiveProgress) adminDraftLiveProgress.firstElementChild.textContent = completed + " de 84 selecciones realizadas";
   if (adminDraftLiveProgressFill) adminDraftLiveProgressFill.style.width = (completed / 84 * 100) + "%";
+  if (adminDraftStartButton) adminDraftStartButton.hidden = result.season?.draft_status !== "pending";
+  if (adminDraftFinishButton) adminDraftFinishButton.hidden = result.season?.draft_status !== "in_progress";
+  if (adminDraftStartButton) adminDraftStartButton.disabled = !result.canEdit || result.picks?.length !== 84 || result.franchises?.length !== 12;
+  if (adminDraftFinishButton) adminDraftFinishButton.disabled = !result.draftReady || completed !== 84;
   if (adminDraftLiveFeedback) {
     adminDraftLiveFeedback.textContent = result.draftReady
       ? "Selecciona un jugador en el pick correspondiente. La selección se guarda y asigna al equipo automáticamente."
-      : "Para habilitar las listas, configura las 84 posiciones y cambia el estado del Draft a «En curso» desde la administración de temporada.";
+      : result.season?.draft_status === "completed" ? "El Draft está finalizado. Las selecciones quedan bloqueadas." : "Configura los 84 turnos en cada Tier y utiliza «Iniciar Draft» para habilitar las selecciones.";
   }
   if (result.picks?.length !== 84 || result.franchises?.length !== 12) {
     const empty = document.createElement("p");
@@ -807,8 +813,37 @@ async function loadDraftOrder(session = adminDraftSession) {
   }
 }
 
+async function changeAdminDraftStatus(nextStatus) {
+  if (!adminDraftSession?.access_token) return;
+  const isStart = nextStatus === "in_progress";
+  const prompt = isStart
+    ? "¿Iniciar el Draft? Se bloqueará la edición del orden y se habilitarán las selecciones en todos los Tiers."
+    : "¿Finalizar el Draft? Se bloquearán nuevas selecciones en todos los Tiers.";
+  if (!window.confirm(prompt)) return;
+  if (adminDraftStartButton) adminDraftStartButton.disabled = true;
+  if (adminDraftFinishButton) adminDraftFinishButton.disabled = true;
+  if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = isStart ? "Validando órdenes e iniciando Draft…" : "Verificando selecciones y finalizando Draft…";
+  try {
+    const response = await fetch("/api/admin/draft-order?tier_id=" + encodeURIComponent(adminDraftOrderTier?.value || ""), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + adminDraftSession.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "set_draft_status", status: nextStatus })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "No fue posible cambiar el estado del Draft.");
+    if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = result.message;
+    await loadDraftOrder();
+  } catch (error) {
+    if (adminDraftLiveFeedback) adminDraftLiveFeedback.textContent = error.message || "No fue posible cambiar el estado del Draft.";
+    if (adminDraftStartButton) adminDraftStartButton.disabled = false;
+    if (adminDraftFinishButton) adminDraftFinishButton.disabled = false;
+  }
+}
+
 adminDraftOrderTier?.addEventListener("change", () => loadDraftOrder());
 adminDraftOrderRefresh?.addEventListener("click", () => loadDraftOrder());
+adminDraftStartButton?.addEventListener("click", () => changeAdminDraftStatus("in_progress"));
+adminDraftFinishButton?.addEventListener("click", () => changeAdminDraftStatus("completed"));
 adminDraftOrderSave?.addEventListener("click", async () => {
   if (!adminDraftSession?.access_token) return;
   const validation = validateDraftOrderInputs();

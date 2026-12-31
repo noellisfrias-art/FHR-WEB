@@ -51,7 +51,7 @@ function renderAdmin(data){
  $("selectivo-admin-current").textContent=open?"Convocatoria #"+open.id+" abierta":"Sin convocatoria abierta";
  $("selectivo-admin-count").textContent=String((data.admin.registrations||[]).filter(r=>r.status==="registered"&&Number(r.convocation_id)===Number(open?.id)).length);
  $("selectivo-open-call").disabled=Boolean(open);
- $("selectivo-admin-convocations").innerHTML=(data.convocations||[]).map(c=>'<div class="selectivo-admin-row"><span>Convocatoria #'+c.id+' · '+esc(c.status)+'</span><div>'+(c.status==="open"?'<button data-close="'+c.id+'">Cerrar registro</button>':c.status==="closed"?'<button data-generate="'+c.id+'">Generar series</button>':'')+'</div></div>').join("")||"Sin convocatorias.";
+ $("selectivo-admin-convocations").innerHTML=(data.convocations||[]).map(c=>'<div class="selectivo-admin-row"><span>Convocatoria #'+c.id+' · '+esc(c.status)+'</span><div>'+(c.status==="open"?'<button data-close="'+c.id+'">Cerrar registro</button>':c.status==="closed"?'<button data-reopen="'+c.id+'">Reabrir registro</button><button data-generate="'+c.id+'">Generar series</button>':'')+'</div></div>').join("")||"Sin convocatorias.";
  const wrap=$("selectivo-admin-incidents");
  wrap.innerHTML=(data.admin.incidents||[]).filter(i=>i.status==="pending").map(i=>'<div class="selectivo-admin-row"><span>#'+i.id+' · '+esc(i.people?.gamertag)+' · '+esc(i.reason)+'</span><div><button data-incident="'+i.id+'" data-status="cleared">Cerrar sin sanción</button><button data-incident="'+i.id+'" data-status="upheld">Confirmar incidencia</button></div></div>').join("")||"No hay incidencias pendientes.";
  const active=data.admin.activeSeries||[];
@@ -65,6 +65,7 @@ function renderAdmin(data){
  const disabled=data.admin.disabledPlayers||[];
  wrap.insertAdjacentHTML("beforeend",'<h4>Jugadores inhabilitados</h4>'+disabled.map(p=>'<div class="selectivo-admin-row"><span>'+esc(p.people?.gamertag)+' · '+esc(p.disabled_reason)+'</span><button data-reenable="'+p.person_id+'">Rehabilitar</button></div>').join(""));
  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>action({action:"close_convocation",convocationId:Number(b.dataset.close)}));
+ document.querySelectorAll("[data-reopen]").forEach(b=>b.onclick=()=>{if(confirm("¿Reabrir el registro de esta convocatoria para completar los grupos?"))action({action:"reopen_convocation",convocationId:Number(b.dataset.reopen)});});
  document.querySelectorAll("[data-generate]").forEach(b=>b.onclick=()=>{if(confirm("¿Generar series para todos los grupos completos de seis participantes?"))action({action:"generate_series",convocationId:Number(b.dataset.generate)});});
  document.querySelectorAll("[data-incident]").forEach(b=>b.onclick=()=>action({action:"review_incident",incidentId:Number(b.dataset.incident),status:b.dataset.status,notes:"Revisado por Administración."}));
  document.querySelectorAll("[data-cancel-series]").forEach(b=>b.onclick=()=>{const id=b.dataset.cancelSeries,select=wrap.querySelector('[data-responsible="'+id+'"]');const reason=prompt("Motivo de cancelación (abandono o inasistencia):");if(reason)action({action:"cancel_series",seriesId:Number(id),personId:Number(select.value),reason});});
